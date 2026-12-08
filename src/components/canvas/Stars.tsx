@@ -162,8 +162,9 @@ const VORTEX_VERTEX = /* glsl */ `
   void main() {
     float t = fract(aDepth + uVortexPhase * aSpeed * 0.35);
     float radialSpread = mix(1.12, 1.38, uPolarity);
-    float r = mix(aRadius * radialSpread, 0.32, pow(t, 1.45));
-    float z = mix(26.0, 0.2, t);
+    float minRadius = mix(2.35, 0.45, uPolarity);
+    float r = mix(aRadius * radialSpread, minRadius, pow(t, 1.45));
+    float z = mix(26.0, -1.6, t);
     float theta = aAngle + t * 7.5 + uVortexPhase * 1.2;
 
     vec3 transformed = vec3(cos(theta) * r, sin(theta) * r, z);

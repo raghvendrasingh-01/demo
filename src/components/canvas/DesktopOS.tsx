@@ -191,8 +191,8 @@ const DesktopOS = React.memo(
   }: DesktopOSProps) => {
     const rootRef = useRef<HTMLDivElement>(null);
     const [clock, setClock] = useState(() => formatClock(new Date()));
-    const [openWindows, setOpenWindows] = useState<WindowId[]>(["about"]);
-    const [activeWindow, setActiveWindow] = useState<WindowId | null>("about");
+    const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
+    const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
     const [windowPos, setWindowPos] = useState<{ x: number; y: number }>({
       x: 388,
       y: 24,

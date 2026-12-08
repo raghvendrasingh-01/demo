@@ -1,9 +1,34 @@
 let audioCtx: AudioContext | null = null;
-let enabled = false;
+let enabled = true;
 let lastTickAt = 0;
+let userInteracted = false;
+
+if (typeof window !== "undefined") {
+  const unlockAudio = () => {
+    userInteracted = true;
+    if (enabled && audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  };
+  window.addEventListener("pointerdown", unlockAudio, {
+    once: true,
+    passive: true,
+    capture: true,
+  });
+  window.addEventListener("keydown", unlockAudio, {
+    once: true,
+    passive: true,
+    capture: true,
+  });
+  window.addEventListener("touchstart", unlockAudio, {
+    once: true,
+    passive: true,
+    capture: true,
+  });
+}
 
 function getAudioContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !userInteracted) return null;
   const Ctx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext })
@@ -34,6 +59,7 @@ export function isSoundEnabled(): boolean {
 export function setSoundEnabled(next: boolean): void {
   enabled = next;
   if (next) {
+    userInteracted = true;
     const ctx = getAudioContext();
     if (ctx) {
       playClickChime();
