@@ -9,7 +9,7 @@ import { fadeIn } from "../../utils/motion";
 import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
 import type { TProject, TProjectCategory } from "../../types";
-import { useExperience } from "../../context/ExperienceContext";
+import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const CATEGORIES: (TProjectCategory | "All")[] = [
@@ -276,11 +276,10 @@ const ProjectCard: React.FC<{
 }> = ({ index, project, disableTilt, onLaunch, onInspect }) => {
   return (
     <motion.div
-      layout
-      variants={fadeIn("up", "spring", Math.min(index * 0.12, 0.45), 0.65)}
+      variants={fadeIn("up", "tween", Math.min(index * 0.04, 0.16), 0.3)}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.05 }}
       className="w-full sm:w-[350px]"
     >
       <Tilt
@@ -294,7 +293,7 @@ const ProjectCard: React.FC<{
       >
         <div
           onMouseEnter={() => playHoverTick()}
-          className="group flex h-full flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 p-5 backdrop-blur-md transition-all duration-300 hover:border-[#FF7A1A]/60"
+          className="group flex h-full flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#121110]/95 p-5 transition-colors duration-200 hover:border-[#FF7A1A]/60"
           style={{
             boxShadow: `0 12px 40px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(232,184,109,0.04)`,
           }}
@@ -303,7 +302,7 @@ const ProjectCard: React.FC<{
             {/* Visual Thumbnail Stage */}
             <div className="relative h-[200px] w-full overflow-hidden rounded-xl border border-[#E8B86D]/20">
               <ProjectPreview project={project} />
-              <div className="pointer-events-none absolute left-2.5 bottom-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D] backdrop-blur-sm">
+              <div className="pointer-events-none absolute left-2.5 bottom-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
                 <span
                   className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]"
                 />
@@ -528,7 +527,7 @@ const ArchitectureModal = ({
 
 const Works = () => {
   const navigate = useNavigate();
-  const { classicView, prefersReducedMotion } = useExperience();
+  const { classicView, prefersReducedMotion } = useExperienceControls();
   const [selectedCategory, setSelectedCategory] = useState<
     TProjectCategory | "All"
   >("All");
@@ -580,10 +579,7 @@ const Works = () => {
         </div>
       </div>
 
-      <motion.div
-        layout
-        className="mt-12 flex flex-wrap justify-center gap-7 lg:justify-start"
-      >
+      <div className="mt-12 flex flex-wrap justify-center gap-7 lg:justify-start">
         {visibleProjects.map((project, index) => (
           <ProjectCard
             key={project.id}
@@ -594,7 +590,7 @@ const Works = () => {
             onInspect={setInspectedProject}
           />
         ))}
-      </motion.div>
+      </div>
 
       <ArchitectureModal
         project={inspectedProject}

@@ -24,7 +24,7 @@ const ServiceCard: React.FC<IServiceCard> = ({ index, title, icon }) => (
   >
     <div className="max-w-[250px] w-full xs:w-[250px]">
       <motion.div
-        variants={fadeIn("right", "spring", index * 0.5, 0.75)}
+        variants={fadeIn("right", "tween", index * 0.06, 0.35)}
         className="shadow-card w-full rounded-xl"
       >
         <div className="flex min-h-[280px] flex-col items-center justify-evenly rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 px-12 py-5 transition-colors hover:border-[#FF7A1A]/60">
@@ -49,7 +49,7 @@ const About = () => {
       <Header useMotion={true} {...config.sections.about} />
 
       <motion.p
-        variants={fadeIn("", "", 0.1, 1)}
+        variants={fadeIn("", "", 0.04, 0.32)}
         className="mt-4 max-w-3xl text-[17px] leading-[30px] text-[#B8B0A4]"
       >
         {config.sections.about.content}
@@ -57,7 +57,7 @@ const About = () => {
 
       {/* Social Links */}
       <motion.div
-        variants={fadeIn("", "", 0.2, 1)}
+        variants={fadeIn("", "", 0.08, 0.35)}
         className="mt-6 flex gap-6"
       >
         <a

@@ -17,7 +17,7 @@ import CanvasLoader from "../layout/Loader";
 import DesktopOS from "./DesktopOS";
 import { liveApps } from "../../constants";
 import {
-  useExperience,
+  useExperienceControls,
   type ScrollMetrics,
 } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
@@ -325,6 +325,7 @@ ComputersScene.displayName = "ComputersScene";
 const ComputersCanvas = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [inView, setInView] = useState(true);
+  const [heroActive, setHeroActive] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const {
@@ -335,7 +336,7 @@ const ComputersCanvas = () => {
     jumpToStage,
     classicView,
     prefersReducedMotion,
-  } = useExperience();
+  } = useExperienceControls();
 
   const handleFocusScreen = useCallback(
     (focused: boolean) => {
@@ -373,12 +374,33 @@ const ComputersCanvas = () => {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const reduced = classicView || prefersReducedMotion;
+    if (reduced) {
+      setHeroActive(true);
+      return;
+    }
+    const updateActive = () => {
+      const heroEl = document.getElementById("hero");
+      const heroH = heroEl?.offsetHeight || window.innerHeight * 1.8;
+      const next = window.scrollY <= heroH * 0.45;
+      setHeroActive((prev) => (prev !== next ? next : prev));
+    };
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
+  }, [classicView, prefersReducedMotion]);
+
   const reducedMotion = classicView || prefersReducedMotion;
 
   return (
     <div ref={containerRef} className="relative h-full w-full">
       <Canvas
-        frameloop={inView ? "always" : "demand"}
+        frameloop={inView && heroActive ? "always" : "demand"}
         shadows={!isMobile}
         dpr={isMobile ? 1 : [1, 2]}
         camera={{
@@ -408,6 +430,8 @@ const ComputersCanvas = () => {
         <div className="pointer-events-auto absolute bottom-6 right-6 z-20 hidden sm:flex items-center gap-2">
           <button
             type="button"
+            aria-keyshortcuts="f"
+            title="Focus 3D Desktop (F)"
             onMouseEnter={() => playHoverTick()}
             onClick={() => {
               playClickChime();
@@ -419,7 +443,10 @@ const ComputersCanvas = () => {
                 : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#F5F0E6] hover:border-[#FF7A1A]"
             }`}
           >
-            {screenFocused ? "Reset Desk View" : "Focus 3D Desktop"}
+            <span>{screenFocused ? "Reset Desk View" : "Focus 3D Desktop"}</span>
+            <kbd className="ml-2 hidden rounded border border-[#E8B86D]/25 bg-[#09090B]/75 px-1.5 py-0.5 text-[10px] text-[#E8B86D] lg:inline">
+              F
+            </kbd>
           </button>
         </div>
       )}

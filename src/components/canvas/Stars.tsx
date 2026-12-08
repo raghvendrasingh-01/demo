@@ -11,7 +11,7 @@ import { Points, PointMaterial, Preload } from "@react-three/drei";
 import { random } from "maath";
 import * as THREE from "three";
 import {
-  useExperience,
+  useExperienceControls,
   type ScrollMetrics,
 } from "../../context/ExperienceContext";
 
@@ -710,7 +710,8 @@ interface StarsCanvasProps {
 }
 
 const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
-  const { scrollRef, classicView, prefersReducedMotion } = useExperience();
+  const { scrollRef, classicView, prefersReducedMotion } =
+    useExperienceControls();
   const reducedMotion = classicView || prefersReducedMotion;
 
   if (mode === "tunnel") {

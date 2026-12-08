@@ -127,6 +127,7 @@ const TechNode = React.memo(
     const groupRef = useRef<THREE.Group>(null);
     const ringRef = useRef<THREE.Mesh>(null);
     const orbMatRef = useRef<THREE.MeshStandardMaterial>(null);
+    const frontMatRef = useRef<THREE.MeshStandardMaterial>(null);
     const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
     const discMatRef = useRef<THREE.MeshBasicMaterial>(null);
     const iconMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -189,12 +190,25 @@ const TechNode = React.memo(
         );
         orbMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
           orbMatRef.current.emissiveIntensity,
-          isSelected ? 0.65 : isHovered ? 0.48 : isDimmed ? 0.05 : 0.18,
+          isSelected ? 0.72 : isHovered ? 0.54 : isDimmed ? 0.06 : 0.26,
           damp
         );
         orbMatRef.current.opacity = THREE.MathUtils.lerp(
           orbMatRef.current.opacity,
-          isDimmed ? 0.45 : 0.95,
+          isDimmed ? 0.45 : 0.96,
+          damp
+        );
+      }
+
+      if (frontMatRef.current) {
+        frontMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
+          frontMatRef.current.emissiveIntensity,
+          isSelected ? 0.28 : isHovered ? 0.22 : isDimmed ? 0.04 : 0.12,
+          damp
+        );
+        frontMatRef.current.opacity = THREE.MathUtils.lerp(
+          frontMatRef.current.opacity,
+          isSelected ? 0.16 : isHovered ? 0.14 : isDimmed ? 0.08 : 0.11,
           damp
         );
       }
@@ -226,8 +240,56 @@ const TechNode = React.memo(
 
     return (
       <group ref={groupRef} position={node.basePosition}>
-        {/* Faceted glass/metallic backing icosahedron */}
+        <mesh renderOrder={1}>
+          <icosahedronGeometry args={[0.45, 1]} />
+          <meshStandardMaterial
+            ref={orbMatRef}
+            color="#141210"
+            emissive={node.tech.color}
+            emissiveIntensity={0.26}
+            roughness={0.35}
+            metalness={0.45}
+            transparent
+            opacity={0.96}
+            side={THREE.BackSide}
+            flatShading
+          />
+        </mesh>
+
+        <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0.2, 0]} renderOrder={2}>
+          <torusGeometry args={[0.6, 0.022, 12, 36]} />
+          <meshBasicMaterial
+            ref={ringMatRef}
+            color={node.tech.color}
+            transparent
+            opacity={0.35}
+          />
+        </mesh>
+
+        <Billboard follow>
+          <mesh position={[0, 0, 0]} renderOrder={2}>
+            <circleGeometry args={[0.24, 28]} />
+            <meshBasicMaterial
+              ref={discMatRef}
+              color="#F5F0E6"
+              transparent
+              opacity={0.96}
+            />
+          </mesh>
+          <mesh position={[0, 0, 0.01]} renderOrder={2}>
+            <planeGeometry args={[0.31, 0.31]} />
+            <meshBasicMaterial
+              ref={iconMatRef}
+              map={texture}
+              transparent
+              opacity={1}
+              depthWrite={false}
+            />
+          </mesh>
+        </Billboard>
+
         <mesh
+          renderOrder={3}
           onPointerOver={(e) => {
             e.stopPropagation();
             document.body.style.cursor = "pointer";
@@ -250,52 +312,20 @@ const TechNode = React.memo(
             onSelect(node.tech);
           }}
         >
-          <icosahedronGeometry args={[0.42, 1]} />
+          <icosahedronGeometry args={[0.45, 1]} />
           <meshStandardMaterial
-            ref={orbMatRef}
+            ref={frontMatRef}
             color="#141210"
             emissive={node.tech.color}
-            emissiveIntensity={0.18}
-            roughness={0.32}
-            metalness={0.5}
+            emissiveIntensity={0.12}
+            roughness={0.18}
+            metalness={0.35}
             transparent
-            opacity={0.95}
+            opacity={0.11}
+            depthWrite={false}
             flatShading
           />
         </mesh>
-
-        {/* Equatorial glow ring with constant geometry args (animated via scale & opacity) */}
-        <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0.2, 0]}>
-          <torusGeometry args={[0.58, 0.022, 12, 36]} />
-          <meshBasicMaterial
-            ref={ringMatRef}
-            color={node.tech.color}
-            transparent
-            opacity={0.35}
-          />
-        </mesh>
-
-        {/* Camera-facing crisp icon badge centered over orb */}
-        <Billboard follow>
-          <mesh position={[0, 0, 0.44]}>
-            <circleGeometry args={[0.29, 28]} />
-            <meshBasicMaterial
-              ref={discMatRef}
-              color="#F5F0E6"
-              transparent
-              opacity={0.96}
-            />
-          </mesh>
-          <mesh position={[0, 0, 0.45]}>
-            <planeGeometry args={[0.39, 0.39]} />
-            <meshBasicMaterial
-              ref={iconMatRef}
-              map={texture}
-              transparent
-              opacity={1}
-            />
-          </mesh>
-        </Billboard>
       </group>
     );
   }
@@ -631,7 +661,7 @@ const TechConstellationCanvas = React.memo(
       if (!el || typeof IntersectionObserver === "undefined") return;
       const observer = new IntersectionObserver(
         ([entry]) => setInView(entry.isIntersecting),
-        { threshold: 0.05 }
+        { threshold: 0.01, rootMargin: "220px 0px" }
       );
       observer.observe(el);
       return () => observer.disconnect();

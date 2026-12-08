@@ -259,9 +259,9 @@ const DesktopOS = React.memo(
         if (contactInput) {
           const rect = contactInput.getBoundingClientRect();
           const inView = rect.top >= 0 && rect.bottom <= window.innerHeight;
-          const stageInner = contactInput.closest<HTMLElement>(
-            '[data-spatial-stage="true"] > div'
-          );
+          const stageInner = contactInput
+            .closest<HTMLElement>('[data-spatial-wrapper="true"]')
+            ?.querySelector<HTMLElement>('div[style*="preserve-3d"]');
           const interactive =
             !stageInner || getComputedStyle(stageInner).pointerEvents !== "none";
           if (inView && interactive) {
@@ -337,16 +337,24 @@ const DesktopOS = React.memo(
     }, [terminalRequestId]);
 
     useEffect(() => {
+      if (!screenFocused) {
+        if (document.activeElement === inputRef.current) {
+          inputRef.current?.blur();
+        }
+        return;
+      }
       if (activeWindow !== "terminal") return;
       const rafId = window.requestAnimationFrame(focusTerminalInput);
       const t1 = window.setTimeout(focusTerminalInput, 80);
       const t2 = window.setTimeout(focusTerminalInput, 260);
       const t3 = window.setTimeout(focusTerminalInput, 520);
+      const t4 = window.setTimeout(focusTerminalInput, 780);
       return () => {
         window.cancelAnimationFrame(rafId);
         window.clearTimeout(t1);
         window.clearTimeout(t2);
         window.clearTimeout(t3);
+        window.clearTimeout(t4);
       };
     }, [activeWindow, screenFocused, terminalRequestId, focusTerminalInput]);
 

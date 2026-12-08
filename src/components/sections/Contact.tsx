@@ -121,7 +121,7 @@ const Contact = () => {
 
       <motion.div
         variants={fadeIn("up", "tween", 0.16, 0.45)}
-        className="h-[460px] md:h-[600px] xl:min-h-[640px] xl:flex-1"
+        className="h-[460px] min-w-0 overflow-hidden rounded-2xl md:h-[600px] xl:min-h-[640px] xl:flex-1"
       >
         <EarthCanvas />
       </motion.div>

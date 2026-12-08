@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { styles } from "../../constants/styles";
 import { ComputersCanvas } from "../canvas";
 import { config } from "../../constants/config";
-import { useExperience } from "../../context/ExperienceContext";
+import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const Hero = () => {
@@ -17,7 +17,7 @@ const Hero = () => {
     setScreenFocused,
     requestOpenTerminal,
     jumpToStage,
-  } = useExperience();
+  } = useExperienceControls();
 
   const spatialPinned = !classicView && !prefersReducedMotion;
 

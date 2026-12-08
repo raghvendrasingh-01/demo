@@ -1,8 +1,22 @@
+import { useEffect, useState } from "react";
 import {
   PORTFOLIO_STAGES,
   useExperience,
 } from "../../context/ExperienceContext";
-import { playHoverTick } from "../../utils/sound";
+import { playClickChime, playHoverTick } from "../../utils/sound";
+
+const KEYBOARD_SHORTCUTS: ReadonlyArray<{ keys: string; label: string }> = [
+  { keys: "F", label: "Focus / Reset 3D Desktop" },
+  { keys: "`", label: "Open 3D Monitor Terminal" },
+  { keys: "H / 0", label: "Entry Portal (Hero)" },
+  { keys: "A / 1", label: "About Section" },
+  { keys: "T / 2", label: "Tech Constellation" },
+  { keys: "P / 3", label: "Projects Arcade" },
+  { keys: "C / 4", label: "Contact Beacon" },
+  { keys: "V", label: "Toggle 3D / Classic View" },
+  { keys: "M", label: "Mute / Unmute SFX" },
+  { keys: "Esc", label: "Exit Focus / Close Modal" },
+];
 
 const SpatialHUD = () => {
   const {
@@ -13,6 +27,22 @@ const SpatialHUD = () => {
     toggleClassicView,
     jumpToStage,
   } = useExperience();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useEffect(() => {
+    const onToggle = () => {
+      setShortcutsOpen((prev) => !prev);
+    };
+    const onClose = () => {
+      setShortcutsOpen(false);
+    };
+    window.addEventListener("raghav:toggle-shortcuts", onToggle);
+    window.addEventListener("raghav:close-shortcuts", onClose);
+    return () => {
+      window.removeEventListener("raghav:toggle-shortcuts", onToggle);
+      window.removeEventListener("raghav:close-shortcuts", onClose);
+    };
+  }, []);
 
   const currentMeta = PORTFOLIO_STAGES[activeStage] || PORTFOLIO_STAGES[0];
   const journeyCode = activeStage === 0 ? "01" : currentMeta.code;
@@ -25,7 +55,7 @@ const SpatialHUD = () => {
       {showVignette && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[1] transition-all duration-500"
+          className="pointer-events-none fixed inset-0 z-[1] transition-opacity duration-500"
           style={{
             background: isWhiteHole
               ? "radial-gradient(circle at 50% 42%, transparent 46%, rgba(0, 206, 168, 0.14) 100%)"
@@ -118,8 +148,8 @@ const SpatialHUD = () => {
             onClick={toggleClassicView}
             title={
               classicView
-                ? "Enable 3D Spatial Journey"
-                : "Skip to Classic View"
+                ? "Enable 3D Spatial Journey (V)"
+                : "Skip to Classic View (V)"
             }
             className="mt-1 rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/20"
           >
@@ -130,8 +160,66 @@ const SpatialHUD = () => {
               {classicView ? "Enable 3D Journey" : "Skip to Classic View"}
             </span>
           </button>
+
+          <button
+            type="button"
+            aria-label="Toggle Keyboard Shortcuts"
+            aria-expanded={shortcutsOpen}
+            title="Keyboard Shortcuts (?)"
+            onClick={() => {
+              playClickChime();
+              setShortcutsOpen((prev) => !prev);
+            }}
+            className="rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+          >
+            <span className="group-hover/hud:hidden">?</span>
+            <span className="hidden whitespace-nowrap group-hover/hud:inline">
+              Shortcuts (?)
+            </span>
+          </button>
         </div>
       </aside>
+
+      {shortcutsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard Shortcuts"
+          onClick={() => setShortcutsOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-[#E8B86D]/25 bg-[#121110]/95 p-5 text-[#F5F0E6] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#E8B86D]/20 pb-3">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#E8B86D]">
+                Keyboard Shortcuts
+              </span>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                className="rounded border border-[#E8B86D]/25 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] text-[#E8B86D] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+              >
+                ESC
+              </button>
+            </div>
+            <div className="mt-3 space-y-2">
+              {KEYBOARD_SHORTCUTS.map((item) => (
+                <div
+                  key={item.keys}
+                  className="flex items-center justify-between gap-3 text-xs"
+                >
+                  <span className="text-[#B8B0A4]">{item.label}</span>
+                  <kbd className="rounded border border-[#E8B86D]/25 bg-[#1A1816] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#F5F0E6]">
+                    {item.keys}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom-left Singularity Mode Pill during active Z-tunnel scroll */}
       {showVignette && (

@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type Dispatch,
@@ -64,6 +65,25 @@ const fallbackScrollRef: MutableRefObject<ScrollMetrics> = {
   },
 };
 
+const ExperienceControlsContext = createContext<
+  Omit<ExperienceContextValue, "activeStage" | "singularityMode">
+>({
+  soundEnabled: true,
+  toggleSound: () => {},
+  prefersReducedMotion: false,
+  classicView: false,
+  setClassicView: () => {},
+  toggleClassicView: () => {},
+  scrollRef: fallbackScrollRef,
+  screenFocused: false,
+  setScreenFocused: () => {},
+  terminalRequestId: 0,
+  requestOpenTerminal: () => {},
+  jumpToStage: () => {},
+});
+
+const ExperienceSingularityContext = createContext<SingularityMode>("black");
+
 const ExperienceContext = createContext<ExperienceContextValue>({
   soundEnabled: true,
   toggleSound: () => {},
@@ -80,6 +100,12 @@ const ExperienceContext = createContext<ExperienceContextValue>({
   requestOpenTerminal: () => {},
   jumpToStage: () => {},
 });
+
+export const useExperienceControls = () =>
+  useContext(ExperienceControlsContext);
+
+export const useSingularityMode = () =>
+  useContext(ExperienceSingularityContext);
 
 export const useExperience = () => useContext(ExperienceContext);
 
@@ -100,6 +126,13 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
     useState<SingularityMode>("black");
   const [screenFocused, setScreenFocused] = useState(false);
   const [terminalRequestId, setTerminalRequestId] = useState(0);
+  const jumpCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      jumpCleanupRef.current?.();
+    };
+  }, []);
 
   const requestOpenTerminal = useCallback(() => {
     setScreenFocused(true);
@@ -129,9 +162,9 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     let rafId = 0;
     let lastScrollY = window.scrollY;
+    let dirAccum = 0;
 
-    const updateScroll = () => {
-      rafId = 0;
+    const syncScrollMetrics = () => {
       const y = window.scrollY;
       const maxScroll = Math.max(
         1,
@@ -145,20 +178,26 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
           : window.innerHeight * 0.85;
       const heroSpan = Math.max(1, heroPinTravel);
       const heroProgress = Math.min(1, Math.max(0, y / heroSpan));
-      const rawVel = (y - lastScrollY) / Math.max(1, window.innerHeight);
+      const dy = y - lastScrollY;
+      const rawVel = dy / Math.max(1, window.innerHeight);
       lastScrollY = y;
+
+      if (dy !== 0) {
+        dirAccum = Math.sign(dy) === Math.sign(dirAccum) ? dirAccum + dy : dy;
+      }
 
       const smoothedVel = Math.max(
         -0.5,
-        Math.min(0.5, scrollRef.current.velocity * 0.4 + rawVel * 0.6)
+        Math.min(0.5, scrollRef.current.velocity * 0.45 + rawVel * 0.55)
       );
 
       let nextTargetPolarity = scrollRef.current.targetPolarity;
       if (progress < 0.02) {
         nextTargetPolarity = 0;
-      } else if (rawVel > 0.006) {
+        dirAccum = 0;
+      } else if (dirAccum > 10 || rawVel > 0.008) {
         nextTargetPolarity = 0;
-      } else if (rawVel < -0.006) {
+      } else if (dirAccum < -10 || rawVel < -0.008) {
         nextTargetPolarity = 1;
       }
 
@@ -166,6 +205,12 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       scrollRef.current.heroProgress = heroProgress;
       scrollRef.current.velocity = smoothedVel;
       scrollRef.current.targetPolarity = nextTargetPolarity;
+      return { y, maxScroll, heroSpan, nextTargetPolarity };
+    };
+
+    const updateUI = () => {
+      rafId = 0;
+      const { y, maxScroll, heroSpan, nextTargetPolarity } = syncScrollMetrics();
 
       const nextMode: SingularityMode =
         nextTargetPolarity >= 0.5 ? "white" : "black";
@@ -182,22 +227,28 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       for (let i = 0; i < orderedIds.length; i++) {
         const el = document.getElementById(orderedIds[i]);
         if (el) {
-          const rect = el.getBoundingClientRect();
+          const measureEl =
+            el.closest<HTMLElement>("[data-spatial-wrapper]") ?? el;
+          const rect = measureEl.getBoundingClientRect();
           if (rect.top <= probeY) {
             nextStage = i + 1;
           }
         }
       }
+      if (y >= maxScroll - 4) {
+        nextStage = orderedIds.length;
+      }
       setActiveStage((prev) => (prev !== nextStage ? nextStage : prev));
     };
 
     const onScroll = () => {
+      syncScrollMetrics();
       if (!rafId) {
-        rafId = window.requestAnimationFrame(updateScroll);
+        rafId = window.requestAnimationFrame(updateUI);
       }
     };
 
-    updateScroll();
+    updateUI();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
     return () => {
@@ -226,42 +277,207 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
   const jumpToStage = useCallback(
     (stageId: string) => {
       playPortalTransition();
-      const behavior: ScrollBehavior =
-        classicView || prefersReducedMotion ? "auto" : "smooth";
+      setScreenFocused(false);
+      jumpCleanupRef.current?.();
+      jumpCleanupRef.current = null;
 
-      if (stageId === "hero" || stageId === "top") {
-        window.scrollTo({ top: 0, behavior });
+      const isInstant = classicView || prefersReducedMotion;
+      const vh = window.innerHeight;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      let targetY = 0;
+
+      if (stageId !== "hero" && stageId !== "top") {
+        const target = document.getElementById(stageId);
+        if (!target) return;
+
+        const wrapper =
+          target.closest<HTMLElement>("[data-spatial-wrapper]") ?? target;
+        const rect = wrapper.getBoundingClientRect();
+        const docTop = rect.top + window.scrollY;
+        const height = wrapper.offsetHeight || rect.height;
+
+        if (isInstant) {
+          targetY = Math.min(maxScroll, Math.max(0, Math.round(docTop - 16)));
+        } else if (wrapper.dataset.spatialDisableExit === "true") {
+          const bottomRestV = height / (vh + height);
+          const entryEnd = Math.max(
+            0.28,
+            Math.min(0.4, bottomRestV - 0.04)
+          );
+          const minFlatY = docTop - vh + (entryEnd + 0.02) * (vh + height);
+          const idealY =
+            height < vh ? docTop - (vh - height) * 0.5 : docTop - 16;
+          targetY = Math.min(
+            maxScroll,
+            Math.max(0, Math.round(Math.max(minFlatY, idealY)))
+          );
+        } else {
+          const idealY =
+            height < vh ? docTop - (vh - height) * 0.5 : docTop - 16;
+          const minFlatY = docTop - vh + 0.29 * (vh + height);
+          const maxFlatY = docTop - vh + 0.56 * (vh + height);
+          const clampedY = Math.min(maxFlatY, Math.max(minFlatY, idealY));
+          targetY = Math.min(maxScroll, Math.max(0, Math.round(clampedY)));
+        }
+      }
+
+      if (isInstant) {
+        window.scrollTo({ top: targetY, behavior: "auto" });
+        window.requestAnimationFrame(() => {
+          window.dispatchEvent(
+            new CustomEvent("raghav:spatial-jump", {
+              detail: { active: false },
+            })
+          );
+        });
         return;
       }
 
-      const target = document.getElementById(stageId);
-      if (target) {
-        target.scrollIntoView({ behavior, block: "start" });
+      let cancelled = false;
+      let rafId = 0;
+      const startY = window.scrollY;
+      const distance = Math.abs(targetY - startY);
+      const duration =
+        distance < 4
+          ? 0
+          : Math.min(880, Math.max(460, 380 + distance * 0.085));
+      const startTime = performance.now();
+
+      const cleanup = () => {
+        if (cancelled) return;
+        cancelled = true;
+        if (rafId) window.cancelAnimationFrame(rafId);
+        window.removeEventListener("wheel", abortJump);
+        window.removeEventListener("touchstart", abortJump);
+        window.removeEventListener("keydown", onKeyAbort);
+        jumpCleanupRef.current = null;
+      };
+
+      const abortJump = () => {
+        cleanup();
+        window.dispatchEvent(
+          new CustomEvent("raghav:spatial-jump", { detail: { active: false } })
+        );
+      };
+
+      const onKeyAbort = (e: KeyboardEvent) => {
+        if (
+          [
+            "ArrowUp",
+            "ArrowDown",
+            "PageUp",
+            "PageDown",
+            "Home",
+            "End",
+            " ",
+          ].includes(e.key)
+        ) {
+          abortJump();
+        }
+      };
+
+      const finishAtTarget = () => {
+        if (cancelled) return;
+        cleanup();
+        if (Math.abs(window.scrollY - targetY) > 1) {
+          window.scrollTo({ top: targetY, behavior: "auto" });
+        }
+        window.dispatchEvent(new Event("scroll"));
+        window.requestAnimationFrame(() => {
+          window.dispatchEvent(new Event("scroll"));
+          window.dispatchEvent(
+            new CustomEvent("raghav:spatial-jump", {
+              detail: { active: false },
+            })
+          );
+        });
+      };
+
+      if (duration === 0) {
+        finishAtTarget();
+        return;
       }
+
+      window.addEventListener("wheel", abortJump, { passive: true, once: true });
+      window.addEventListener("touchstart", abortJump, {
+        passive: true,
+        once: true,
+      });
+      window.addEventListener("keydown", onKeyAbort, { passive: true });
+      jumpCleanupRef.current = cleanup;
+
+      window.dispatchEvent(
+        new CustomEvent("raghav:spatial-jump", { detail: { active: true } })
+      );
+
+      const tick = (now: number) => {
+        if (cancelled) return;
+        const progress = Math.min(1, Math.max(0, (now - startTime) / duration));
+        const eased =
+          progress < 0.5
+            ? 4 * progress * progress * progress
+            : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        window.scrollTo({
+          top: startY + (targetY - startY) * eased,
+          behavior: "auto",
+        });
+        if (progress >= 1) {
+          finishAtTarget();
+          return;
+        }
+        rafId = window.requestAnimationFrame(tick);
+      };
+
+      rafId = window.requestAnimationFrame(tick);
     },
     [classicView, prefersReducedMotion]
   );
 
+  const controlsValue = useMemo(
+    () => ({
+      soundEnabled: soundEnabledState,
+      toggleSound,
+      prefersReducedMotion,
+      classicView,
+      setClassicView,
+      toggleClassicView,
+      scrollRef,
+      screenFocused,
+      setScreenFocused,
+      terminalRequestId,
+      requestOpenTerminal,
+      jumpToStage,
+    }),
+    [
+      soundEnabledState,
+      toggleSound,
+      prefersReducedMotion,
+      classicView,
+      setClassicView,
+      toggleClassicView,
+      screenFocused,
+      terminalRequestId,
+      requestOpenTerminal,
+      jumpToStage,
+    ]
+  );
+
+  const combinedValue = useMemo(
+    () => ({
+      ...controlsValue,
+      activeStage,
+      singularityMode,
+    }),
+    [controlsValue, activeStage, singularityMode]
+  );
+
   return (
-    <ExperienceContext.Provider
-      value={{
-        soundEnabled: soundEnabledState,
-        toggleSound,
-        prefersReducedMotion,
-        classicView,
-        setClassicView,
-        toggleClassicView,
-        activeStage,
-        singularityMode,
-        scrollRef,
-        screenFocused,
-        setScreenFocused,
-        terminalRequestId,
-        requestOpenTerminal,
-        jumpToStage,
-      }}
-    >
-      {children}
-    </ExperienceContext.Provider>
+    <ExperienceControlsContext.Provider value={controlsValue}>
+      <ExperienceSingularityContext.Provider value={singularityMode}>
+        <ExperienceContext.Provider value={combinedValue}>
+          {children}
+        </ExperienceContext.Provider>
+      </ExperienceSingularityContext.Provider>
+    </ExperienceControlsContext.Provider>
   );
 };

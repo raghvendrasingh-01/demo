@@ -6,7 +6,10 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import { useExperience } from "../../context/ExperienceContext";
+import {
+  useExperienceControls,
+  useSingularityMode,
+} from "../../context/ExperienceContext";
 import { playPaperCrumple } from "../../utils/sound";
 
 interface SpatialStageProps {
@@ -27,7 +30,8 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const getZoneState = (
   v: number,
   disableExit: boolean,
-  entryEnd = ENTRY_END
+  entryEnd = ENTRY_END,
+  exitStart = EXIT_START
 ): ZoneState => {
   if (v < entryEnd) {
     return {
@@ -35,9 +39,9 @@ const getZoneState = (
       dir: -1,
     };
   }
-  if (!disableExit && v > EXIT_START) {
+  if (!disableExit && v > exitStart) {
     return {
-      edge: clamp01((v - EXIT_START) / (1 - EXIT_START)),
+      edge: clamp01((v - exitStart) / (1 - exitStart)),
       dir: 1,
     };
   }
@@ -149,14 +153,16 @@ const SpatialStage = ({
     docCenterY: 0,
     viewportCenterY: 0,
     entryEnd: ENTRY_END,
+    exitStart: EXIT_START,
   });
   const prevEdgeRef = useRef(0);
+  const jumpingRef = useRef(false);
   const uid = useId();
   const seed = useMemo(() => hashSeed(uid), [uid]);
   const axisSign = seed % 2 === 0 ? 1 : -1;
 
-  const { classicView, prefersReducedMotion, singularityMode } =
-    useExperience();
+  const { classicView, prefersReducedMotion } = useExperienceControls();
+  const singularityMode = useSingularityMode();
   const spatialActive = !classicView && !prefersReducedMotion;
   const isWhiteHole = singularityMode === "white";
 
@@ -166,9 +172,9 @@ const SpatialStage = ({
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 150,
-    damping: 26,
-    mass: 0.28,
+    stiffness: 520,
+    damping: 24,
+    mass: 0.26,
   });
 
   const y = useMotionValue(0);
@@ -191,14 +197,19 @@ const SpatialStage = ({
       metricsRef.current.docCenterY =
         rect.top + window.scrollY + rect.height * 0.5;
       metricsRef.current.viewportCenterY = viewportH * 0.5;
+      const bottomRestV = rect.height / (viewportH + rect.height);
       if (disableExit) {
-        const bottomRestV = rect.height / (viewportH + rect.height);
         metricsRef.current.entryEnd = Math.max(
           ENTRY_END,
-          Math.min(0.5, bottomRestV - 0.04)
+          Math.min(0.4, bottomRestV - 0.04)
         );
+        metricsRef.current.exitStart = EXIT_START;
       } else {
         metricsRef.current.entryEnd = ENTRY_END;
+        metricsRef.current.exitStart = Math.max(
+          0.7,
+          Math.min(0.73, bottomRestV + 0.04)
+        );
       }
     };
 
@@ -206,10 +217,11 @@ const SpatialStage = ({
       const { edge, dir } = getZoneState(
         v,
         disableExit,
-        metricsRef.current.entryEnd
+        metricsRef.current.entryEnd,
+        metricsRef.current.exitStart
       );
 
-      if (dir === 0 || edge <= 0.001) {
+      if (dir === 0 || edge <= 0.001 || edge >= 0.96) {
         y.set(0);
       } else {
         const { docCenterY, viewportCenterY } = metricsRef.current;
@@ -222,10 +234,12 @@ const SpatialStage = ({
       prevEdgeRef.current = edge;
       const whiteActive = modeValue.get() >= 0.5;
 
-      if (prevEdge < 0.22 && edge >= 0.22) {
-        playPaperCrumple(whiteActive ? "white" : "black", 0.85);
-      } else if (whiteActive && prevEdge > 0.72 && edge <= 0.72) {
-        playPaperCrumple("white", 0.9);
+      if (!jumpingRef.current) {
+        if (prevEdge < 0.22 && edge >= 0.22) {
+          playPaperCrumple(whiteActive ? "white" : "black", 0.85);
+        } else if (whiteActive && prevEdge > 0.72 && edge <= 0.72) {
+          playPaperCrumple("white", 0.9);
+        }
       }
     };
 
@@ -234,28 +248,73 @@ const SpatialStage = ({
     prevEdgeRef.current = getZoneState(
       initialV,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     ).edge;
     syncStage(initialV);
 
+    const unsubscribeRaw = scrollYProgress.on("change", (rawV) => {
+      if (jumpingRef.current) {
+        smoothProgress.jump(rawV);
+      }
+    });
     const unsubscribe = smoothProgress.on("change", syncStage);
     const onResize = () => {
       measure();
       syncStage(smoothProgress.get());
     };
+    const onSpatialJump = (e: Event) => {
+      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+      const active = Boolean(detail?.active);
+      jumpingRef.current = active;
+      measure();
+      const rawV = scrollYProgress.get();
+      prevEdgeRef.current = getZoneState(
+        rawV,
+        disableExit,
+        metricsRef.current.entryEnd,
+        metricsRef.current.exitStart
+      ).edge;
+      smoothProgress.jump(rawV);
+      syncStage(rawV);
+    };
     window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("raghav:spatial-jump", onSpatialJump);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && stageRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        onResize();
+      });
+      resizeObserver.observe(stageRef.current);
+      if (stageRef.current.parentElement) {
+        resizeObserver.observe(stageRef.current.parentElement);
+      }
+    }
+
+    let fontCancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!fontCancelled) onResize();
+      });
+    }
 
     return () => {
+      fontCancelled = true;
+      unsubscribeRaw();
       unsubscribe();
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("raghav:spatial-jump", onSpatialJump);
+      resizeObserver?.disconnect();
     };
-  }, [smoothProgress, spatialActive, disableExit, modeValue, y]);
+  }, [scrollYProgress, smoothProgress, spatialActive, disableExit, modeValue, y]);
 
   const scaleX = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0) return 1;
     const buckle = Math.sin(edge * Math.PI) * 0.07;
@@ -267,7 +326,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0) return 1;
     const stretch = Math.sin(edge * Math.PI) * 0.06;
@@ -279,7 +339,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 1) return Math.pow(edge, 1.15) * 62;
     if (dir === -1) return -Math.pow(edge, 1.15) * 48;
@@ -290,7 +351,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0) return 0;
     return axisSign * dir * Math.sin(edge * Math.PI * 0.88) * 48;
@@ -300,7 +362,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 1) return -axisSign * Math.pow(edge, 1.2) * 42;
     if (dir === -1) return axisSign * Math.pow(edge, 1.2) * 28;
@@ -311,7 +374,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0) return 0;
     return axisSign * dir * Math.sin(edge * Math.PI * 0.85) * 18;
@@ -321,7 +385,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0) return 0;
     return -axisSign * dir * Math.sin(edge * Math.PI * 0.9) * 12;
@@ -331,7 +396,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0) return 1;
     return clamp01((0.94 - edge) / 0.12);
@@ -341,7 +407,8 @@ const SpatialStage = ({
     const { edge, dir } = getZoneState(
       v,
       disableExit,
-      metricsRef.current.entryEnd
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
     );
     if (dir === 0 || edge <= 0.001) return 0;
     return clamp01(Math.pow(edge, 0.72) * 0.94);
@@ -353,14 +420,20 @@ const SpatialStage = ({
       const { edge, dir } = getZoneState(
         v,
         disableExit,
-        metricsRef.current.entryEnd
+        metricsRef.current.entryEnd,
+        metricsRef.current.exitStart
       );
       return buildCrumplePolygon(edge, dir, isWhite, seed);
     }
   );
 
   const pointerEvents = useTransform(smoothProgress, (v) =>
-    getZoneState(v, disableExit, metricsRef.current.entryEnd).edge > 0.02
+    getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd,
+      metricsRef.current.exitStart
+    ).edge > 0.02
       ? "none"
       : "auto"
   );
@@ -385,7 +458,11 @@ const SpatialStage = ({
     : "rgba(255, 216, 152, 0.78)";
 
   return (
-    <div ref={stageRef}>
+    <div
+      ref={stageRef}
+      data-spatial-wrapper="true"
+      data-spatial-disable-exit={disableExit ? "true" : undefined}
+    >
       <motion.div
         className="will-change-transform"
         style={{ y, perspective: "1100px", pointerEvents: "none" }}

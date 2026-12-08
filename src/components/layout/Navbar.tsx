@@ -71,7 +71,7 @@ const Navbar = () => {
           className="flex items-center gap-2.5"
           onClick={() => {
             playClickChime();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            jumpToStage("hero");
           }}
         >
           <img src={logo} alt="logo" className="h-9 w-9 object-contain" />
@@ -93,6 +93,8 @@ const Navbar = () => {
               >
                 <a
                   href={`#${nav.id}`}
+                  aria-keyshortcuts={nav.id.charAt(0)}
+                  title={`${nav.title} (${nav.id.charAt(0).toUpperCase()})`}
                   onMouseEnter={() => playHoverTick()}
                   onClick={(e) => {
                     e.preventDefault();

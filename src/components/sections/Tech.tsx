@@ -9,7 +9,7 @@ import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
 import { fadeIn } from "../../utils/motion";
 import type { TTechCategory, TTechnology } from "../../types";
-import { useExperience } from "../../context/ExperienceContext";
+import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const CATEGORIES: (TTechCategory | "All")[] = [
@@ -22,7 +22,8 @@ const CATEGORIES: (TTechCategory | "All")[] = [
 
 const Tech = () => {
   const navigate = useNavigate();
-  const { classicView, prefersReducedMotion, jumpToStage } = useExperience();
+  const { classicView, prefersReducedMotion, jumpToStage } =
+    useExperienceControls();
   const [selectedTech, setSelectedTech] = useState<TTechnology>(
     technologies.find((t) => t.name === "Three JS") || technologies[0]
   );
@@ -113,7 +114,7 @@ const Tech = () => {
         </div>
 
         {/* Inspector Drawer */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 p-6 backdrop-blur-md transition-colors hover:border-[#FF7A1A]/60 lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#121110]/95 p-6 transition-colors hover:border-[#FF7A1A]/60 lg:col-span-5">
           <div>
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
@@ -254,9 +255,7 @@ const Tech = () => {
                     }}
                     onMouseEnter={() => {
                       playHoverTick();
-                      handleHoverTech(tech);
                     }}
-                    onMouseLeave={() => handleHoverTech(null)}
                     className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-medium transition-all ${
                       selected
                         ? "border-[#FF7A1A] bg-[#FF7A1A]/20 text-[#F5F0E6]"

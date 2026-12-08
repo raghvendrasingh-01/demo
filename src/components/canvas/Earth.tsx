@@ -13,7 +13,7 @@ import * as THREE from "three";
 import CanvasLoader from "../layout/Loader";
 import { config } from "../../constants/config";
 import {
-  useExperience,
+  useExperienceControls,
   type ScrollMetrics,
 } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
@@ -237,7 +237,7 @@ const EarthScene = ({
     // Subtle orbital arrival zoom as Contact enters focus
     const progress = scrollRef.current.progress;
     if (!reducedMotion && progress > 0.7) {
-      const targetLen = THREE.MathUtils.lerp(10.2, 9.1, (progress - 0.7) / 0.3);
+      const targetLen = THREE.MathUtils.lerp(10.7, 9.95, (progress - 0.7) / 0.3);
       const currLen = state.camera.position.length();
       if (currLen > 0.01) {
         const nextLen = THREE.MathUtils.lerp(
@@ -294,7 +294,7 @@ const EarthScene = ({
         minPolarAngle={Math.PI / 2.6}
       />
 
-      <group ref={tiltGroupRef}>
+      <group ref={tiltGroupRef} scale={0.91} position={[0, 0.12, 0]}>
         {/* Original Planet GLTF + India Surface Beacon */}
         <group ref={planetSpinRef}>
           <primitive
@@ -420,14 +420,14 @@ const EarthCanvas = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
   const { scrollRef, jumpToStage, classicView, prefersReducedMotion } =
-    useExperience();
+    useExperienceControls();
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.05 }
+      { threshold: 0.01, rootMargin: "220px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -436,7 +436,7 @@ const EarthCanvas = () => {
   const reducedMotion = classicView || prefersReducedMotion;
 
   return (
-    <div ref={containerRef} className="relative h-full w-full">
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden rounded-2xl">
       <Canvas
         shadows
         frameloop={inView ? "always" : "demand"}
@@ -446,7 +446,7 @@ const EarthCanvas = () => {
           fov: 45,
           near: 0.1,
           far: 200,
-          position: [-4, 2, 8.6],
+          position: [-4.2, 2.1, 9.1],
         }}
       >
         <Suspense fallback={<CanvasLoader />}>
@@ -460,7 +460,7 @@ const EarthCanvas = () => {
       </Canvas>
 
       {/* Orbital Status Badge Overlay */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6] backdrop-blur-md">
+      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/92 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6]">
         <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF7A1A]" />
         <span>Open to Opportunities • Click orbiting satellites</span>
       </div>
