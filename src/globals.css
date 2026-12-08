@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -8,7 +8,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: "Poppins", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   color-scheme: dark;
 }
 
@@ -33,19 +33,19 @@
 }
 
 .violet-gradient {
-  background: #804dee;
-  background: linear-gradient(-90deg, #804dee 0%, rgba(60, 51, 80, 0) 100%);
+  background: #FF7A1A;
+  background: linear-gradient(-90deg, #FF7A1A 0%, rgba(255, 122, 26, 0) 100%);
   background: -webkit-linear-gradient(
     -90deg,
-    #804dee 0%,
-    rgba(60, 51, 80, 0) 100%
+    #FF7A1A 0%,
+    rgba(255, 122, 26, 0) 100%
   );
 }
 
 .green-pink-gradient {
-  background: "#00cea8";
-  background: linear-gradient(90.13deg, #00cea8 1.9%, #bf61ff 97.5%);
-  background: -webkit-linear-gradient(-90.13deg, #00cea8 1.9%, #bf61ff 97.5%);
+  background: rgba(232, 184, 109, 0.45);
+  background: linear-gradient(135deg, rgba(232, 184, 109, 0.45) 0%, rgba(255, 122, 26, 0.35) 100%);
+  background: -webkit-linear-gradient(135deg, rgba(232, 184, 109, 0.45) 0%, rgba(255, 122, 26, 0.35) 100%);
 }
 
 .orange-text-gradient {

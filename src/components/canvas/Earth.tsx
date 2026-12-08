@@ -37,7 +37,7 @@ const SATELLITES: SatelliteSpec[] = [
     id: "github",
     label: "GitHub",
     sublabel: "@raghvendrasingh-01",
-    color: "#915EFF",
+    color: "#FF7A1A",
     radius: 3.45,
     speed: 0.42,
     phase: 0.4,
@@ -154,11 +154,11 @@ const SatelliteNode = ({
 
         {hovered && (
           <Html center position={[0, 0.42, 0]} style={{ pointerEvents: "none" }}>
-            <div className="whitespace-nowrap rounded-lg border border-white/20 bg-[#09071d]/95 px-2.5 py-1 text-center shadow-lg backdrop-blur-md">
-              <div className="text-[11px] font-bold text-white">
+            <div className="whitespace-nowrap rounded-lg border border-[#E8B86D]/25 bg-[#121110]/95 px-2.5 py-1 text-center shadow-lg backdrop-blur-md">
+              <div className="font-mono text-[11px] font-bold text-[#F5F0E6]">
                 {spec.label}
               </div>
-              <div className="text-[9px] text-secondary">{spec.sublabel}</div>
+              <div className="text-[9px] text-[#A8A29E]">{spec.sublabel}</div>
             </div>
           </Html>
         )}
@@ -283,7 +283,7 @@ const EarthScene = ({
     <>
       <ambientLight intensity={0.65} />
       <directionalLight position={[6, 6, 6]} intensity={1.1} color="#ffffff" />
-      <pointLight position={[-6, -4, 4]} intensity={0.7} color="#915EFF" />
+      <pointLight position={[-6, -4, 4]} intensity={0.7} color="#FF7A1A" />
 
       <OrbitControls
         autoRotate={!reducedMotion && hoveredBeacon === null}
@@ -348,11 +348,11 @@ const EarthScene = ({
                 position={[0, 0.38, 0]}
                 style={{ pointerEvents: "none" }}
               >
-                <div className="whitespace-nowrap rounded-lg border border-[#00cea8]/50 bg-[#08091b]/95 px-2.5 py-1 text-center shadow-lg backdrop-blur-md">
-                  <div className="text-[11px] font-bold text-[#00cea8]">
+                <div className="whitespace-nowrap rounded-lg border border-[#E8B86D]/35 bg-[#121110]/95 px-2.5 py-1 text-center shadow-lg backdrop-blur-md">
+                  <div className="font-mono text-[11px] font-bold text-[#E8B86D]">
                     India • IST (UTC+5:30)
                   </div>
-                  <div className="text-[9px] text-white/80">
+                  <div className="text-[9px] text-[#F5F0E6]/80">
                     Home Base • Remote Ready
                   </div>
                 </div>
@@ -395,7 +395,7 @@ const EarthScene = ({
               position={[3.2, 0.35, 0]}
               style={{ pointerEvents: "none" }}
             >
-              <div className="whitespace-nowrap rounded-full border border-[#00cea8]/60 bg-[#08091b]/95 px-3 py-1 text-[10px] font-semibold text-[#00cea8] shadow-lg">
+              <div className="whitespace-nowrap rounded-full border border-[#E8B86D]/45 bg-[#121110]/95 px-3 py-1 font-mono text-[10px] font-semibold text-[#E8B86D] shadow-lg">
                 ● Open to Full-Stack & Agentic AI Roles
               </div>
             </Html>
@@ -460,8 +460,8 @@ const EarthCanvas = () => {
       </Canvas>
 
       {/* Orbital Status Badge Overlay */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#00cea8]/35 bg-[#080a1c]/85 px-3.5 py-1.5 text-[11px] font-medium text-white backdrop-blur-md">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-[#00cea8]" />
+      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6] backdrop-blur-md">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF7A1A]" />
         <span>Open to Opportunities • Click orbiting satellites</span>
       </div>
     </div>

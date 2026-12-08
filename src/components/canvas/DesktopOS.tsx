@@ -74,26 +74,26 @@ interface DesktopItemMeta {
 }
 
 const LEFT_COL_1: DesktopItemMeta[] = [
-  { id: "pulse", label: "Pulse", accent: "#915EFF" },
+  { id: "pulse", label: "Pulse", accent: "#FF7A1A" },
   { id: "resume", label: "Resume AI", accent: "#00cea8" },
   { id: "speed", label: "SpeedType", accent: "#38bdf8" },
   { id: "grade", label: "GradeFlow", accent: "#f472b6" },
-  { id: "study", label: "StudyPlan", accent: "#f59e0b" },
+  { id: "study", label: "StudyPlan", accent: "#E8B86D" },
 ];
 
 const LEFT_COL_2: DesktopItemMeta[] = [
   { id: "tax", label: "TaxCalc", accent: "#34d399" },
-  { id: "about", label: "About.md", accent: "#a78bfa" },
-  { id: "terminal", label: "Terminal.sh", accent: "#00cea8" },
+  { id: "about", label: "About.md", accent: "#E8B86D" },
+  { id: "terminal", label: "Terminal.sh", accent: "#FF7A1A" },
   { id: "contact", label: "Contact.mail", accent: "#38bdf8" },
 ];
 
 const DOCK_ITEMS: DesktopItemMeta[] = [
-  { id: "apps", label: "Finder / Apps", accent: "#60a5fa" },
-  { id: "terminal", label: "Terminal.sh", accent: "#00cea8" },
+  { id: "apps", label: "Finder / Apps", accent: "#E8B86D" },
+  { id: "terminal", label: "Terminal.sh", accent: "#FF7A1A" },
   { id: "speed", label: "SpeedType", accent: "#38bdf8" },
   { id: "resume", label: "Resume AI", accent: "#00cea8" },
-  { id: "pulse", label: "Pulse", accent: "#915EFF" },
+  { id: "pulse", label: "Pulse", accent: "#FF7A1A" },
   { id: "contact", label: "Contact.mail", accent: "#f472b6" },
 ];
 
@@ -605,13 +605,13 @@ const DesktopOS = React.memo(
           <div
             className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 text-white transition-transform duration-150 group-hover:scale-105"
             style={{
-              background: `linear-gradient(145deg, ${item.accent}44, #0d0b24)`,
-              color: "#ffffff",
+              background: `linear-gradient(145deg, ${item.accent}44, #141210)`,
+              color: "#F5F0E6",
             }}
           >
             <ShortcutSvg id={item.id} size={32} />
           </div>
-          <span className="max-w-full truncate rounded bg-[#050711]/75 px-1 py-0.5 text-[18px] font-medium leading-tight text-white [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]">
+          <span className="max-w-full truncate rounded bg-[#09090B]/80 px-1 py-0.5 text-[18px] font-medium leading-tight text-[#F5F0E6] [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]">
             {item.label}
           </span>
         </button>
@@ -625,17 +625,17 @@ const DesktopOS = React.memo(
         style={{
           width: OS_WIDTH,
           height: OS_HEIGHT,
-          backgroundColor: "#050711",
+          backgroundColor: "#09090B",
           WebkitFontSmoothing: "antialiased",
           MozOsxFontSmoothing: "grayscale",
         }}
-        className="relative flex select-none flex-col overflow-hidden rounded-none text-white"
+        className="relative flex select-none flex-col overflow-hidden rounded-none text-[#F5F0E6]"
       >
         <div
           ref={wallpaperRef}
           aria-hidden="true"
           style={{
-            backgroundImage: `linear-gradient(rgba(5, 7, 17, 0.28), rgba(5, 7, 17, 0.36)), url(${desktopWallpaper})`,
+            backgroundImage: `linear-gradient(rgba(9, 9, 11, 0.28), rgba(9, 9, 11, 0.36)), url(${desktopWallpaper})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
@@ -644,19 +644,19 @@ const DesktopOS = React.memo(
         />
 
         {/* Top OS Menu Bar (100% opaque, crisp 2x scale) */}
-        <div className="relative z-10 flex h-12 shrink-0 items-center justify-between border-b-2 border-white/10 bg-[#0a0b1c] px-6">
+        <div className="relative z-10 flex h-12 shrink-0 items-center justify-between border-b-2 border-[#E8B86D]/20 bg-[#121110] px-6">
           <div className="flex items-center gap-4">
-            <span className="h-3.5 w-3.5 rounded-full bg-[#00cea8]" />
-            <span className="font-mono text-[20px] font-bold tracking-wider text-white">
+            <span className="h-3.5 w-3.5 rounded-full bg-[#FF7A1A]" />
+            <span className="font-mono text-[20px] font-bold tracking-wider text-[#F5F0E6]">
               RAGHAV-OS
             </span>
-            <span className="font-mono text-[18px] text-[#9b96b8]">
+            <span className="font-mono text-[18px] text-[#A8A29E]">
               // {activeWindowMeta ? activeWindowMeta.label : "Desktop"}
             </span>
           </div>
 
           <div className="flex items-center gap-5">
-            <span className="font-mono text-[20px] text-[#c4b5fd]">
+            <span className="font-mono text-[20px] text-[#E8B86D]">
               {clock}
             </span>
             <button
@@ -666,7 +666,7 @@ const DesktopOS = React.memo(
                 playClickChime();
                 onToggleFocus();
               }}
-              className="rounded-md border border-white/20 bg-[#171433] px-4 py-1 font-mono text-[17px] font-semibold text-white transition hover:border-[#00cea8] hover:bg-[#10383a]"
+              className="rounded-md border border-[#E8B86D]/25 bg-[#1A1816] px-4 py-1 font-mono text-[17px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/20"
             >
               {screenFocused ? "EXIT ZOOM" : "ZOOM IN"}
             </button>
@@ -694,21 +694,21 @@ const DesktopOS = React.memo(
                 height: WIN_H,
                 transform: `translate3d(${windowPos.x}px, ${windowPos.y}px, 0)`,
               }}
-              className="absolute left-0 top-0 z-20 flex flex-col overflow-hidden rounded-xl border-2 border-white/20 bg-[#0b0a1f] shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
+              className="absolute left-0 top-0 z-20 flex flex-col overflow-hidden rounded-xl border-2 border-[#E8B86D]/25 bg-[#121110] shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
             >
               {/* Draggable Window Title Bar */}
               <div
                 onPointerDown={handleWindowTitlePointerDown}
-                className="flex h-14 shrink-0 cursor-grab items-center justify-between border-b-2 border-white/10 bg-[#141132] px-5 active:cursor-grabbing"
+                className="flex h-14 shrink-0 cursor-grab items-center justify-between border-b-2 border-[#E8B86D]/20 bg-[#141210] px-5 active:cursor-grabbing"
               >
                 <div className="flex min-w-0 items-center gap-4">
                   <span
                     className="h-3.5 w-3.5 shrink-0 rounded-full"
                     style={{
-                      backgroundColor: activeWindowMeta?.accent || "#915EFF",
+                      backgroundColor: activeWindowMeta?.accent || "#FF7A1A",
                     }}
                   />
-                  <span className="truncate font-mono text-[20px] font-bold text-white">
+                  <span className="truncate font-mono text-[20px] font-bold text-[#F5F0E6]">
                     {activeApp ? activeApp.title : activeWindowMeta?.label}
                   </span>
                 </div>
@@ -724,7 +724,7 @@ const DesktopOS = React.memo(
                         playClickChime();
                         onNavigate(activeApp.route);
                       }}
-                      className="rounded-md border border-[#00cea8]/60 bg-[#0a2c2b] px-3 py-1 font-mono text-[17px] font-semibold text-[#00cea8] transition hover:bg-[#0f4543]"
+                      className="rounded-md border border-[#E8B86D]/40 bg-[#1A1816] px-3 py-1 font-mono text-[17px] font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A] hover:text-[#09090B]"
                     >
                       Open Fullscreen
                     </button>
@@ -733,7 +733,7 @@ const DesktopOS = React.memo(
                     type="button"
                     aria-label="Minimize window"
                     onClick={minimizeWindow}
-                    className="flex h-8 w-10 items-center justify-center rounded-md border border-white/15 bg-[#1e1a42] font-mono text-[20px] text-white/85 hover:bg-[#2a2559]"
+                    className="flex h-8 w-10 items-center justify-center rounded-md border border-[#E8B86D]/20 bg-[#1A1816] font-mono text-[20px] text-[#F5F0E6] hover:border-[#FF7A1A]"
                   >
                     _
                   </button>
@@ -750,7 +750,7 @@ const DesktopOS = React.memo(
 
               {/* Window Body */}
               {activeApp && activeProject ? (
-                <div className="flex flex-1 flex-col justify-between bg-[#0b0a1f] p-6">
+                <div className="flex flex-1 flex-col justify-between bg-[#121110] p-6">
                   <div>
                     <div className="flex items-center justify-between gap-4">
                       <span
@@ -762,12 +762,12 @@ const DesktopOS = React.memo(
                       >
                         {activeProject.category} • {activeApp.badge}
                       </span>
-                      <span className="font-mono text-[18px] text-[#aaa6c3]">
+                      <span className="font-mono text-[18px] text-[#A8A29E]">
                         route: {activeApp.route}
                       </span>
                     </div>
 
-                    <p className="mt-4 line-clamp-3 text-[22px] leading-relaxed text-[#e2dff5]">
+                    <p className="mt-4 line-clamp-3 text-[22px] leading-relaxed text-[#D6CFC2]">
                       {activeProject.description}
                     </p>
 
@@ -775,7 +775,7 @@ const DesktopOS = React.memo(
                       {activeProject.tags.map((tag) => (
                         <span
                           key={tag.name}
-                          className="rounded-md border border-white/10 bg-[#14122d] px-4 py-1 font-mono text-[18px] text-[#c4b5fd]"
+                          className="rounded-md border border-[#E8B86D]/20 bg-[#141210] px-4 py-1 font-mono text-[18px] text-[#E8B86D]"
                         >
                           #{tag.name}
                         </span>
@@ -783,8 +783,8 @@ const DesktopOS = React.memo(
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t-2 border-white/10 pt-4">
-                    <span className="font-mono text-[18px] text-[#aaa6c3]">
+                  <div className="flex items-center justify-between border-t-2 border-[#E8B86D]/20 pt-4">
+                    <span className="font-mono text-[18px] text-[#A8A29E]">
                       Live embedded portfolio route
                     </span>
                     <button
@@ -793,22 +793,19 @@ const DesktopOS = React.memo(
                         playClickChime();
                         onNavigate(activeApp.route);
                       }}
-                      className="rounded-xl px-7 py-2 text-[22px] font-bold text-white transition hover:brightness-110"
-                      style={{
-                        background: `linear-gradient(135deg, ${activeApp.accent}, #6d28d9)`,
-                      }}
+                      className="rounded-xl bg-[#FF7A1A] px-7 py-2 text-[22px] font-bold text-[#09090B] transition hover:bg-[#ff8f3d]"
                     >
                       Launch App →
                     </button>
                   </div>
                 </div>
               ) : activeWindow === "apps" ? (
-                <div className="flex flex-1 flex-col justify-between bg-[#0b0a1f] p-6">
+                <div className="flex flex-1 flex-col justify-between bg-[#121110] p-6">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[19px] font-bold uppercase tracking-wider text-[#60a5fa]">
+                    <span className="font-mono text-[19px] font-bold uppercase tracking-wider text-[#E8B86D]">
                       Installed Live Apps (6)
                     </span>
-                    <span className="font-mono text-[18px] text-[#aaa6c3]">
+                    <span className="font-mono text-[18px] text-[#A8A29E]">
                       Click to preview or launch
                     </span>
                   </div>
@@ -820,21 +817,21 @@ const DesktopOS = React.memo(
                         type="button"
                         onMouseEnter={() => playHoverTick()}
                         onClick={() => openItem(app.id as WindowId)}
-                        className="flex items-center gap-4 rounded-xl border border-white/10 bg-[#13112b] px-5 py-4 text-left transition hover:border-[#915EFF]"
+                        className="flex items-center gap-4 rounded-xl border border-[#E8B86D]/20 bg-[#141210] px-5 py-4 text-left transition hover:border-[#FF7A1A]"
                       >
                         <div
-                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white"
+                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-[#F5F0E6]"
                           style={{
-                            background: `linear-gradient(135deg, ${app.accent}50, #161333)`,
+                            background: `linear-gradient(135deg, ${app.accent}50, #1A1816)`,
                           }}
                         >
                           <ShortcutSvg id={app.id as WindowId} size={28} />
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate text-[21px] font-semibold text-white">
+                          <div className="truncate text-[21px] font-semibold text-[#F5F0E6]">
                             {app.title}
                           </div>
-                          <div className="truncate font-mono text-[17px] text-[#aaa6c3]">
+                          <div className="truncate font-mono text-[17px] text-[#A8A29E]">
                             {app.route} • {app.badge}
                           </div>
                         </div>
@@ -843,17 +840,17 @@ const DesktopOS = React.memo(
                   </div>
                 </div>
               ) : activeWindow === "about" ? (
-                <div className="flex flex-1 flex-col justify-between bg-[#0b0a1f] p-6">
+                <div className="flex flex-1 flex-col justify-between bg-[#121110] p-6">
                   <div>
                     <div className="flex items-center justify-between gap-4">
-                      <span className="font-mono text-[20px] font-bold text-[#a78bfa]">
+                      <span className="font-mono text-[20px] font-bold text-[#E8B86D]">
                         # {config.hero.name}
                       </span>
-                      <span className="rounded-md bg-[#0d3336] px-3 py-1 font-mono text-[17px] text-[#00cea8]">
+                      <span className="rounded-md border border-[#E8B86D]/25 bg-[#1A1816] px-3 py-1 font-mono text-[17px] text-[#FF7A1A]">
                         {config.hero.p[0]}
                       </span>
                     </div>
-                    <p className="mt-3 text-[21px] leading-relaxed text-[#d7d3f2]">
+                    <p className="mt-3 text-[21px] leading-relaxed text-[#D6CFC2]">
                       CS student grounded in DSA &amp; Java, building Full-Stack
                       3D web experiences and orchestrating Agentic AI workflows
                       across ChatGPT, Gemini, Perplexity, VEO, AssemblyAI,
@@ -863,15 +860,15 @@ const DesktopOS = React.memo(
 
                   <div className="grid grid-cols-3 gap-4">
                     {[
-                      { k: "Live Apps", v: "6 Embedded", c: "#915EFF" },
-                      { k: "Tech Stack", v: "13 Nodes", c: "#00cea8" },
-                      { k: "Focus", v: "Agentic AI", c: "#38bdf8" },
+                      { k: "Live Apps", v: "6 Embedded", c: "#FF7A1A" },
+                      { k: "Tech Stack", v: "13 Nodes", c: "#E8B86D" },
+                      { k: "Focus", v: "Agentic AI", c: "#F5F0E6" },
                     ].map((stat) => (
                       <div
                         key={stat.k}
-                        className="rounded-xl border border-white/10 bg-[#13112b] px-4 py-3"
+                        className="rounded-xl border border-[#E8B86D]/20 bg-[#141210] px-4 py-3"
                       >
-                        <div className="font-mono text-[16px] uppercase text-[#aaa6c3]">
+                        <div className="font-mono text-[16px] uppercase text-[#A8A29E]">
                           {stat.k}
                         </div>
                         <div
@@ -884,18 +881,18 @@ const DesktopOS = React.memo(
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between border-t-2 border-white/10 pt-4">
+                  <div className="flex items-center justify-between border-t-2 border-[#E8B86D]/20 pt-4">
                     <button
                       type="button"
                       onClick={() => openItem("apps")}
-                      className="rounded-lg border border-white/15 bg-[#171436] px-5 py-2 font-mono text-[18px] font-semibold text-white transition hover:border-[#915EFF]"
+                      className="rounded-lg border border-[#E8B86D]/25 bg-[#1A1816] px-5 py-2 font-mono text-[18px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
                     >
                       Browse All Apps
                     </button>
                     <button
                       type="button"
                       onClick={() => openItem("terminal")}
-                      className="rounded-lg border border-[#00cea8]/50 bg-[#0b2e30] px-5 py-2 font-mono text-[18px] font-semibold text-[#00cea8] transition hover:bg-[#114245]"
+                      className="rounded-lg border border-[#FF7A1A]/50 bg-[#FF7A1A] px-5 py-2 font-mono text-[18px] font-semibold text-[#09090B] transition hover:bg-[#ff8f3d]"
                     >
                       Open Terminal.sh →
                     </button>
@@ -905,21 +902,21 @@ const DesktopOS = React.memo(
                 /* Terminal.sh Window */
                 <div
                   onClick={() => inputRef.current?.focus()}
-                  className="flex flex-1 flex-col justify-between bg-[#070614] p-5"
+                  className="flex flex-1 flex-col justify-between bg-[#0E0D0C] p-5"
                 >
                   <div
                     ref={scrollBoxRef}
-                    className="flex-1 overflow-y-auto rounded-lg border border-white/10 bg-[#04030c] p-4 font-mono text-[20px] leading-relaxed"
+                    className="flex-1 overflow-y-auto rounded-lg border border-[#E8B86D]/20 bg-[#09090B] p-4 font-mono text-[20px] leading-relaxed"
                   >
                     {history.map((item) => (
                       <div
                         key={item.id}
                         className={
                           item.type === "cmd"
-                            ? "text-white"
+                            ? "text-[#F5F0E6]"
                             : item.type === "accent"
-                            ? "text-[#00cea8]"
-                            : "text-[#aaa6c3]"
+                            ? "text-[#E8B86D]"
+                            : "text-[#A8A29E]"
                         }
                       >
                         {item.text}
@@ -933,9 +930,9 @@ const DesktopOS = React.memo(
                       runCommand(input);
                       setInput("");
                     }}
-                    className="mt-4 flex items-center gap-4 rounded-lg border border-white/15 bg-[#0b0a1c] px-5 py-2 font-mono text-[20px]"
+                    className="mt-4 flex items-center gap-4 rounded-lg border border-[#E8B86D]/25 bg-[#141210] px-5 py-2 font-mono text-[20px]"
                   >
-                    <span className="text-[#915EFF]">raghav@pc:~$</span>
+                    <span className="text-[#FF7A1A]">raghav@pc:~$</span>
                     <input
                       ref={inputRef}
                       type="text"
@@ -944,7 +941,7 @@ const DesktopOS = React.memo(
                       onChange={(e) => setInput(e.target.value)}
                       placeholder="open speed | apps | help"
                       aria-label="3D Desktop Terminal Command"
-                      className="w-full bg-transparent text-white placeholder-white/35 outline-none"
+                      className="w-full bg-transparent text-[#F5F0E6] placeholder-[#A8A29E]/50 outline-none"
                     />
                   </form>
                 </div>
@@ -954,7 +951,7 @@ const DesktopOS = React.memo(
 
           {/* Minimal macOS-Style Floating Dock (6 Core Icons, opaque surface) */}
           <div className="pointer-events-auto absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
-            <div className="flex items-end gap-4 rounded-[28px] border-2 border-white/15 bg-[#0c0b22] px-6 py-3 shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
+            <div className="flex items-end gap-4 rounded-[28px] border-2 border-[#E8B86D]/25 bg-[#121110] px-6 py-3 shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
               {DOCK_ITEMS.map((item) => {
                 const isOpen =
                   item.id !== "contact" &&
@@ -974,13 +971,13 @@ const DesktopOS = React.memo(
                     className="group relative flex origin-bottom flex-col items-center transition-transform duration-150 hover:-translate-y-2 hover:scale-125"
                   >
                     <div
-                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-white ${
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-[#F5F0E6] ${
                         isActive
-                          ? "border-[#915EFF] shadow-[0_0_24px_rgba(145,94,255,0.6)]"
-                          : "border-white/15"
+                          ? "border-[#FF7A1A] shadow-[0_0_24px_rgba(255,122,26,0.5)]"
+                          : "border-[#E8B86D]/25"
                       }`}
                       style={{
-                        background: `linear-gradient(145deg, ${item.accent}48, #141230)`,
+                        background: `linear-gradient(145deg, ${item.accent}48, #141210)`,
                       }}
                     >
                       <ShortcutSvg id={item.id} size={28} />

@@ -29,7 +29,7 @@ const SpatialHUD = () => {
           style={{
             background: isWhiteHole
               ? "radial-gradient(circle at 50% 42%, transparent 46%, rgba(0, 206, 168, 0.14) 100%)"
-              : "radial-gradient(circle at 50% 42%, transparent 46%, rgba(145, 94, 255, 0.15) 100%)",
+              : "radial-gradient(circle at 50% 42%, transparent 46%, rgba(255, 122, 26, 0.15) 100%)",
           }}
         />
       )}
@@ -40,17 +40,21 @@ const SpatialHUD = () => {
         className="group/hud fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end xl:flex"
       >
         <div
-          className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#09071d]/85 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${
+          className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#121110]/85 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${
             isWhiteHole
               ? "border-[#00cea8]/40 shadow-[0_0_24px_rgba(0,206,168,0.18)]"
-              : "border-white/15 shadow-[0_0_24px_rgba(145,94,255,0.15)]"
+              : "border-[#E8B86D]/25 shadow-[0_0_24px_rgba(255,122,26,0.15)]"
           }`}
         >
-          <div className="flex items-center gap-2 border-b border-white/10 pb-1.5">
-            <span className="hidden text-[10px] font-medium text-secondary group-hover/hud:inline">
+          <div className="flex items-center gap-2 border-b border-[#E8B86D]/20 pb-1.5">
+            <span className="hidden text-[10px] font-medium text-[#A8A29E] group-hover/hud:inline">
               {currentMeta.label}
             </span>
-            <span className="font-mono text-[10px] font-bold tracking-wider text-[#00cea8]">
+            <span
+              className={`font-mono text-[10px] font-bold tracking-wider ${
+                isWhiteHole ? "text-[#00cea8]" : "text-[#E8B86D]"
+              }`}
+            >
               {journeyCode}/04
             </span>
           </div>
@@ -59,7 +63,7 @@ const SpatialHUD = () => {
           <div className="flex items-center gap-1.5">
             <span
               className={`hidden whitespace-nowrap font-mono text-[9px] font-bold tracking-wider group-hover/hud:inline ${
-                isWhiteHole ? "text-[#00cea8]" : "text-[#c4b5fd]"
+                isWhiteHole ? "text-[#7dd3fc]" : "text-[#E8B86D]"
               }`}
             >
               {isWhiteHole ? "WHITE HOLE // EJECT" : "SINGULARITY // INWARD"}
@@ -68,7 +72,7 @@ const SpatialHUD = () => {
               className={`h-2 w-2 rounded-full transition-colors duration-300 ${
                 isWhiteHole
                   ? "bg-[#00cea8] shadow-[0_0_10px_#00cea8]"
-                  : "bg-[#915EFF] shadow-[0_0_10px_#915EFF]"
+                  : "bg-[#FF7A1A] shadow-[0_0_10px_#FF7A1A]"
               }`}
             />
           </div>
@@ -85,8 +89,8 @@ const SpatialHUD = () => {
                   onClick={() => jumpToStage(stage.id)}
                   className={`flex items-center justify-end gap-2 rounded-lg px-1.5 py-1 text-right transition-all ${
                     active
-                      ? "bg-white/10 text-white"
-                      : "text-secondary hover:bg-white/5 hover:text-white"
+                      ? "bg-[#FF7A1A]/15 text-[#F5F0E6]"
+                      : "text-[#A8A29E] hover:bg-white/5 hover:text-[#F5F0E6]"
                   }`}
                 >
                   <span className="hidden whitespace-nowrap text-[11px] font-medium group-hover/hud:inline">
@@ -98,8 +102,10 @@ const SpatialHUD = () => {
                   <span
                     className={`h-2 w-2 rounded-full transition-all ${
                       active
-                        ? "scale-125 bg-[#00cea8] shadow-[0_0_10px_#00cea8]"
-                        : "bg-white/25"
+                        ? isWhiteHole
+                          ? "scale-125 bg-[#00cea8] shadow-[0_0_10px_#00cea8]"
+                          : "scale-125 bg-[#FF7A1A] shadow-[0_0_10px_#FF7A1A]"
+                        : "bg-[#E8B86D]/25"
                     }`}
                   />
                 </button>
@@ -115,7 +121,7 @@ const SpatialHUD = () => {
                 ? "Enable 3D Spatial Journey"
                 : "Skip to Classic View"
             }
-            className="mt-1 rounded-lg border border-white/15 bg-white/[0.05] px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-white transition hover:border-[#915EFF] hover:bg-[#915EFF]/20"
+            className="mt-1 rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/20"
           >
             <span className="group-hover/hud:hidden">
               {classicView ? "3D" : "Flat"}
@@ -130,17 +136,17 @@ const SpatialHUD = () => {
       {/* Bottom-left Singularity Mode Pill during active Z-tunnel scroll */}
       {showVignette && (
         <div
-          className={`pointer-events-none fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border bg-[#09071d]/85 px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider backdrop-blur-md transition-all duration-300 xl:flex ${
+          className={`pointer-events-none fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border bg-[#121110]/85 px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider backdrop-blur-md transition-all duration-300 xl:flex ${
             isWhiteHole
-              ? "border-[#00cea8]/50 text-[#00cea8] shadow-[0_0_20px_rgba(0,206,168,0.22)]"
-              : "border-[#915EFF]/45 text-[#c4b5fd] shadow-[0_0_20px_rgba(145,94,255,0.22)]"
+              ? "border-[#00cea8]/50 text-[#7dd3fc] shadow-[0_0_20px_rgba(0,206,168,0.22)]"
+              : "border-[#E8B86D]/25 text-[#E8B86D] shadow-[0_0_20px_rgba(255,122,26,0.22)]"
           }`}
         >
           <span
             className={`h-2 w-2 rounded-full ${
               isWhiteHole
                 ? "bg-[#00cea8] shadow-[0_0_8px_#00cea8]"
-                : "bg-[#915EFF] shadow-[0_0_8px_#915EFF]"
+                : "bg-[#FF7A1A] shadow-[0_0_8px_#FF7A1A]"
             }`}
           />
           <span>
@@ -150,13 +156,17 @@ const SpatialHUD = () => {
       )}
 
       {/* Mobile / Tablet Compact Floating HUD */}
-      <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#09071d]/90 px-3 py-1.5 shadow-xl backdrop-blur-md xl:hidden">
+      <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3 py-1.5 shadow-xl backdrop-blur-md xl:hidden">
         <span
           className={`h-2 w-2 rounded-full ${
-            isWhiteHole ? "bg-[#00cea8]" : "bg-[#915EFF]"
+            isWhiteHole ? "bg-[#00cea8]" : "bg-[#FF7A1A]"
           }`}
         />
-        <span className="font-mono text-[11px] font-bold text-[#00cea8]">
+        <span
+          className={`font-mono text-[11px] font-bold ${
+            isWhiteHole ? "text-[#7dd3fc]" : "text-[#E8B86D]"
+          }`}
+        >
           {journeyCode}→04
         </span>
         <div className="flex items-center gap-1">
@@ -170,8 +180,10 @@ const SpatialHUD = () => {
                 onClick={() => jumpToStage(stage.id)}
                 className={`h-2.5 rounded-full transition-all ${
                   active
-                    ? "w-6 bg-[#915EFF]"
-                    : "w-2.5 bg-white/25 hover:bg-white/50"
+                    ? isWhiteHole
+                      ? "w-6 bg-[#00cea8]"
+                      : "w-6 bg-[#FF7A1A]"
+                    : "w-2.5 bg-[#E8B86D]/25 hover:bg-[#E8B86D]/50"
                 }`}
               />
             );
@@ -180,7 +192,7 @@ const SpatialHUD = () => {
         <button
           type="button"
           onClick={toggleClassicView}
-          className="ml-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white"
+          className="ml-1 rounded-full border border-[#E8B86D]/25 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#F5F0E6]"
         >
           {classicView ? "3D" : "Classic"}
         </button>

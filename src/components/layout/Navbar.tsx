@@ -61,7 +61,7 @@ const Navbar = () => {
         styles.paddingX
       } fixed top-0 z-40 flex w-full items-center py-4 transition-colors duration-300 ${
         scrolled
-          ? "border-b border-white/10 bg-primary/85 backdrop-blur-lg"
+          ? "border-b border-[#E8B86D]/15 bg-[#09090B]/75 backdrop-blur-md"
           : "bg-transparent"
       }`}
     >
@@ -75,7 +75,7 @@ const Navbar = () => {
           }}
         >
           <img src={logo} alt="logo" className="h-9 w-9 object-contain" />
-          <p className="flex cursor-pointer text-[17px] font-bold text-white sm:text-[18px]">
+          <p className="font-display flex cursor-pointer text-[17px] font-bold text-[#F5F0E6] sm:text-[18px]">
             {config.html.title}
           </p>
         </Link>
@@ -88,8 +88,8 @@ const Navbar = () => {
               <li
                 key={nav.id}
                 className={`${
-                  isActive ? "text-white" : "text-secondary"
-                } cursor-pointer text-[15px] font-medium transition-colors hover:text-white`}
+                  isActive ? "text-[#F5F0E6]" : "text-[#A8A29E]"
+                } cursor-pointer font-mono text-xs font-medium uppercase tracking-wider transition-colors hover:text-[#F5F0E6]`}
               >
                 <a
                   href={`#${nav.id}`}
@@ -115,18 +115,18 @@ const Navbar = () => {
                 setAppsOpen((prev) => !prev);
               }}
               aria-expanded={appsOpen}
-              className="flex items-center gap-2 rounded-full border border-[#915EFF]/50 bg-[#915EFF]/15 px-3.5 py-1.5 text-[13px] font-semibold text-white transition hover:border-[#00cea8] hover:bg-[#915EFF]/25"
+              className="flex items-center gap-2 rounded-full border border-[#FF7A1A]/50 bg-[#FF7A1A]/15 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/25"
             >
-              <span className="h-2 w-2 rounded-full bg-[#00cea8] shadow-[0_0_8px_#00cea8]" />
+              <span className="h-2 w-2 rounded-full bg-[#FF7A1A] shadow-[0_0_8px_#FF7A1A]" />
               <span>Live Apps</span>
-              <span className="rounded-full bg-white/15 px-1.5 py-0.5 font-mono text-[10px]">
+              <span className="rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-1.5 py-0.5 font-mono text-[10px] text-[#E8B86D]">
                 {liveApps.length}
               </span>
             </button>
 
             {appsOpen && (
-              <div className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-white/15 bg-[#09071d]/95 p-2 shadow-2xl backdrop-blur-xl">
-                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+              <div className="absolute right-0 top-12 z-50 w-72 rounded-xl border border-[#E8B86D]/20 bg-[#121110]/95 p-2 shadow-2xl backdrop-blur-xl">
+                <div className="px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#E8B86D]">
                   Embedded Portfolio Apps
                 </div>
                 <div className="mt-1 space-y-1">
@@ -140,13 +140,13 @@ const Navbar = () => {
                         setAppsOpen(false);
                         navigate(app.route);
                       }}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
+                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#FF7A1A]/10"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-white">
+                        <div className="truncate text-xs font-semibold text-[#F5F0E6]">
                           {app.title}
                         </div>
-                        <div className="truncate text-[11px] text-secondary">
+                        <div className="truncate text-[11px] text-[#A8A29E]">
                           {app.subtitle}
                         </div>
                       </div>
@@ -173,10 +173,10 @@ const Navbar = () => {
               onClick={toggleSound}
               aria-label={soundEnabled ? "Mute UI sounds" : "Enable UI sounds"}
               title={soundEnabled ? "Sound Effects: On" : "Sound Effects: Muted"}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium uppercase tracking-wider transition ${
                 soundEnabled
-                  ? "border-[#00cea8]/60 bg-[#00cea8]/15 text-[#00cea8]"
-                  : "border-white/15 bg-white/5 text-secondary hover:border-white/30 hover:text-white"
+                  ? "border-[#FF7A1A]/60 bg-[#FF7A1A]/15 text-[#FF7A1A]"
+                  : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#A8A29E] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
               }`}
             >
               {soundEnabled ? (
@@ -225,10 +225,10 @@ const Navbar = () => {
             type="button"
             onClick={toggleSound}
             aria-label={soundEnabled ? "Mute UI sounds" : "Enable UI sounds"}
-            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+            className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider ${
               soundEnabled
-                ? "border-[#00cea8]/60 bg-[#00cea8]/15 text-[#00cea8]"
-                : "border-white/15 bg-white/5 text-secondary"
+                ? "border-[#FF7A1A]/60 bg-[#FF7A1A]/15 text-[#FF7A1A]"
+                : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#A8A29E]"
             }`}
           >
             {soundEnabled ? "SFX On" : "Muted"}
@@ -244,14 +244,14 @@ const Navbar = () => {
           <div
             className={`${
               !toggle ? "hidden" : "flex"
-            } black-gradient absolute right-0 top-16 z-50 mx-4 my-2 w-64 flex-col gap-4 rounded-2xl border border-white/15 p-5 shadow-2xl`}
+            } absolute right-0 top-16 z-50 mx-4 my-2 w-64 flex-col gap-4 rounded-xl border border-[#E8B86D]/25 bg-[#121110]/95 p-5 shadow-2xl backdrop-blur-xl`}
           >
             <ul className="flex list-none flex-col items-start gap-3">
               {navLinks.map((nav) => (
                 <li
                   key={nav.id}
-                  className={`cursor-pointer text-[15px] font-medium ${
-                    activeNavId === nav.id ? "text-white" : "text-secondary"
+                  className={`cursor-pointer font-mono text-xs font-medium uppercase tracking-wider ${
+                    activeNavId === nav.id ? "text-[#F5F0E6]" : "text-[#A8A29E]"
                   }`}
                 >
                   <a
@@ -268,8 +268,8 @@ const Navbar = () => {
               ))}
             </ul>
 
-            <div className="border-t border-white/10 pt-3">
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#00cea8]">
+            <div className="border-t border-[#E8B86D]/20 pt-3">
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#E8B86D]">
                 Live Apps ({liveApps.length})
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -282,7 +282,7 @@ const Navbar = () => {
                       setToggle(false);
                       navigate(app.route);
                     }}
-                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-left text-[11px] font-medium text-white"
+                    className="rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1.5 text-left font-mono text-[11px] font-medium text-[#F5F0E6] transition hover:border-[#FF7A1A]"
                   >
                     {app.command}
                   </button>

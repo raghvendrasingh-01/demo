@@ -72,7 +72,7 @@ const Contact = () => {
     <div className="flex flex-col-reverse gap-10 xl:mt-4 xl:flex-row">
       <motion.div
         variants={fadeIn("up", "tween", 0.08, 0.45)}
-        className="bg-black-100/90 flex-[0.75] rounded-2xl border border-white/10 p-6 sm:p-8"
+        className="flex-[0.75] rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 p-6 transition-colors hover:border-[#FF7A1A]/60 sm:p-8"
       >
         <Header useMotion={false} {...config.contact} />
 
@@ -88,14 +88,14 @@ const Contact = () => {
 
             return (
               <label key={input} className="flex flex-col">
-                <span className="mb-3 font-medium text-white">{span}</span>
+                <span className="mb-3 font-medium text-[#F5F0E6]">{span}</span>
                 <Component
                   type={input === "email" ? "email" : "text"}
                   name={input}
                   value={form[`${input}`]}
                   onChange={handleChange}
                   placeholder={placeholder}
-                  className="bg-tertiary placeholder:text-secondary rounded-lg border border-white/10 px-6 py-4 font-medium text-white outline-none transition focus:border-[#915EFF]"
+                  className="rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-6 py-4 font-medium text-[#F5F0E6] outline-none transition placeholder:text-[#B8B0A4]/60 focus:border-[#FF7A1A]"
                   {...(input === "message" && { rows: 6 })}
                 />
               </label>
@@ -104,14 +104,14 @@ const Contact = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <button
               type="submit"
-              className="bg-gradient-to-r from-[#915EFF] to-[#00cea8] shadow-primary w-fit rounded-xl px-8 py-3 font-bold text-white shadow-md outline-none transition hover:brightness-110"
+              className="shadow-primary w-fit rounded-xl bg-[#FF7A1A] px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition hover:bg-[#ff8f3d]"
             >
               {loading ? "Sending..." : "Send"}
             </button>
 
             <a
               href={`mailto:${config.html.email}`}
-              className="text-xs font-medium text-secondary underline decoration-white/25 underline-offset-4 hover:text-white"
+              className="font-mono text-xs font-medium text-[#E8B86D] underline decoration-[#E8B86D]/30 underline-offset-4 hover:text-[#FF7A1A]"
             >
               {config.html.email}
             </a>

@@ -4,16 +4,23 @@ module.exports = {
   mode: "jit",
   theme: {
     extend: {
+      fontFamily: {
+        display: ["Syne", "sans-serif"],
+        sans: ["Plus Jakarta Sans", "sans-serif"],
+        mono: ["JetBrains Mono", "monospace"],
+      },
       colors: {
-        primary: "#050816",
-        secondary: "#aaa6c3",
-        tertiary: "#151030",
-        "black-100": "#100d25",
-        "black-200": "#090325",
-        "white-100": "#f3f3f3",
+        primary: "#09090B",
+        secondary: "#A8A29E",
+        tertiary: "#121110",
+        "black-100": "#141210",
+        "black-200": "#0E0D0C",
+        "white-100": "#F5F0E6",
+        amberAccent: "#FF7A1A",
+        brass: "#E8B86D",
       },
       boxShadow: {
-        card: "0px 35px 120px -15px #211e35",
+        card: "0px 35px 120px -15px #141210",
       },
       screens: {
         xs: "450px",

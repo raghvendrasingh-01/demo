@@ -413,10 +413,10 @@ const ComputersCanvas = () => {
               playClickChime();
               handleToggleFocus();
             }}
-            className={`rounded-full border px-4 py-1.5 text-xs font-semibold backdrop-blur-md transition-all ${
+            className={`rounded-full border px-4 py-1.5 font-mono text-xs font-semibold backdrop-blur-md transition-all ${
               screenFocused
-                ? "border-[#00cea8] bg-[#00cea8]/20 text-white shadow-[0_0_24px_rgba(0,206,168,0.4)]"
-                : "border-white/20 bg-[#0b081f]/80 text-white hover:border-[#915EFF]"
+                ? "border-[#FF7A1A] bg-[#FF7A1A]/20 text-[#F5F0E6] shadow-[0_0_24px_rgba(255,122,26,0.35)]"
+                : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#F5F0E6] hover:border-[#FF7A1A]"
             }`}
           >
             {screenFocused ? "Reset Desk View" : "Focus 3D Desktop"}
@@ -426,12 +426,12 @@ const ComputersCanvas = () => {
 
       {/* Touch-Friendly Mobile Mini-OS Dock Fallback */}
       {isMobile && (
-        <div className="pointer-events-auto absolute inset-x-4 bottom-16 z-20 rounded-2xl border border-white/15 bg-[#09071a]/90 p-3 backdrop-blur-md">
+        <div className="pointer-events-auto absolute inset-x-4 bottom-16 z-20 rounded-xl border border-[#E8B86D]/25 bg-[#121110]/90 p-3 backdrop-blur-md">
           <div className="mb-2 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold tracking-wider text-[#00cea8]">
+            <span className="font-mono text-[10px] font-bold tracking-wider text-[#E8B86D]">
               RAGHAV-OS // QUICK LAUNCH
             </span>
-            <span className="text-[10px] text-secondary">6 Live Apps</span>
+            <span className="font-mono text-[10px] text-[#A8A29E]">6 Live Apps</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             {liveApps.map((app) => (
@@ -442,12 +442,12 @@ const ComputersCanvas = () => {
                   playClickChime();
                   navigate(app.route);
                 }}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-left transition active:scale-95"
+                className="rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1.5 text-left transition hover:border-[#FF7A1A] active:scale-95"
               >
-                <div className="truncate text-[11px] font-semibold text-white">
+                <div className="truncate font-mono text-[11px] font-semibold text-[#F5F0E6]">
                   {app.command}
                 </div>
-                <div className="truncate text-[9px] text-secondary">
+                <div className="truncate text-[9px] text-[#A8A29E]">
                   {app.badge}
                 </div>
               </button>

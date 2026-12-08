@@ -133,7 +133,7 @@ const TechNode = React.memo(
 
     const currentScale = useRef(1);
     const currentRingScale = useRef(1);
-    const baseOrbColor = useMemo(() => new THREE.Color("#171336"), []);
+    const baseOrbColor = useMemo(() => new THREE.Color("#141210"), []);
 
     useFrame((_state, delta) => {
       if (!groupRef.current) return;
@@ -253,7 +253,7 @@ const TechNode = React.memo(
           <icosahedronGeometry args={[0.42, 1]} />
           <meshStandardMaterial
             ref={orbMatRef}
-            color="#171336"
+            color="#141210"
             emissive={node.tech.color}
             emissiveIntensity={0.18}
             roughness={0.32}
@@ -281,7 +281,7 @@ const TechNode = React.memo(
             <circleGeometry args={[0.29, 28]} />
             <meshBasicMaterial
               ref={discMatRef}
-              color="#f5f3ff"
+              color="#F5F0E6"
               transparent
               opacity={0.96}
             />
@@ -369,9 +369,9 @@ const ConstellationScene = ({
       lineGeometry: geom,
       lineMaterial: mat,
       colorBuffers: {
-        ringHighlight: new THREE.Color("#a78bfa"),
-        ringBase: new THREE.Color("#3b2f6e"),
-        ringDim: new THREE.Color("#181330"),
+        ringHighlight: new THREE.Color("#FF7A1A"),
+        ringBase: new THREE.Color("#6E4B23"),
+        ringDim: new THREE.Color("#241C13"),
         black: new THREE.Color("#000000"),
       },
     };
@@ -528,8 +528,8 @@ const ConstellationScene = ({
   return (
     <>
       <ambientLight intensity={0.75} />
-      <pointLight position={[6, 6, 8]} intensity={1.4} color="#c4b5fd" />
-      <pointLight position={[-6, -4, -6]} intensity={0.9} color="#00cea8" />
+      <pointLight position={[6, 6, 8]} intensity={1.4} color="#E8B86D" />
+      <pointLight position={[-6, -4, -6]} intensity={0.9} color="#FF7A1A" />
 
       <OrbitControls
         enablePan={false}
@@ -544,25 +544,25 @@ const ConstellationScene = ({
         <mesh ref={coreRef}>
           <icosahedronGeometry args={[0.92, 0]} />
           <meshStandardMaterial
-            color="#915EFF"
-            emissive="#6d28d9"
+            color="#FF7A1A"
+            emissive="#c2410c"
             emissiveIntensity={0.65}
             wireframe
           />
         </mesh>
         <mesh>
           <sphereGeometry args={[0.45, 24, 24]} />
-          <meshBasicMaterial color="#00cea8" transparent opacity={0.45} />
+          <meshBasicMaterial color="#E8B86D" transparent opacity={0.45} />
         </mesh>
 
         {/* Orbital reference rings */}
         <mesh rotation={[Math.PI / 2, 0.12, 0]}>
           <torusGeometry args={[2.9, 0.01, 8, 96]} />
-          <meshBasicMaterial color="#6d28d9" transparent opacity={0.25} />
+          <meshBasicMaterial color="#FF7A1A" transparent opacity={0.28} />
         </mesh>
         <mesh rotation={[Math.PI / 2, -0.18, 0]}>
           <torusGeometry args={[4.9, 0.01, 8, 120]} />
-          <meshBasicMaterial color="#00cea8" transparent opacity={0.18} />
+          <meshBasicMaterial color="#E8B86D" transparent opacity={0.22} />
         </mesh>
 
         {/* Single pre-allocated LineSegments for all ring, core, and peer links */}
@@ -587,15 +587,15 @@ const ConstellationScene = ({
         {/* Single reusable floating label (no mount/unmount or backdrop-blur overhead) */}
         <group ref={labelGroupRef}>
           <Html center position={[0, 0.92, 0]} style={{ pointerEvents: "none" }}>
-            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#0b0920]/95 px-2.5 py-1 text-center shadow-md">
+            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E8B86D]/30 bg-[#121110]/95 px-2.5 py-1 text-center shadow-md">
               <span
                 ref={labelDotRef}
                 className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: "#915EFF" }}
+                style={{ backgroundColor: "#FF7A1A" }}
               />
               <span
                 ref={labelTextRef}
-                className="text-[11px] font-semibold text-white"
+                className="font-mono text-[11px] font-semibold text-[#F5F0E6]"
               />
             </div>
           </Html>
@@ -658,7 +658,7 @@ const TechConstellationCanvas = React.memo(
           </Suspense>
         </Canvas>
 
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-white/10 bg-[#09081b]/90 px-3 py-1 text-[11px] text-secondary">
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#E8B86D]/20 bg-[#121110]/90 px-3 py-1 font-mono text-[11px] text-[#A8A29E]">
           Drag to orbit • Click any node to inspect
         </div>
       </div>

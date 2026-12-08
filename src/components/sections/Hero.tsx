@@ -78,15 +78,15 @@ const Hero = () => {
             }`}
           >
             <div className="mt-3 flex flex-col items-center justify-center">
-              <div className="h-4 w-4 rounded-full bg-[#915EFF] shadow-[0_0_16px_#915EFF] sm:h-5 sm:w-5" />
+              <div className="h-4 w-4 rounded-full bg-[#FF7A1A] shadow-[0_0_16px_#FF7A1A] sm:h-5 sm:w-5" />
               <div className="violet-gradient h-28 w-1 sm:h-48" />
             </div>
 
             <div className="max-w-3xl">
-              <h1 className="mt-1 text-[34px] font-black leading-[40px] text-white xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]">
-                Hi, I'm <span className="text-[#915EFF]">{config.hero.name}</span>
+              <h1 className="font-display uppercase tracking-[-0.03em] text-[#F5F0E6] mt-1 text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]">
+                Hi, I'm <span className="text-[#FF7A1A]">{config.hero.name}</span>
               </h1>
-              <p className="mt-2 text-[14px] font-medium leading-[22px] text-[#dfd9ff] xs:text-[16px] sm:text-[19px] sm:leading-[27px] lg:text-[22px] lg:leading-[30px]">
+              <p className="font-sans text-[#D6CFC2] mt-2 text-[14px] font-medium leading-[22px] xs:text-[16px] sm:text-[19px] sm:leading-[27px] lg:text-[22px] lg:leading-[30px]">
                 {config.hero.p[0]} <br className="hidden sm:block" />
                 {config.hero.p[1]}
               </p>
@@ -100,7 +100,7 @@ const Hero = () => {
                   type="button"
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => jumpToStage("projects")}
-                  className="rounded-full bg-gradient-to-r from-[#915EFF] to-[#00cea8] px-4 py-1.5 text-xs font-bold text-white shadow-[0_0_24px_rgba(145,94,255,0.4)] transition hover:brightness-110"
+                  className="rounded-full bg-[#FF7A1A] text-[#09090B] font-semibold px-4 py-1.5 text-xs shadow-[0_0_24px_rgba(255,122,26,0.35)] transition hover:bg-[#ff8f3d]"
                 >
                   Explore 6 Live Apps →
                 </button>
@@ -116,7 +116,7 @@ const Hero = () => {
                       requestOpenTerminal();
                     }
                   }}
-                  className="hidden rounded-full border border-white/20 bg-[#0b081f]/75 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:border-[#00cea8] sm:inline-flex"
+                  className="hidden rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-4 py-1.5 font-mono text-xs font-semibold text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A] sm:inline-flex"
                 >
                   {screenFocused
                     ? "Release 3D Monitor"
@@ -130,7 +130,7 @@ const Hero = () => {
                     playClickChime();
                     toggleClassicView();
                   }}
-                  className="rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-secondary backdrop-blur-md transition hover:border-white/30 hover:text-white"
+                  className="rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-xs font-medium text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A]"
                 >
                   {classicView ? "Switch to 3D Journey" : "Skip to Classic View"}
                 </button>
@@ -157,7 +157,7 @@ const Hero = () => {
                 : "pointer-events-auto cursor-pointer"
             }`}
           >
-            <div className="border-secondary flex h-[54px] w-[30px] items-start justify-center rounded-3xl border-[3px] p-1.5 backdrop-blur-sm">
+            <div className="border-[#E8B86D]/35 flex h-[54px] w-[30px] items-start justify-center rounded-3xl border-[3px] p-1.5 backdrop-blur-sm hover:border-[#FF7A1A]">
               <motion.div
                 animate={
                   classicView
@@ -171,7 +171,7 @@ const Hero = () => {
                   repeat: Infinity,
                   repeatType: "loop",
                 }}
-                className="bg-secondary mb-1 h-2.5 w-2.5 rounded-full"
+                className="bg-[#E8B86D] mb-1 h-2.5 w-2.5 rounded-full"
               />
             </div>
           </button>

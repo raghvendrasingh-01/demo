@@ -34,7 +34,7 @@ const AmbientStars = () => {
       <Points ref={ref} positions={sphere} stride={3} frustumCulled>
         <PointMaterial
           transparent
-          color="#f272c8"
+          color="#E8B86D"
           size={0.002}
           sizeAttenuation={true}
           depthWrite={false}
@@ -648,7 +648,7 @@ const TunnelScene = ({
 
   return (
     <>
-      <fog attach="fog" args={["#050816", 20, 130]} />
+      <fog attach="fog" args={["#09090B", 20, 130]} />
 
       <Points positions={bgWarmStars} stride={3} frustumCulled={false}>
         <PointMaterial
