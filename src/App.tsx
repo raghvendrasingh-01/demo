@@ -11,6 +11,7 @@ import {
   StarsCanvas,
 } from "./components";
 import SpatialHUD from "./components/layout/SpatialHUD";
+import SpatialStage from "./components/layout/SpatialStage";
 import { config } from "./constants/config";
 import TaxCalculator from "./pages/TaxCalculator";
 import Speed from "./pages/Speed";
@@ -21,9 +22,7 @@ import Pulse from "./pages/Pulse";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import { AuthProvider } from "./context/AuthContext";
-import {
-  ExperienceProvider,
-} from "./context/ExperienceContext";
+import { ExperienceProvider } from "./context/ExperienceContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const HomeExperience = () => {
@@ -36,14 +35,17 @@ const HomeExperience = () => {
       <Navbar />
       <SpatialHUD />
 
-      <div className="relative z-10">
-        <div className="relative bg-hero-pattern bg-cover bg-center bg-no-repeat">
-          <Hero />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[#050816]" />
-        </div>
-        <About />
-        <Tech />
-        <Works />
+      <div className="relative z-10" style={{ perspective: "1200px" }}>
+        <Hero />
+        <SpatialStage>
+          <About />
+        </SpatialStage>
+        <SpatialStage>
+          <Tech />
+        </SpatialStage>
+        <SpatialStage>
+          <Works />
+        </SpatialStage>
         <Contact />
       </div>
     </div>

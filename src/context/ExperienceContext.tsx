@@ -5,8 +5,10 @@ import {
   useEffect,
   useRef,
   useState,
+  type Dispatch,
   type MutableRefObject,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { playPortalTransition, setSoundEnabled } from "../utils/sound";
 
@@ -25,10 +27,14 @@ export const PORTFOLIO_STAGES: StageMeta[] = [
   { index: 4, code: "04", id: "contact", label: "Orbital Beacon" },
 ];
 
+export type SingularityMode = "black" | "white";
+
 export interface ScrollMetrics {
   progress: number;
   heroProgress: number;
-  velocity: number;
+  velocity: number; // signed (> 0 down, < 0 up)
+  targetPolarity: number; // 0 = Black Hole, 1 = White Hole
+  polarity: number; // smoothed float [0..1]
 }
 
 interface ExperienceContextValue {
@@ -39,14 +45,21 @@ interface ExperienceContextValue {
   setClassicView: (classic: boolean) => void;
   toggleClassicView: () => void;
   activeStage: number;
+  singularityMode: SingularityMode;
   scrollRef: MutableRefObject<ScrollMetrics>;
   screenFocused: boolean;
-  setScreenFocused: (focused: boolean) => void;
+  setScreenFocused: Dispatch<SetStateAction<boolean>>;
   jumpToStage: (stageId: string) => void;
 }
 
 const fallbackScrollRef: MutableRefObject<ScrollMetrics> = {
-  current: { progress: 0, heroProgress: 0, velocity: 0 },
+  current: {
+    progress: 0,
+    heroProgress: 0,
+    velocity: 0,
+    targetPolarity: 0,
+    polarity: 0,
+  },
 };
 
 const ExperienceContext = createContext<ExperienceContextValue>({
@@ -57,6 +70,7 @@ const ExperienceContext = createContext<ExperienceContextValue>({
   setClassicView: () => {},
   toggleClassicView: () => {},
   activeStage: 0,
+  singularityMode: "black",
   scrollRef: fallbackScrollRef,
   screenFocused: false,
   setScreenFocused: () => {},
@@ -78,12 +92,16 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       : false
   );
   const [activeStage, setActiveStage] = useState(0);
+  const [singularityMode, setSingularityMode] =
+    useState<SingularityMode>("black");
   const [screenFocused, setScreenFocused] = useState(false);
 
   const scrollRef = useRef<ScrollMetrics>({
     progress: 0,
     heroProgress: 0,
     velocity: 0,
+    targetPolarity: 0,
+    polarity: 0,
   });
 
   useEffect(() => {
@@ -110,14 +128,38 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
         document.documentElement.scrollHeight - window.innerHeight
       );
       const progress = Math.min(1, Math.max(0, y / maxScroll));
-      const heroSpan = Math.max(1, window.innerHeight * 0.85);
+      const heroEl = document.getElementById("hero");
+      const heroPinTravel =
+        heroEl && heroEl.offsetHeight > window.innerHeight * 1.1
+          ? heroEl.offsetHeight - window.innerHeight
+          : window.innerHeight * 0.85;
+      const heroSpan = Math.max(1, heroPinTravel);
       const heroProgress = Math.min(1, Math.max(0, y / heroSpan));
       const rawVel = (y - lastScrollY) / Math.max(1, window.innerHeight);
       lastScrollY = y;
 
+      const smoothedVel = Math.max(
+        -0.5,
+        Math.min(0.5, scrollRef.current.velocity * 0.4 + rawVel * 0.6)
+      );
+
+      let nextTargetPolarity = scrollRef.current.targetPolarity;
+      if (progress < 0.02) {
+        nextTargetPolarity = 0;
+      } else if (rawVel > 0.002) {
+        nextTargetPolarity = 0;
+      } else if (rawVel < -0.002) {
+        nextTargetPolarity = 1;
+      }
+
       scrollRef.current.progress = progress;
       scrollRef.current.heroProgress = heroProgress;
-      scrollRef.current.velocity = Math.max(-0.5, Math.min(0.5, rawVel));
+      scrollRef.current.velocity = smoothedVel;
+      scrollRef.current.targetPolarity = nextTargetPolarity;
+
+      const nextMode: SingularityMode =
+        nextTargetPolarity >= 0.5 ? "white" : "black";
+      setSingularityMode((prev) => (prev !== nextMode ? nextMode : prev));
 
       if (y > heroSpan * 0.45) {
         setScreenFocused((prev) => (prev ? false : prev));
@@ -200,6 +242,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
         setClassicView,
         toggleClassicView,
         activeStage,
+        singularityMode,
         scrollRef,
         screenFocused,
         setScreenFocused,

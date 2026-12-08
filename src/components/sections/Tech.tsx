@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -30,6 +30,18 @@ const Tech = () => {
   const [activeCategory, setActiveCategory] = useState<TTechCategory | "All">(
     "All"
   );
+
+  // Ref shared directly with R3F useFrame so chip & node hover causes ZERO 3D scene re-renders
+  const hoveredTechNameRef = useRef<string | null>(null);
+
+  const handleHoverTech = useCallback((tech: TTechnology | null) => {
+    hoveredTechNameRef.current = tech?.name ?? null;
+    setHoveredTech(tech);
+  }, []);
+
+  const handleSelectTech = useCallback((tech: TTechnology) => {
+    setSelectedTech(tech);
+  }, []);
 
   const inspectedTech = hoveredTech || selectedTech;
 
@@ -91,12 +103,12 @@ const Tech = () => {
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="relative h-[380px] overflow-hidden rounded-2xl border border-white/10 bg-[#0b081f]/80 shadow-card sm:h-[460px] lg:col-span-7">
           <TechConstellationCanvas
-            activeTech={selectedTech}
-            hoveredTech={hoveredTech}
+            hoveredTechNameRef={hoveredTechNameRef}
+            selectedTechName={selectedTech.name}
             activeCategory={activeCategory}
             reducedMotion={classicView || prefersReducedMotion}
-            onHover={setHoveredTech}
-            onSelect={setSelectedTech}
+            onHoverTech={handleHoverTech}
+            onSelectTech={handleSelectTech}
           />
         </div>
 
@@ -248,9 +260,9 @@ const Tech = () => {
                     }}
                     onMouseEnter={() => {
                       playHoverTick();
-                      setHoveredTech(tech);
+                      handleHoverTech(tech);
                     }}
-                    onMouseLeave={() => setHoveredTech(null)}
+                    onMouseLeave={() => handleHoverTech(null)}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all ${
                       selected
                         ? "border-white/40 bg-white/15 text-white"

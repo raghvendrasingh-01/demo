@@ -1,9 +1,15 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
   Billboard,
   Html,
-  Line,
   OrbitControls,
   Preload,
   useTexture,
@@ -20,6 +26,7 @@ interface NodeLayout {
   index: number;
   ring: "inner" | "outer";
   basePosition: [number, number, number];
+  colorObj: THREE.Color;
 }
 
 function buildConstellationLayout(): NodeLayout[] {
@@ -37,6 +44,7 @@ function buildConstellationLayout(): NodeLayout[] {
       index: idx,
       ring: "inner",
       basePosition: [x, y, z],
+      colorObj: new THREE.Color(tech.color),
     };
   });
 
@@ -51,149 +59,253 @@ function buildConstellationLayout(): NodeLayout[] {
       index: idx + innerTechs.length,
       ring: "outer",
       basePosition: [x, y, z],
+      colorObj: new THREE.Color(tech.color),
     };
   });
 
   return [...innerNodes, ...outerNodes];
 }
 
+interface EdgeDef {
+  kind: "ring" | "spoke" | "peer";
+  a: number; // -1 represents central core [0,0,0]
+  b: number;
+}
+
+function buildPreallocatedEdges(layouts: NodeLayout[]): EdgeDef[] {
+  const edges: EdgeDef[] = [];
+
+  const inner = layouts.filter((l) => l.ring === "inner");
+  const outer = layouts.filter((l) => l.ring === "outer");
+
+  [inner, outer].forEach((ringList) => {
+    ringList.forEach((node, i) => {
+      const next = ringList[(i + 1) % ringList.length];
+      edges.push({ kind: "ring", a: node.index, b: next.index });
+    });
+  });
+
+  layouts.forEach((node) => {
+    edges.push({ kind: "spoke", a: -1, b: node.index });
+  });
+
+  for (let i = 0; i < layouts.length; i++) {
+    for (let j = i + 1; j < layouts.length; j++) {
+      if (layouts[i].tech.category === layouts[j].tech.category) {
+        edges.push({ kind: "peer", a: layouts[i].index, b: layouts[j].index });
+      }
+    }
+  }
+
+  return edges;
+}
+
 interface TechNodeProps {
   node: NodeLayout;
   texture: THREE.Texture;
-  isActive: boolean;
-  isHovered: boolean;
-  isDimmed: boolean;
-  reducedMotion: boolean;
+  hoveredNameRef: MutableRefObject<string | null>;
+  selectedNameRef: MutableRefObject<string>;
+  activeCategoryRef: MutableRefObject<TTechCategory | "All">;
+  reducedMotionRef: MutableRefObject<boolean>;
+  liveYRef: MutableRefObject<Float32Array>;
   onHover: (tech: TTechnology | null) => void;
   onSelect: (tech: TTechnology) => void;
 }
 
-const TechNode = ({
-  node,
-  texture,
-  isActive,
-  isHovered,
-  isDimmed,
-  reducedMotion,
-  onHover,
-  onSelect,
-}: TechNodeProps) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
-  const targetScale = useRef(1);
+const TechNode = React.memo(
+  ({
+    node,
+    texture,
+    hoveredNameRef,
+    selectedNameRef,
+    activeCategoryRef,
+    reducedMotionRef,
+    liveYRef,
+    onHover,
+    onSelect,
+  }: TechNodeProps) => {
+    const groupRef = useRef<THREE.Group>(null);
+    const ringRef = useRef<THREE.Mesh>(null);
+    const orbMatRef = useRef<THREE.MeshStandardMaterial>(null);
+    const ringMatRef = useRef<THREE.MeshBasicMaterial>(null);
+    const discMatRef = useRef<THREE.MeshBasicMaterial>(null);
+    const iconMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
-  useFrame((state, delta) => {
-    if (!groupRef.current) return;
-    const t = state.clock.getElapsedTime();
+    const currentScale = useRef(1);
+    const currentRingScale = useRef(1);
+    const baseOrbColor = useMemo(() => new THREE.Color("#171336"), []);
 
-    const floatY = reducedMotion
-      ? 0
-      : Math.sin(t * 1.4 + node.index * 0.9) * 0.14;
-    groupRef.current.position.set(
-      node.basePosition[0],
-      node.basePosition[1] + floatY,
-      node.basePosition[2]
-    );
+    useFrame((_state, delta) => {
+      if (!groupRef.current) return;
 
-    const desired = isActive || isHovered ? 1.28 : isDimmed ? 0.68 : 1.0;
-    targetScale.current = THREE.MathUtils.lerp(
-      targetScale.current,
-      desired,
-      Math.min(1, delta * 8)
-    );
-    groupRef.current.scale.setScalar(targetScale.current);
+      const name = node.tech.name;
+      const isHovered = hoveredNameRef.current === name;
+      const isSelected = selectedNameRef.current === name;
+      const cat = activeCategoryRef.current;
+      const isDimmed = cat !== "All" && node.tech.category !== cat;
+      const reduced = reducedMotionRef.current;
 
-    if (ringRef.current && !reducedMotion) {
-      ringRef.current.rotation.z += delta * (isActive || isHovered ? 1.8 : 0.45);
-    }
-  });
+      const y = liveYRef.current[node.index];
+      groupRef.current.position.set(
+        node.basePosition[0],
+        y,
+        node.basePosition[2]
+      );
 
-  const showLabel = isHovered || isActive;
+      const damp = Math.min(1, delta * 9);
+      const desiredScale =
+        isHovered || isSelected ? 1.28 : isDimmed ? 0.68 : 1.0;
+      currentScale.current = THREE.MathUtils.lerp(
+        currentScale.current,
+        desiredScale,
+        damp
+      );
+      groupRef.current.scale.setScalar(currentScale.current);
 
-  return (
-    <group ref={groupRef} position={node.basePosition}>
-      {/* Faceted glass/metallic backing icosahedron */}
-      <mesh
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          document.body.style.cursor = "pointer";
-          playHoverTick();
-          onHover(node.tech);
-        }}
-        onPointerOut={(e) => {
-          e.stopPropagation();
-          document.body.style.cursor = "auto";
-          onHover(null);
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          playClickChime();
-          onSelect(node.tech);
-        }}
-      >
-        <icosahedronGeometry args={[0.42, 1]} />
-        <meshStandardMaterial
-          color={isActive ? node.tech.color : "#171336"}
-          emissive={node.tech.color}
-          emissiveIntensity={isActive ? 0.65 : isHovered ? 0.45 : isDimmed ? 0.05 : 0.18}
-          roughness={0.32}
-          metalness={0.5}
-          transparent
-          opacity={isDimmed ? 0.45 : 0.95}
-          flatShading
-        />
-      </mesh>
+      if (ringRef.current) {
+        if (!reduced) {
+          ringRef.current.rotation.z +=
+            delta * (isHovered || isSelected ? 1.8 : 0.45);
+        }
+        const desiredRingScale = isSelected
+          ? 1.22
+          : isHovered
+          ? 1.15
+          : isDimmed
+          ? 0.92
+          : 1.0;
+        currentRingScale.current = THREE.MathUtils.lerp(
+          currentRingScale.current,
+          desiredRingScale,
+          damp
+        );
+        ringRef.current.scale.setScalar(currentRingScale.current);
+      }
 
-      {/* Equatorial glow ring */}
-      <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0.2, 0]}>
-        <torusGeometry args={[0.58, isActive || isHovered ? 0.03 : 0.018, 12, 36]} />
-        <meshBasicMaterial
-          color={node.tech.color}
-          transparent
-          opacity={isActive ? 0.95 : isHovered ? 0.8 : isDimmed ? 0.12 : 0.35}
-        />
-      </mesh>
+      if (orbMatRef.current) {
+        orbMatRef.current.color.lerp(
+          isSelected ? node.colorObj : baseOrbColor,
+          damp
+        );
+        orbMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
+          orbMatRef.current.emissiveIntensity,
+          isSelected ? 0.65 : isHovered ? 0.48 : isDimmed ? 0.05 : 0.18,
+          damp
+        );
+        orbMatRef.current.opacity = THREE.MathUtils.lerp(
+          orbMatRef.current.opacity,
+          isDimmed ? 0.45 : 0.95,
+          damp
+        );
+      }
 
-      {/* Camera-facing crisp icon badge centered over orb */}
-      <Billboard follow>
-        <mesh position={[0, 0, 0.44]}>
-          <circleGeometry args={[0.29, 28]} />
-          <meshBasicMaterial
-            color="#f5f3ff"
-            transparent
-            opacity={isDimmed ? 0.45 : 0.96}
-          />
-        </mesh>
-        <mesh position={[0, 0, 0.45]}>
-          <planeGeometry args={[0.39, 0.39]} />
-          <meshBasicMaterial
-            map={texture}
-            transparent
-            opacity={isDimmed ? 0.45 : 1}
-          />
-        </mesh>
-      </Billboard>
+      if (ringMatRef.current) {
+        ringMatRef.current.opacity = THREE.MathUtils.lerp(
+          ringMatRef.current.opacity,
+          isSelected ? 0.95 : isHovered ? 0.82 : isDimmed ? 0.12 : 0.35,
+          damp
+        );
+      }
 
-      {showLabel && (
-        <Html
-          center
-          position={[0, 0.95, 0]}
-          style={{ pointerEvents: "none" }}
+      if (discMatRef.current) {
+        discMatRef.current.opacity = THREE.MathUtils.lerp(
+          discMatRef.current.opacity,
+          isDimmed ? 0.45 : 0.96,
+          damp
+        );
+      }
+
+      if (iconMatRef.current) {
+        iconMatRef.current.opacity = THREE.MathUtils.lerp(
+          iconMatRef.current.opacity,
+          isDimmed ? 0.45 : 1,
+          damp
+        );
+      }
+    });
+
+    return (
+      <group ref={groupRef} position={node.basePosition}>
+        {/* Faceted glass/metallic backing icosahedron */}
+        <mesh
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = "pointer";
+            hoveredNameRef.current = node.tech.name;
+            playHoverTick();
+            onHover(node.tech);
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = "auto";
+            if (hoveredNameRef.current === node.tech.name) {
+              hoveredNameRef.current = null;
+            }
+            onHover(null);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            selectedNameRef.current = node.tech.name;
+            playClickChime();
+            onSelect(node.tech);
+          }}
         >
-          <div className="whitespace-nowrap rounded-full border border-white/20 bg-[#0b0920]/90 px-2.5 py-1 text-center shadow-lg backdrop-blur-md">
-            <span className="text-[11px] font-semibold text-white">
-              {node.tech.name}
-            </span>
-          </div>
-        </Html>
-      )}
-    </group>
-  );
-};
+          <icosahedronGeometry args={[0.42, 1]} />
+          <meshStandardMaterial
+            ref={orbMatRef}
+            color="#171336"
+            emissive={node.tech.color}
+            emissiveIntensity={0.18}
+            roughness={0.32}
+            metalness={0.5}
+            transparent
+            opacity={0.95}
+            flatShading
+          />
+        </mesh>
+
+        {/* Equatorial glow ring with constant geometry args (animated via scale & opacity) */}
+        <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0.2, 0]}>
+          <torusGeometry args={[0.58, 0.022, 12, 36]} />
+          <meshBasicMaterial
+            ref={ringMatRef}
+            color={node.tech.color}
+            transparent
+            opacity={0.35}
+          />
+        </mesh>
+
+        {/* Camera-facing crisp icon badge centered over orb */}
+        <Billboard follow>
+          <mesh position={[0, 0, 0.44]}>
+            <circleGeometry args={[0.29, 28]} />
+            <meshBasicMaterial
+              ref={discMatRef}
+              color="#f5f3ff"
+              transparent
+              opacity={0.96}
+            />
+          </mesh>
+          <mesh position={[0, 0, 0.45]}>
+            <planeGeometry args={[0.39, 0.39]} />
+            <meshBasicMaterial
+              ref={iconMatRef}
+              map={texture}
+              transparent
+              opacity={1}
+            />
+          </mesh>
+        </Billboard>
+      </group>
+    );
+  }
+);
+
+TechNode.displayName = "TechNode";
 
 interface ConstellationSceneProps {
-  activeTech: TTechnology | null;
-  hoveredTech: TTechnology | null;
+  hoveredTechNameRef: MutableRefObject<string | null>;
+  selectedTechName: string;
   activeCategory: TTechCategory | "All";
   reducedMotion: boolean;
   onHover: (tech: TTechnology | null) => void;
@@ -201,8 +313,8 @@ interface ConstellationSceneProps {
 }
 
 const ConstellationScene = ({
-  activeTech,
-  hoveredTech,
+  hoveredTechNameRef,
+  selectedTechName,
   activeCategory,
   reducedMotion,
   onHover,
@@ -210,70 +322,85 @@ const ConstellationScene = ({
 }: ConstellationSceneProps) => {
   const rigRef = useRef<THREE.Group>(null);
   const coreRef = useRef<THREE.Mesh>(null);
+  const labelGroupRef = useRef<THREE.Group>(null);
+  const labelTextRef = useRef<HTMLSpanElement>(null);
+  const labelDotRef = useRef<HTMLSpanElement>(null);
+
+  const selectedNameRef = useRef(selectedTechName);
+  const activeCategoryRef = useRef(activeCategory);
+  const reducedMotionRef = useRef(reducedMotion);
+
+  selectedNameRef.current = selectedTechName;
+  activeCategoryRef.current = activeCategory;
+  reducedMotionRef.current = reducedMotion;
+
   const layouts = useMemo(() => buildConstellationLayout(), []);
+  const edges = useMemo(() => buildPreallocatedEdges(layouts), [layouts]);
   const iconUrls = useMemo(() => technologies.map((t) => t.icon), []);
   const textures = useTexture(iconUrls);
 
-  const focusedName = hoveredTech?.name ?? activeTech?.name ?? null;
+  const liveYRef = useRef<Float32Array>(
+    new Float32Array(layouts.map((l) => l.basePosition[1]))
+  );
 
-  // Build ring connections + category connections
-  const connections = useMemo(() => {
-    const lines: {
-      key: string;
-      points: [number, number, number][];
-      color: string;
-      highlighted: boolean;
-    }[] = [];
+  // Pre-allocated single BufferGeometry + LineBasicMaterial for all constellation lines
+  const { lineGeometry, lineMaterial, colorBuffers } = useMemo(() => {
+    const geom = new THREE.BufferGeometry();
+    const positions = new Float32Array(edges.length * 6);
+    const colors = new Float32Array(edges.length * 6);
 
-    const inner = layouts.filter((l) => l.ring === "inner");
-    const outer = layouts.filter((l) => l.ring === "outer");
+    const posAttr = new THREE.BufferAttribute(positions, 3);
+    posAttr.setUsage(THREE.DynamicDrawUsage);
+    const colAttr = new THREE.BufferAttribute(colors, 3);
+    colAttr.setUsage(THREE.DynamicDrawUsage);
 
-    [inner, outer].forEach((ringList, rIdx) => {
-      ringList.forEach((node, i) => {
-        const next = ringList[(i + 1) % ringList.length];
-        const isHi =
-          focusedName === node.tech.name || focusedName === next.tech.name;
-        lines.push({
-          key: `ring-${rIdx}-${i}`,
-          points: [node.basePosition, next.basePosition],
-          color: isHi ? "#a78bfa" : "#3b2f6e",
-          highlighted: isHi,
-        });
-      });
+    geom.setAttribute("position", posAttr);
+    geom.setAttribute("color", colAttr);
+
+    const mat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
 
-    // Connect focused node to core & matching category peers
-    if (focusedName) {
-      const focusedNode = layouts.find((l) => l.tech.name === focusedName);
-      if (focusedNode) {
-        lines.push({
-          key: `core-${focusedNode.tech.name}`,
-          points: [[0, 0, 0], focusedNode.basePosition],
-          color: focusedNode.tech.color,
-          highlighted: true,
-        });
-        layouts.forEach((peer) => {
-          if (
-            peer.tech.name !== focusedNode.tech.name &&
-            peer.tech.category === focusedNode.tech.category
-          ) {
-            lines.push({
-              key: `peer-${focusedNode.tech.name}-${peer.tech.name}`,
-              points: [focusedNode.basePosition, peer.basePosition],
-              color: focusedNode.tech.color,
-              highlighted: true,
-            });
-          }
-        });
-      }
-    }
+    return {
+      lineGeometry: geom,
+      lineMaterial: mat,
+      colorBuffers: {
+        ringHighlight: new THREE.Color("#a78bfa"),
+        ringBase: new THREE.Color("#3b2f6e"),
+        ringDim: new THREE.Color("#181330"),
+        black: new THREE.Color("#000000"),
+      },
+    };
+  }, [edges.length]);
 
-    return lines;
-  }, [layouts, focusedName]);
+  useEffect(() => {
+    return () => {
+      lineGeometry.dispose();
+      lineMaterial.dispose();
+      document.body.style.cursor = "auto";
+    };
+  }, [lineGeometry, lineMaterial]);
 
   useFrame((state, delta) => {
-    if (rigRef.current && !reducedMotion) {
-      const speed = hoveredTech ? 0.04 : 0.14;
+    const t = state.clock.getElapsedTime();
+    const reduced = reducedMotionRef.current;
+    const hoveredName = hoveredTechNameRef.current;
+    const focusedName = hoveredName ?? selectedNameRef.current;
+    const cat = activeCategoryRef.current;
+
+    // 1. Update shared live Y positions for all 13 nodes
+    for (let i = 0; i < layouts.length; i++) {
+      const floatY = reduced ? 0 : Math.sin(t * 1.4 + i * 0.9) * 0.14;
+      liveYRef.current[i] = layouts[i].basePosition[1] + floatY;
+    }
+
+    // 2. Rotate constellation rig & central core smoothly
+    if (rigRef.current && !reduced) {
+      const speed = hoveredName ? 0.04 : 0.14;
       rigRef.current.rotation.y += delta * speed;
       rigRef.current.rotation.x = THREE.MathUtils.lerp(
         rigRef.current.rotation.x,
@@ -281,17 +408,122 @@ const ConstellationScene = ({
         Math.min(1, delta * 3)
       );
     }
-    if (coreRef.current && !reducedMotion) {
+    if (coreRef.current && !reduced) {
       coreRef.current.rotation.y -= delta * 0.35;
       coreRef.current.rotation.x += delta * 0.2;
     }
-  });
 
-  useEffect(() => {
-    return () => {
-      document.body.style.cursor = "auto";
-    };
-  }, []);
+    // 3. Position and update the single reusable <Html> tooltip without React re-renders
+    const focusedIdx = layouts.findIndex((l) => l.tech.name === focusedName);
+    if (labelGroupRef.current && focusedIdx !== -1) {
+      const targetLayout = layouts[focusedIdx];
+      labelGroupRef.current.position.set(
+        targetLayout.basePosition[0],
+        liveYRef.current[focusedIdx],
+        targetLayout.basePosition[2]
+      );
+      if (
+        labelTextRef.current &&
+        labelTextRef.current.textContent !== targetLayout.tech.name
+      ) {
+        labelTextRef.current.textContent = targetLayout.tech.name;
+      }
+      if (labelDotRef.current) {
+        labelDotRef.current.style.backgroundColor = targetLayout.tech.color;
+      }
+    }
+
+    // 4. Update pre-allocated LineSegments positions & smooth vertex colors in 1 buffer pass
+    const posAttr = lineGeometry.getAttribute("position") as THREE.BufferAttribute;
+    const colAttr = lineGeometry.getAttribute("color") as THREE.BufferAttribute;
+    const posArr = posAttr.array as Float32Array;
+    const colArr = colAttr.array as Float32Array;
+    const colorLerp = Math.min(1, delta * 10);
+
+    for (let eIdx = 0; eIdx < edges.length; eIdx++) {
+      const edge = edges[eIdx];
+      const baseOffset = eIdx * 6;
+
+      const ax = edge.a === -1 ? 0 : layouts[edge.a].basePosition[0];
+      const ay = edge.a === -1 ? 0 : liveYRef.current[edge.a];
+      const az = edge.a === -1 ? 0 : layouts[edge.a].basePosition[2];
+
+      const bx = layouts[edge.b].basePosition[0];
+      const by = liveYRef.current[edge.b];
+      const bz = layouts[edge.b].basePosition[2];
+
+      posArr[baseOffset] = ax;
+      posArr[baseOffset + 1] = ay;
+      posArr[baseOffset + 2] = az;
+      posArr[baseOffset + 3] = bx;
+      posArr[baseOffset + 4] = by;
+      posArr[baseOffset + 5] = bz;
+
+      let targetCol = colorBuffers.black;
+      if (edge.kind === "ring") {
+        const nodeA = layouts[edge.a];
+        const nodeB = layouts[edge.b];
+        const isHi =
+          nodeA.tech.name === focusedName || nodeB.tech.name === focusedName;
+        const isDimmed =
+          cat !== "All" &&
+          nodeA.tech.category !== cat &&
+          nodeB.tech.category !== cat;
+        targetCol = isHi
+          ? colorBuffers.ringHighlight
+          : isDimmed
+          ? colorBuffers.ringDim
+          : colorBuffers.ringBase;
+      } else if (edge.kind === "spoke") {
+        const nodeB = layouts[edge.b];
+        if (nodeB.tech.name === focusedName) {
+          targetCol = nodeB.colorObj;
+        }
+      } else {
+        const nodeA = layouts[edge.a];
+        const nodeB = layouts[edge.b];
+        if (nodeA.tech.name === focusedName) {
+          targetCol = nodeA.colorObj;
+        } else if (nodeB.tech.name === focusedName) {
+          targetCol = nodeB.colorObj;
+        }
+      }
+
+      colArr[baseOffset] = THREE.MathUtils.lerp(
+        colArr[baseOffset],
+        targetCol.r,
+        colorLerp
+      );
+      colArr[baseOffset + 1] = THREE.MathUtils.lerp(
+        colArr[baseOffset + 1],
+        targetCol.g,
+        colorLerp
+      );
+      colArr[baseOffset + 2] = THREE.MathUtils.lerp(
+        colArr[baseOffset + 2],
+        targetCol.b,
+        colorLerp
+      );
+      colArr[baseOffset + 3] = THREE.MathUtils.lerp(
+        colArr[baseOffset + 3],
+        targetCol.r,
+        colorLerp
+      );
+      colArr[baseOffset + 4] = THREE.MathUtils.lerp(
+        colArr[baseOffset + 4],
+        targetCol.g,
+        colorLerp
+      );
+      colArr[baseOffset + 5] = THREE.MathUtils.lerp(
+        colArr[baseOffset + 5],
+        targetCol.b,
+        colorLerp
+      );
+    }
+
+    posAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
+  });
 
   return (
     <>
@@ -333,98 +565,107 @@ const ConstellationScene = ({
           <meshBasicMaterial color="#00cea8" transparent opacity={0.18} />
         </mesh>
 
-        {/* Connection lines */}
-        {connections.map((conn) => (
-          <Line
-            key={conn.key}
-            points={conn.points}
-            color={conn.color}
-            lineWidth={conn.highlighted ? 1.6 : 0.7}
-            transparent
-            opacity={conn.highlighted ? 0.85 : 0.28}
+        {/* Single pre-allocated LineSegments for all ring, core, and peer links */}
+        <lineSegments geometry={lineGeometry} material={lineMaterial} />
+
+        {/* 13 Technology Nodes */}
+        {layouts.map((node, idx) => (
+          <TechNode
+            key={node.tech.name}
+            node={node}
+            texture={textures[idx]}
+            hoveredNameRef={hoveredTechNameRef}
+            selectedNameRef={selectedNameRef}
+            activeCategoryRef={activeCategoryRef}
+            reducedMotionRef={reducedMotionRef}
+            liveYRef={liveYRef}
+            onHover={onHover}
+            onSelect={onSelect}
           />
         ))}
 
-        {/* 13 Technology Nodes */}
-        {layouts.map((node, idx) => {
-          const matchesCategory =
-            activeCategory === "All" || node.tech.category === activeCategory;
-          return (
-            <TechNode
-              key={node.tech.name}
-              node={node}
-              texture={textures[idx]}
-              isActive={activeTech?.name === node.tech.name}
-              isHovered={hoveredTech?.name === node.tech.name}
-              isDimmed={!matchesCategory}
-              reducedMotion={reducedMotion}
-              onHover={onHover}
-              onSelect={onSelect}
-            />
-          );
-        })}
+        {/* Single reusable floating label (no mount/unmount or backdrop-blur overhead) */}
+        <group ref={labelGroupRef}>
+          <Html center position={[0, 0.92, 0]} style={{ pointerEvents: "none" }}>
+            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-[#0b0920]/95 px-2.5 py-1 text-center shadow-md">
+              <span
+                ref={labelDotRef}
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: "#915EFF" }}
+              />
+              <span
+                ref={labelTextRef}
+                className="text-[11px] font-semibold text-white"
+              />
+            </div>
+          </Html>
+        </group>
       </group>
     </>
   );
 };
 
 interface TechConstellationCanvasProps {
-  activeTech: TTechnology | null;
-  hoveredTech: TTechnology | null;
+  hoveredTechNameRef: MutableRefObject<string | null>;
+  selectedTechName: string;
   activeCategory: TTechCategory | "All";
   reducedMotion: boolean;
-  onHover: (tech: TTechnology | null) => void;
-  onSelect: (tech: TTechnology) => void;
+  onHoverTech: (tech: TTechnology | null) => void;
+  onSelectTech: (tech: TTechnology) => void;
 }
 
-const TechConstellationCanvas = ({
-  activeTech,
-  hoveredTech,
-  activeCategory,
-  reducedMotion,
-  onHover,
-  onSelect,
-}: TechConstellationCanvasProps) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(true);
+const TechConstellationCanvas = React.memo(
+  ({
+    hoveredTechNameRef,
+    selectedTechName,
+    activeCategory,
+    reducedMotion,
+    onHoverTech,
+    onSelectTech,
+  }: TechConstellationCanvasProps) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [inView, setInView] = useState(true);
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.05 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    useEffect(() => {
+      const el = containerRef.current;
+      if (!el || typeof IntersectionObserver === "undefined") return;
+      const observer = new IntersectionObserver(
+        ([entry]) => setInView(entry.isIntersecting),
+        { threshold: 0.05 }
+      );
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, []);
 
-  return (
-    <div ref={containerRef} className="relative h-full w-full">
-      <Canvas
-        frameloop={inView ? "always" : "demand"}
-        dpr={[1, 1.75]}
-        camera={{ position: [0, 2.2, 11.8], fov: 42 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
-      >
-        <Suspense fallback={<CanvasLoader />}>
-          <ConstellationScene
-            activeTech={activeTech}
-            hoveredTech={hoveredTech}
-            activeCategory={activeCategory}
-            reducedMotion={reducedMotion}
-            onHover={onHover}
-            onSelect={onSelect}
-          />
-          <Preload all />
-        </Suspense>
-      </Canvas>
+    return (
+      <div ref={containerRef} className="relative h-full w-full">
+        <Canvas
+          frameloop={inView ? "always" : "demand"}
+          dpr={[1, 1.75]}
+          camera={{ position: [0, 2.2, 11.8], fov: 42 }}
+          gl={{ antialias: true, powerPreference: "high-performance" }}
+        >
+          <Suspense fallback={<CanvasLoader />}>
+            <ConstellationScene
+              hoveredTechNameRef={hoveredTechNameRef}
+              selectedTechName={selectedTechName}
+              activeCategory={activeCategory}
+              reducedMotion={reducedMotion}
+              onHover={onHoverTech}
+              onSelect={onSelectTech}
+            />
+            <Preload all />
+          </Suspense>
+        </Canvas>
 
-      <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-white/10 bg-[#09081b]/75 px-3 py-1 text-[11px] text-secondary backdrop-blur-md">
-        Drag to orbit • Click any node to inspect
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-white/10 bg-[#09081b]/90 px-3 py-1 text-[11px] text-secondary">
+          Drag to orbit • Click any node to inspect
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  }
+);
+
+TechConstellationCanvas.displayName = "TechConstellationCanvas";
 
 export default TechConstellationCanvas;

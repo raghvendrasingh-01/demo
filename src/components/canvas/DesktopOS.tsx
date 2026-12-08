@@ -1,0 +1,876 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { liveApps, projects } from "../../constants";
+import { config } from "../../constants/config";
+import desktopWallpaper from "../../assets/desktop-wallpaper.jpg";
+import type { TLiveAppLink } from "../../types";
+import {
+  playClickChime,
+  playCommandBeep,
+  playHoverTick,
+} from "../../utils/sound";
+
+type WindowId =
+  | "pulse"
+  | "resume"
+  | "speed"
+  | "grade"
+  | "study"
+  | "tax"
+  | "about"
+  | "terminal"
+  | "apps";
+
+interface TerminalEntry {
+  id: number;
+  type: "cmd" | "out" | "accent";
+  text: string;
+}
+
+export interface DesktopOSProps {
+  onNavigate: (route: string) => void;
+  onJumpStage: (stageId: string) => void;
+  screenFocused: boolean;
+  onFocusScreen: (focused: boolean) => void;
+  onToggleFocus: () => void;
+}
+
+const APP_PROJECT_MAP: Record<string, string> = {
+  pulse: "pulse",
+  resume: "resume-screener",
+  speed: "speed",
+  grade: "grade-flow",
+  study: "study-planner",
+  tax: "tax-calculator",
+};
+
+// 2x supersampled native resolution matching 6.32 x 3.48 local screen units at distanceFactor={2}
+const OS_WIDTH = 1264;
+const OS_HEIGHT = 696;
+const WORKSPACE_HEIGHT = 648;
+const WIN_W = 840;
+const WIN_H = 486;
+
+function formatClock(d: Date): string {
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+interface DesktopItemMeta {
+  id: WindowId | "contact";
+  label: string;
+  accent: string;
+}
+
+const LEFT_COL_1: DesktopItemMeta[] = [
+  { id: "pulse", label: "Pulse", accent: "#915EFF" },
+  { id: "resume", label: "Resume AI", accent: "#00cea8" },
+  { id: "speed", label: "SpeedType", accent: "#38bdf8" },
+  { id: "grade", label: "GradeFlow", accent: "#f472b6" },
+  { id: "study", label: "StudyPlan", accent: "#f59e0b" },
+];
+
+const LEFT_COL_2: DesktopItemMeta[] = [
+  { id: "tax", label: "TaxCalc", accent: "#34d399" },
+  { id: "about", label: "About.md", accent: "#a78bfa" },
+  { id: "terminal", label: "Terminal.sh", accent: "#00cea8" },
+  { id: "contact", label: "Contact.mail", accent: "#38bdf8" },
+];
+
+const DOCK_ITEMS: DesktopItemMeta[] = [
+  { id: "apps", label: "Finder / Apps", accent: "#60a5fa" },
+  { id: "terminal", label: "Terminal.sh", accent: "#00cea8" },
+  { id: "speed", label: "SpeedType", accent: "#38bdf8" },
+  { id: "resume", label: "Resume AI", accent: "#00cea8" },
+  { id: "pulse", label: "Pulse", accent: "#915EFF" },
+  { id: "contact", label: "Contact.mail", accent: "#f472b6" },
+];
+
+const ShortcutSvg = ({
+  id,
+  size = 32,
+}: {
+  id: WindowId | "contact";
+  size?: number;
+}) => {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
+  switch (id) {
+    case "pulse":
+      return (
+        <svg {...common}>
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+        </svg>
+      );
+    case "resume":
+      return (
+        <svg {...common}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6" />
+          <path d="M9 15l2 2 4-4" />
+        </svg>
+      );
+    case "speed":
+      return (
+        <svg {...common}>
+          <rect x="2" y="6" width="20" height="12" rx="2" />
+          <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+        </svg>
+      );
+    case "grade":
+      return (
+        <svg {...common}>
+          <path d="M3 17l6-6 4 4 8-8" />
+          <path d="M14 7h7v7" />
+        </svg>
+      );
+    case "study":
+      return (
+        <svg {...common}>
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+      );
+    case "tax":
+      return (
+        <svg {...common}>
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <path d="M8 6h8M8 10h2M14 10h2M8 14h2M14 14h2M8 18h8" />
+        </svg>
+      );
+    case "about":
+      return (
+        <svg {...common}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6" />
+          <path d="M8 13h8M8 17h5" />
+        </svg>
+      );
+    case "terminal":
+      return (
+        <svg {...common}>
+          <polyline points="4 17 10 11 4 5" />
+          <line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+      );
+    case "apps":
+      return (
+        <svg {...common}>
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      );
+    case "contact":
+      return (
+        <svg {...common}>
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+        </svg>
+      );
+  }
+};
+
+const DesktopOS = React.memo(
+  ({
+    onNavigate,
+    onJumpStage,
+    screenFocused,
+    onFocusScreen,
+    onToggleFocus,
+  }: DesktopOSProps) => {
+    const rootRef = useRef<HTMLDivElement>(null);
+    const [clock, setClock] = useState(() => formatClock(new Date()));
+    const [openWindows, setOpenWindows] = useState<WindowId[]>(["about"]);
+    const [activeWindow, setActiveWindow] = useState<WindowId | null>("about");
+    const [windowPos, setWindowPos] = useState<{ x: number; y: number }>({
+      x: 388,
+      y: 24,
+    });
+    const dragStateRef = useRef<{
+      startX: number;
+      startY: number;
+      origX: number;
+      origY: number;
+      scale: number;
+    } | null>(null);
+
+    // Terminal state isolated cleanly inside DesktopOS
+    const [input, setInput] = useState("");
+    const [history, setHistory] = useState<TerminalEntry[]>([
+      {
+        id: 1,
+        type: "accent",
+        text: "RAGHAV-OS v2.6 // INTERACTIVE WORKSPACE",
+      },
+      {
+        id: 2,
+        type: "out",
+        text: "Type 'help', 'apps', or 'open speed'",
+      },
+    ]);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const scrollBoxRef = useRef<HTMLDivElement>(null);
+    const nextEntryId = useRef(3);
+
+    useEffect(() => {
+      const id = window.setInterval(() => {
+        setClock(formatClock(new Date()));
+      }, 15000);
+      return () => window.clearInterval(id);
+    }, []);
+
+    useEffect(() => {
+      if (activeWindow === "terminal" && scrollBoxRef.current) {
+        scrollBoxRef.current.scrollTop = scrollBoxRef.current.scrollHeight;
+      }
+    }, [history, activeWindow]);
+
+    const allMetaMap = useMemo(() => {
+      const map: Record<string, DesktopItemMeta> = {};
+      [...LEFT_COL_1, ...LEFT_COL_2, ...DOCK_ITEMS].forEach((item) => {
+        map[item.id] = item;
+      });
+      return map;
+    }, []);
+
+    const openItem = (id: WindowId | "contact") => {
+      playClickChime();
+      if (id === "contact") {
+        onFocusScreen(false);
+        onJumpStage("contact");
+        return;
+      }
+      if (!screenFocused) {
+        onFocusScreen(true);
+      }
+      setOpenWindows((prev) => (prev.includes(id) ? prev : [...prev, id]));
+      setActiveWindow(id);
+    };
+
+    const closeWindow = (id: WindowId) => {
+      playClickChime();
+      setOpenWindows((prev) => {
+        const next = prev.filter((w) => w !== id);
+        if (activeWindow === id) {
+          setActiveWindow(next.length > 0 ? next[next.length - 1] : null);
+        }
+        return next;
+      });
+    };
+
+    const minimizeWindow = () => {
+      playClickChime();
+      setActiveWindow(null);
+    };
+
+    const toggleDockItem = (id: WindowId | "contact") => {
+      if (id === "contact") {
+        openItem("contact");
+        return;
+      }
+      if (activeWindow === id) {
+        minimizeWindow();
+      } else {
+        openItem(id);
+      }
+    };
+
+    const handleWindowTitlePointerDown = (
+      e: React.PointerEvent<HTMLDivElement>
+    ) => {
+      e.stopPropagation();
+      const rect = rootRef.current?.getBoundingClientRect();
+      const scale = rect && rect.width > 0 ? rect.width / OS_WIDTH : 1;
+
+      dragStateRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: windowPos.x,
+        origY: windowPos.y,
+        scale,
+      };
+
+      const onMove = (ev: PointerEvent) => {
+        if (!dragStateRef.current) return;
+        const s = dragStateRef.current.scale || 1;
+        const dx = (ev.clientX - dragStateRef.current.startX) / s;
+        const dy = (ev.clientY - dragStateRef.current.startY) / s;
+        const maxX = OS_WIDTH - WIN_W - 16;
+        const maxY = WORKSPACE_HEIGHT - WIN_H - 12;
+        setWindowPos({
+          x: Math.max(16, Math.min(maxX, dragStateRef.current.origX + dx)),
+          y: Math.max(12, Math.min(maxY, dragStateRef.current.origY + dy)),
+        });
+      };
+
+      const onUp = () => {
+        dragStateRef.current = null;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    };
+
+    const appendLines = (
+      entries: Array<{ type: TerminalEntry["type"]; text: string }>
+    ) => {
+      setHistory((prev) => [
+        ...prev.slice(-14),
+        ...entries.map((entry) => ({
+          id: nextEntryId.current++,
+          ...entry,
+        })),
+      ]);
+    };
+
+    const runCommand = (raw: string) => {
+      const cmd = raw.trim().toLowerCase();
+      if (!cmd) return;
+
+      playCommandBeep();
+
+      if (cmd === "clear" || cmd === "cls") {
+        setHistory([
+          {
+            id: nextEntryId.current++,
+            type: "accent",
+            text: "Console cleared.",
+          },
+        ]);
+        return;
+      }
+
+      if (cmd === "help") {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          {
+            type: "out",
+            text: "apps | open <app> | about | tech | projects | contact | clear",
+          },
+          {
+            type: "accent",
+            text: "Apps: pulse, resume, speed, grade, study, tax",
+          },
+        ]);
+        return;
+      }
+
+      if (cmd === "apps" || cmd === "ls") {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          {
+            type: "accent",
+            text: liveApps.map((a) => `${a.command} (${a.route})`).join(" • "),
+          },
+        ]);
+        return;
+      }
+
+      if (cmd === "about" || cmd === "overview") {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          { type: "accent", text: "Warping to Stage 01 // Overview..." },
+        ]);
+        onFocusScreen(false);
+        onJumpStage("about");
+        return;
+      }
+
+      if (cmd === "tech" || cmd === "stack") {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          {
+            type: "accent",
+            text: "Warping to Stage 02 // Tech Constellation...",
+          },
+        ]);
+        onFocusScreen(false);
+        onJumpStage("tech");
+        return;
+      }
+
+      if (cmd === "projects" || cmd === "arcade") {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          { type: "accent", text: "Warping to Stage 03 // Live App Arcade..." },
+        ]);
+        onFocusScreen(false);
+        onJumpStage("projects");
+        return;
+      }
+
+      if (cmd === "contact" || cmd === "earth") {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          { type: "accent", text: "Warping to Stage 04 // Orbital Beacon..." },
+        ]);
+        onFocusScreen(false);
+        onJumpStage("contact");
+        return;
+      }
+
+      const appToken = cmd.startsWith("open ") ? cmd.slice(5).trim() : cmd;
+      const matchedApp = liveApps.find(
+        (a) =>
+          a.command === appToken ||
+          a.id === appToken ||
+          a.route === `/${appToken}` ||
+          a.title.toLowerCase().includes(appToken)
+      );
+
+      if (matchedApp) {
+        appendLines([
+          { type: "cmd", text: `> ${raw}` },
+          { type: "accent", text: `Launching ${matchedApp.title}...` },
+        ]);
+        playClickChime();
+        setTimeout(() => onNavigate(matchedApp.route), 180);
+        return;
+      }
+
+      appendLines([
+        { type: "cmd", text: `> ${raw}` },
+        {
+          type: "out",
+          text: `Unknown command '${cmd}'. Try 'help' or 'apps'.`,
+        },
+      ]);
+    };
+
+    const activeApp: TLiveAppLink | undefined = activeWindow
+      ? liveApps.find((a) => a.id === activeWindow)
+      : undefined;
+    const activeProject = activeApp
+      ? projects.find((p) => p.id === APP_PROJECT_MAP[activeApp.id])
+      : undefined;
+
+    const activeWindowMeta = activeWindow
+      ? allMetaMap[activeWindow]
+      : undefined;
+
+    const renderDesktopShortcut = (item: DesktopItemMeta) => {
+      const isActive = activeWindow === item.id;
+      return (
+        <button
+          key={item.id}
+          type="button"
+          onMouseEnter={() => playHoverTick()}
+          onClick={(e) => {
+            e.stopPropagation();
+            openItem(item.id);
+          }}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            openItem(item.id);
+          }}
+          className={`group flex w-[144px] flex-col items-center gap-2 rounded-xl px-0.5 py-2 text-center transition ${
+            isActive ? "bg-white/15" : "hover:bg-white/10"
+          }`}
+        >
+          <div
+            className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 text-white transition-transform duration-150 group-hover:scale-105"
+            style={{
+              background: `linear-gradient(145deg, ${item.accent}44, #0d0b24)`,
+              color: "#ffffff",
+            }}
+          >
+            <ShortcutSvg id={item.id} size={32} />
+          </div>
+          <span className="max-w-full truncate rounded bg-[#050711]/75 px-1 py-0.5 text-[18px] font-medium leading-tight text-white [text-shadow:0_2px_6px_rgba(0,0,0,0.9)]">
+            {item.label}
+          </span>
+        </button>
+      );
+    };
+
+    return (
+      <div
+        ref={rootRef}
+        onPointerDown={(e) => e.stopPropagation()}
+        style={{
+          width: OS_WIDTH,
+          height: OS_HEIGHT,
+          backgroundColor: "#050711",
+          backgroundImage: `linear-gradient(rgba(5, 7, 17, 0.28), rgba(5, 7, 17, 0.36)), url(${desktopWallpaper})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+          WebkitFontSmoothing: "antialiased",
+          MozOsxFontSmoothing: "grayscale",
+        }}
+        className="relative flex select-none flex-col overflow-hidden rounded-none text-white"
+      >
+        {/* Top OS Menu Bar (100% opaque, crisp 2x scale) */}
+        <div className="flex h-12 shrink-0 items-center justify-between border-b-2 border-white/10 bg-[#0a0b1c] px-6">
+          <div className="flex items-center gap-4">
+            <span className="h-3.5 w-3.5 rounded-full bg-[#00cea8]" />
+            <span className="font-mono text-[20px] font-bold tracking-wider text-white">
+              RAGHAV-OS
+            </span>
+            <span className="font-mono text-[18px] text-[#9b96b8]">
+              // {activeWindowMeta ? activeWindowMeta.label : "Desktop"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-5">
+            <span className="font-mono text-[20px] text-[#c4b5fd]">
+              {clock}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                playClickChime();
+                onToggleFocus();
+              }}
+              className="rounded-md border border-white/20 bg-[#171433] px-4 py-1 font-mono text-[17px] font-semibold text-white transition hover:border-[#00cea8] hover:bg-[#10383a]"
+            >
+              {screenFocused ? "EXIT ZOOM" : "ZOOM IN"}
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop Workspace */}
+        <div className="relative flex-1 overflow-hidden">
+          {/* Authentic Left-Aligned Shortcut Columns */}
+          <div className="absolute left-5 top-5 flex items-start gap-2">
+            <div className="flex flex-col gap-2">
+              {LEFT_COL_1.map(renderDesktopShortcut)}
+            </div>
+            <div className="flex flex-col gap-2">
+              {LEFT_COL_2.map(renderDesktopShortcut)}
+            </div>
+          </div>
+
+          {/* Movable / Closable / Minimizable Focused Window */}
+          {activeWindow && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: WIN_W,
+                height: WIN_H,
+                transform: `translate3d(${windowPos.x}px, ${windowPos.y}px, 0)`,
+              }}
+              className="absolute left-0 top-0 z-20 flex flex-col overflow-hidden rounded-xl border-2 border-white/20 bg-[#0b0a1f] shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
+            >
+              {/* Draggable Window Title Bar */}
+              <div
+                onPointerDown={handleWindowTitlePointerDown}
+                className="flex h-14 shrink-0 cursor-grab items-center justify-between border-b-2 border-white/10 bg-[#141132] px-5 active:cursor-grabbing"
+              >
+                <div className="flex min-w-0 items-center gap-4">
+                  <span
+                    className="h-3.5 w-3.5 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: activeWindowMeta?.accent || "#915EFF",
+                    }}
+                  />
+                  <span className="truncate font-mono text-[20px] font-bold text-white">
+                    {activeApp ? activeApp.title : activeWindowMeta?.label}
+                  </span>
+                </div>
+
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="flex items-center gap-3"
+                >
+                  {activeApp && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClickChime();
+                        onNavigate(activeApp.route);
+                      }}
+                      className="rounded-md border border-[#00cea8]/60 bg-[#0a2c2b] px-3 py-1 font-mono text-[17px] font-semibold text-[#00cea8] transition hover:bg-[#0f4543]"
+                    >
+                      Open Fullscreen
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Minimize window"
+                    onClick={minimizeWindow}
+                    className="flex h-8 w-10 items-center justify-center rounded-md border border-white/15 bg-[#1e1a42] font-mono text-[20px] text-white/85 hover:bg-[#2a2559]"
+                  >
+                    _
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close window"
+                    onClick={() => closeWindow(activeWindow)}
+                    className="flex h-8 w-10 items-center justify-center rounded-md border border-rose-400/40 bg-[#401525] font-mono text-[20px] text-rose-200 hover:bg-[#611f37]"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+
+              {/* Window Body */}
+              {activeApp && activeProject ? (
+                <div className="flex flex-1 flex-col justify-between bg-[#0b0a1f] p-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-4">
+                      <span
+                        className="rounded-full px-4 py-1 font-mono text-[17px] font-bold uppercase"
+                        style={{
+                          backgroundColor: `${activeApp.accent}25`,
+                          color: activeApp.accent,
+                        }}
+                      >
+                        {activeProject.category} • {activeApp.badge}
+                      </span>
+                      <span className="font-mono text-[18px] text-[#aaa6c3]">
+                        route: {activeApp.route}
+                      </span>
+                    </div>
+
+                    <p className="mt-4 line-clamp-3 text-[22px] leading-relaxed text-[#e2dff5]">
+                      {activeProject.description}
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      {activeProject.tags.map((tag) => (
+                        <span
+                          key={tag.name}
+                          className="rounded-md border border-white/10 bg-[#14122d] px-4 py-1 font-mono text-[18px] text-[#c4b5fd]"
+                        >
+                          #{tag.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t-2 border-white/10 pt-4">
+                    <span className="font-mono text-[18px] text-[#aaa6c3]">
+                      Live embedded portfolio route
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClickChime();
+                        onNavigate(activeApp.route);
+                      }}
+                      className="rounded-xl px-7 py-2 text-[22px] font-bold text-white transition hover:brightness-110"
+                      style={{
+                        background: `linear-gradient(135deg, ${activeApp.accent}, #6d28d9)`,
+                      }}
+                    >
+                      Launch App →
+                    </button>
+                  </div>
+                </div>
+              ) : activeWindow === "apps" ? (
+                <div className="flex flex-1 flex-col justify-between bg-[#0b0a1f] p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[19px] font-bold uppercase tracking-wider text-[#60a5fa]">
+                      Installed Live Apps (6)
+                    </span>
+                    <span className="font-mono text-[18px] text-[#aaa6c3]">
+                      Click to preview or launch
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    {liveApps.map((app) => (
+                      <button
+                        key={app.id}
+                        type="button"
+                        onMouseEnter={() => playHoverTick()}
+                        onClick={() => openItem(app.id as WindowId)}
+                        className="flex items-center gap-4 rounded-xl border border-white/10 bg-[#13112b] px-5 py-4 text-left transition hover:border-[#915EFF]"
+                      >
+                        <div
+                          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white"
+                          style={{
+                            background: `linear-gradient(135deg, ${app.accent}50, #161333)`,
+                          }}
+                        >
+                          <ShortcutSvg id={app.id as WindowId} size={28} />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-[21px] font-semibold text-white">
+                            {app.title}
+                          </div>
+                          <div className="truncate font-mono text-[17px] text-[#aaa6c3]">
+                            {app.route} • {app.badge}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : activeWindow === "about" ? (
+                <div className="flex flex-1 flex-col justify-between bg-[#0b0a1f] p-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="font-mono text-[20px] font-bold text-[#a78bfa]">
+                        # {config.hero.name}
+                      </span>
+                      <span className="rounded-md bg-[#0d3336] px-3 py-1 font-mono text-[17px] text-[#00cea8]">
+                        {config.hero.p[0]}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-[21px] leading-relaxed text-[#d7d3f2]">
+                      CS student grounded in DSA &amp; Java, building Full-Stack
+                      3D web experiences and orchestrating Agentic AI workflows
+                      across ChatGPT, Gemini, Perplexity, VEO, AssemblyAI,
+                      ElevenLabs, and Supabase.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    {[
+                      { k: "Live Apps", v: "6 Embedded", c: "#915EFF" },
+                      { k: "Tech Stack", v: "13 Nodes", c: "#00cea8" },
+                      { k: "Focus", v: "Agentic AI", c: "#38bdf8" },
+                    ].map((stat) => (
+                      <div
+                        key={stat.k}
+                        className="rounded-xl border border-white/10 bg-[#13112b] px-4 py-3"
+                      >
+                        <div className="font-mono text-[16px] uppercase text-[#aaa6c3]">
+                          {stat.k}
+                        </div>
+                        <div
+                          className="text-[21px] font-bold"
+                          style={{ color: stat.c }}
+                        >
+                          {stat.v}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-between border-t-2 border-white/10 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => openItem("apps")}
+                      className="rounded-lg border border-white/15 bg-[#171436] px-5 py-2 font-mono text-[18px] font-semibold text-white transition hover:border-[#915EFF]"
+                    >
+                      Browse All Apps
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openItem("terminal")}
+                      className="rounded-lg border border-[#00cea8]/50 bg-[#0b2e30] px-5 py-2 font-mono text-[18px] font-semibold text-[#00cea8] transition hover:bg-[#114245]"
+                    >
+                      Open Terminal.sh →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* Terminal.sh Window */
+                <div
+                  onClick={() => inputRef.current?.focus()}
+                  className="flex flex-1 flex-col justify-between bg-[#070614] p-5"
+                >
+                  <div
+                    ref={scrollBoxRef}
+                    className="flex-1 overflow-y-auto rounded-lg border border-white/10 bg-[#04030c] p-4 font-mono text-[20px] leading-relaxed"
+                  >
+                    {history.map((item) => (
+                      <div
+                        key={item.id}
+                        className={
+                          item.type === "cmd"
+                            ? "text-white"
+                            : item.type === "accent"
+                            ? "text-[#00cea8]"
+                            : "text-[#aaa6c3]"
+                        }
+                      >
+                        {item.text}
+                      </div>
+                    ))}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      runCommand(input);
+                      setInput("");
+                    }}
+                    className="mt-4 flex items-center gap-4 rounded-lg border border-white/15 bg-[#0b0a1c] px-5 py-2 font-mono text-[20px]"
+                  >
+                    <span className="text-[#915EFF]">raghav@pc:~$</span>
+                    <input
+                      ref={inputRef}
+                      type="text"
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder="open speed | apps | help"
+                      aria-label="3D Desktop Terminal Command"
+                      className="w-full bg-transparent text-white placeholder-white/35 outline-none"
+                    />
+                  </form>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Minimal macOS-Style Floating Dock (6 Core Icons, opaque surface) */}
+          <div className="pointer-events-auto absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
+            <div className="flex items-end gap-4 rounded-[28px] border-2 border-white/15 bg-[#0c0b22] px-6 py-3 shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
+              {DOCK_ITEMS.map((item) => {
+                const isOpen =
+                  item.id !== "contact" &&
+                  openWindows.includes(item.id as WindowId);
+                const isActive = activeWindow === item.id;
+                return (
+                  <button
+                    key={`dock-${item.id}`}
+                    type="button"
+                    title={item.label}
+                    aria-label={item.label}
+                    onMouseEnter={() => playHoverTick()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleDockItem(item.id);
+                    }}
+                    className="group relative flex origin-bottom flex-col items-center transition-transform duration-150 hover:-translate-y-2 hover:scale-125"
+                  >
+                    <div
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-white ${
+                        isActive
+                          ? "border-[#915EFF] shadow-[0_0_24px_rgba(145,94,255,0.6)]"
+                          : "border-white/15"
+                      }`}
+                      style={{
+                        background: `linear-gradient(145deg, ${item.accent}48, #141230)`,
+                      }}
+                    >
+                      <ShortcutSvg id={item.id} size={28} />
+                    </div>
+                    {isOpen && (
+                      <span
+                        className="mt-1 h-2 w-2 rounded-full"
+                        style={{ backgroundColor: item.accent }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+DesktopOS.displayName = "DesktopOS";
+
+export default DesktopOS;

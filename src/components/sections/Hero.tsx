@@ -1,4 +1,5 @@
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 
 import { styles } from "../../constants/styles";
 import { ComputersCanvas } from "../canvas";
@@ -7,98 +8,158 @@ import { useExperience } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const Hero = () => {
+  const heroRef = useRef<HTMLElement>(null);
   const {
     classicView,
+    prefersReducedMotion,
     toggleClassicView,
     screenFocused,
     setScreenFocused,
     jumpToStage,
   } = useExperience();
 
+  const spatialPinned = !classicView && !prefersReducedMotion;
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+
+  // Fade headline & CTAs quickly as camera begins diving into the monitor screen
+  const copyOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
+  const copyY = useTransform(scrollYProgress, [0, 0.16], [0, -32]);
+  const copyScale = useTransform(scrollYProgress, [0, 0.16], [1, 0.94]);
+  const scrollHintOpacity = useTransform(scrollYProgress, [0, 0.09], [1, 0]);
+  const stageOpacity = useTransform(scrollYProgress, [0.5, 0.85], [1, 0]);
+
   return (
-    <section id="hero" className="relative mx-auto h-screen w-full overflow-hidden">
-      <div
-        className={`pointer-events-none absolute inset-0 top-[76px] z-20 mx-auto max-w-7xl ${styles.paddingX} flex flex-row items-start gap-4 sm:top-[82px] sm:gap-5`}
+    <section
+      id="hero"
+      ref={heroRef}
+      className={
+        spatialPinned
+          ? "relative mx-auto h-[175vh] w-full"
+          : "relative mx-auto h-screen w-full overflow-hidden"
+      }
+    >
+      <motion.div
+        style={spatialPinned ? { opacity: stageOpacity } : undefined}
+        className={
+          spatialPinned
+            ? "sticky top-0 h-screen w-full overflow-hidden bg-hero-pattern bg-cover bg-center bg-no-repeat"
+            : "relative h-screen w-full overflow-hidden bg-hero-pattern bg-cover bg-center bg-no-repeat"
+        }
       >
-        <div className="mt-3 flex flex-col items-center justify-center">
-          <div className="h-4 w-4 rounded-full bg-[#915EFF] shadow-[0_0_16px_#915EFF] sm:h-5 sm:w-5" />
-          <div className="violet-gradient h-28 w-1 sm:h-48" />
-        </div>
-
-        <div className="max-w-3xl">
-          <h1 className="mt-1 text-[34px] font-black leading-[40px] text-white xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]">
-            Hi, I'm <span className="text-[#915EFF]">{config.hero.name}</span>
-          </h1>
-          <p className="mt-2 text-[14px] font-medium leading-[22px] text-[#dfd9ff] xs:text-[16px] sm:text-[19px] sm:leading-[27px] lg:text-[22px] lg:leading-[30px]">
-            {config.hero.p[0]} <br className="hidden sm:block" />
-            {config.hero.p[1]}
-          </p>
-
-          <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5">
-            <button
-              type="button"
-              onMouseEnter={() => playHoverTick()}
-              onClick={() => jumpToStage("projects")}
-              className="rounded-full bg-gradient-to-r from-[#915EFF] to-[#00cea8] px-4 py-1.5 text-xs font-bold text-white shadow-[0_0_24px_rgba(145,94,255,0.4)] transition hover:brightness-110"
-            >
-              Explore 6 Live Apps →
-            </button>
-
-            <button
-              type="button"
-              onMouseEnter={() => playHoverTick()}
-              onClick={() => {
-                playClickChime();
-                setScreenFocused(!screenFocused);
-              }}
-              className="hidden rounded-full border border-white/20 bg-[#0b081f]/75 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:border-[#00cea8] sm:inline-flex"
-            >
-              {screenFocused ? "Release 3D Monitor" : "Use 3D Monitor Terminal"}
-            </button>
-
-            <button
-              type="button"
-              onMouseEnter={() => playHoverTick()}
-              onClick={() => {
-                playClickChime();
-                toggleClassicView();
-              }}
-              className="rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-secondary backdrop-blur-md transition hover:border-white/30 hover:text-white"
-            >
-              {classicView ? "Switch to 3D Journey" : "Skip to Classic View"}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <ComputersCanvas />
-
-      <div className="pointer-events-auto absolute bottom-5 z-20 hidden w-full items-center justify-center sm:flex">
-        <button
-          type="button"
-          aria-label="Scroll to Overview"
-          onClick={() => jumpToStage("about")}
-          className="cursor-pointer bg-transparent"
+        <motion.div
+          style={
+            spatialPinned
+              ? { opacity: copyOpacity, y: copyY, scale: copyScale }
+              : undefined
+          }
+          className={`pointer-events-none absolute inset-0 top-[76px] z-20 mx-auto max-w-7xl ${styles.paddingX} flex flex-row items-start gap-4 transition-all duration-300 sm:top-[82px] sm:gap-5`}
         >
-          <div className="border-secondary flex h-[54px] w-[30px] items-start justify-center rounded-3xl border-[3px] p-1.5 backdrop-blur-sm">
-            <motion.div
-              animate={
-                classicView
-                  ? { y: 0 }
-                  : {
-                      y: [0, 20, 0],
-                    }
-              }
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                repeatType: "loop",
-              }}
-              className="bg-secondary mb-1 h-2.5 w-2.5 rounded-full"
-            />
+          <div
+            className={`flex flex-row items-start gap-4 transition-all duration-300 sm:gap-5 ${
+              screenFocused
+                ? "pointer-events-none -translate-y-6 scale-95 opacity-0"
+                : "opacity-100"
+            }`}
+          >
+            <div className="mt-3 flex flex-col items-center justify-center">
+              <div className="h-4 w-4 rounded-full bg-[#915EFF] shadow-[0_0_16px_#915EFF] sm:h-5 sm:w-5" />
+              <div className="violet-gradient h-28 w-1 sm:h-48" />
+            </div>
+
+            <div className="max-w-3xl">
+              <h1 className="mt-1 text-[34px] font-black leading-[40px] text-white xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]">
+                Hi, I'm <span className="text-[#915EFF]">{config.hero.name}</span>
+              </h1>
+              <p className="mt-2 text-[14px] font-medium leading-[22px] text-[#dfd9ff] xs:text-[16px] sm:text-[19px] sm:leading-[27px] lg:text-[22px] lg:leading-[30px]">
+                {config.hero.p[0]} <br className="hidden sm:block" />
+                {config.hero.p[1]}
+              </p>
+
+              <div
+                className={`mt-3.5 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5 ${
+                  screenFocused ? "pointer-events-none" : "pointer-events-auto"
+                }`}
+              >
+                <button
+                  type="button"
+                  onMouseEnter={() => playHoverTick()}
+                  onClick={() => jumpToStage("projects")}
+                  className="rounded-full bg-gradient-to-r from-[#915EFF] to-[#00cea8] px-4 py-1.5 text-xs font-bold text-white shadow-[0_0_24px_rgba(145,94,255,0.4)] transition hover:brightness-110"
+                >
+                  Explore 6 Live Apps →
+                </button>
+
+                <button
+                  type="button"
+                  onMouseEnter={() => playHoverTick()}
+                  onClick={() => {
+                    playClickChime();
+                    setScreenFocused(!screenFocused);
+                  }}
+                  className="hidden rounded-full border border-white/20 bg-[#0b081f]/75 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:border-[#00cea8] sm:inline-flex"
+                >
+                  {screenFocused
+                    ? "Release 3D Monitor"
+                    : "Use 3D Monitor Terminal"}
+                </button>
+
+                <button
+                  type="button"
+                  onMouseEnter={() => playHoverTick()}
+                  onClick={() => {
+                    playClickChime();
+                    toggleClassicView();
+                  }}
+                  className="rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 text-xs font-medium text-secondary backdrop-blur-md transition hover:border-white/30 hover:text-white"
+                >
+                  {classicView ? "Switch to 3D Journey" : "Skip to Classic View"}
+                </button>
+              </div>
+            </div>
           </div>
-        </button>
-      </div>
+        </motion.div>
+
+        <ComputersCanvas />
+
+        <motion.div
+          style={spatialPinned ? { opacity: scrollHintOpacity } : undefined}
+          className={`pointer-events-auto absolute bottom-5 z-20 hidden w-full items-center justify-center transition-opacity duration-300 sm:flex ${
+            screenFocused ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          <button
+            type="button"
+            aria-label="Scroll to Overview"
+            onClick={() => jumpToStage("about")}
+            className="cursor-pointer bg-transparent"
+          >
+            <div className="border-secondary flex h-[54px] w-[30px] items-start justify-center rounded-3xl border-[3px] p-1.5 backdrop-blur-sm">
+              <motion.div
+                animate={
+                  classicView
+                    ? { y: 0 }
+                    : {
+                        y: [0, 20, 0],
+                      }
+                }
+                transition={{
+                  duration: 1.5,
+                  repeat: Infinity,
+                  repeatType: "loop",
+                }}
+                className="bg-secondary mb-1 h-2.5 w-2.5 rounded-full"
+              />
+            </div>
+          </button>
+        </motion.div>
+
+        {/* Bottom blend into Z-axis star tunnel */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#050816]" />
+      </motion.div>
     </section>
   );
 };

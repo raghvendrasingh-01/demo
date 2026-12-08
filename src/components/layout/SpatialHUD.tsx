@@ -5,20 +5,47 @@ import {
 import { playHoverTick } from "../../utils/sound";
 
 const SpatialHUD = () => {
-  const { activeStage, classicView, toggleClassicView, jumpToStage } =
-    useExperience();
+  const {
+    activeStage,
+    singularityMode,
+    classicView,
+    prefersReducedMotion,
+    toggleClassicView,
+    jumpToStage,
+  } = useExperience();
 
   const currentMeta = PORTFOLIO_STAGES[activeStage] || PORTFOLIO_STAGES[0];
   const journeyCode = activeStage === 0 ? "01" : currentMeta.code;
+  const isWhiteHole = singularityMode === "white";
+  const showVignette = !classicView && !prefersReducedMotion && activeStage > 0;
 
   return (
     <>
+      {/* Subtle Gravitational Vignette Pulse Synced to Singularity Polarity */}
+      {showVignette && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[1] transition-all duration-500"
+          style={{
+            background: isWhiteHole
+              ? "radial-gradient(circle at 50% 42%, transparent 46%, rgba(0, 206, 168, 0.14) 100%)"
+              : "radial-gradient(circle at 50% 42%, transparent 46%, rgba(145, 94, 255, 0.15) 100%)",
+          }}
+        />
+      )}
+
       {/* Desktop Slim Gutter Rail (expands on hover, zero overlap with max-w-7xl) */}
       <aside
         aria-label="Spatial Journey Progress"
         className="group/hud fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end xl:flex"
       >
-        <div className="flex flex-col items-end gap-2 rounded-2xl border border-white/15 bg-[#09071d]/85 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-200">
+        <div
+          className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#09071d]/85 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${
+            isWhiteHole
+              ? "border-[#00cea8]/40 shadow-[0_0_24px_rgba(0,206,168,0.18)]"
+              : "border-white/15 shadow-[0_0_24px_rgba(145,94,255,0.15)]"
+          }`}
+        >
           <div className="flex items-center gap-2 border-b border-white/10 pb-1.5">
             <span className="hidden text-[10px] font-medium text-secondary group-hover/hud:inline">
               {currentMeta.label}
@@ -26,6 +53,26 @@ const SpatialHUD = () => {
             <span className="font-mono text-[10px] font-bold tracking-wider text-[#00cea8]">
               {journeyCode}/04
             </span>
+          </div>
+
+          {/* Singularity Mode Readout (visible on hover or when inside the tunnel stages) */}
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`${
+                activeStage > 0 ? "inline" : "hidden group-hover/hud:inline"
+              } whitespace-nowrap font-mono text-[9px] font-bold tracking-wider ${
+                isWhiteHole ? "text-[#00cea8]" : "text-[#c4b5fd]"
+              }`}
+            >
+              {isWhiteHole ? "WHITE HOLE // EJECT" : "SINGULARITY // INWARD"}
+            </span>
+            <span
+              className={`h-2 w-2 rounded-full transition-colors duration-300 ${
+                isWhiteHole
+                  ? "bg-[#00cea8] shadow-[0_0_10px_#00cea8]"
+                  : "bg-[#915EFF] shadow-[0_0_10px_#915EFF]"
+              }`}
+            />
           </div>
 
           <div className="flex flex-col items-end gap-1.5">
@@ -84,6 +131,11 @@ const SpatialHUD = () => {
 
       {/* Mobile / Tablet Compact Floating HUD */}
       <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#09071d]/90 px-3 py-1.5 shadow-xl backdrop-blur-md xl:hidden">
+        <span
+          className={`h-2 w-2 rounded-full ${
+            isWhiteHole ? "bg-[#00cea8]" : "bg-[#915EFF]"
+          }`}
+        />
         <span className="font-mono text-[11px] font-bold text-[#00cea8]">
           {journeyCode}→04
         </span>
