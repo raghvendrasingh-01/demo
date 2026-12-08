@@ -46,7 +46,9 @@ const HomeExperience = () => {
         <SpatialStage>
           <Works />
         </SpatialStage>
-        <Contact />
+        <SpatialStage disableExit>
+          <Contact />
+        </SpatialStage>
       </div>
     </div>
   );

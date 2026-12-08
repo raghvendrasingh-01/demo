@@ -44,9 +44,9 @@ const AmbientStars = () => {
   );
 };
 
-const VORTEX_COUNT = 2500;
+const VORTEX_COUNT = 2600;
 
-const HORIZON_VERTEX = /* glsl */ `
+const HORIZON_VERTEX = `
   varying vec3 vNormalDir;
   varying vec3 vViewDir;
 
@@ -58,7 +58,7 @@ const HORIZON_VERTEX = /* glsl */ `
   }
 `;
 
-const HORIZON_FRAGMENT = /* glsl */ `
+const HORIZON_FRAGMENT = `
   uniform float uTime;
   uniform float uPolarity;
   uniform float uSpeed;
@@ -68,30 +68,32 @@ const HORIZON_FRAGMENT = /* glsl */ `
 
   void main() {
     float ndotv = clamp(dot(normalize(vNormalDir), normalize(vViewDir)), 0.0, 1.0);
-    float rim = pow(1.0 - ndotv, 3.4);
-    float photonRing = smoothstep(0.08, 0.32, ndotv) * smoothstep(0.55, 0.22, ndotv);
+    float photonRing = exp(-pow((ndotv - 0.14) / 0.055, 2.0));
+    float innerRim = pow(1.0 - ndotv, 5.2);
 
-    // Black Hole: pitch black core + glowing violet/pink gravitational lensing rim
-    vec3 blackCore = vec3(0.008, 0.008, 0.027);
-    vec3 violetRim = vec3(0.569, 0.369, 1.0);
-    vec3 pinkRim = vec3(0.957, 0.447, 0.714);
-    vec3 lensingColor = mix(violetRim, pinkRim, smoothstep(0.25, 0.9, rim));
-    vec3 blackHoleCol = blackCore + lensingColor * (rim * (1.8 + uSpeed * 1.1) + photonRing * 0.65);
+    vec3 blackCore = vec3(0.0, 0.0, 0.0);
+    vec3 goldHot = vec3(1.0, 0.93, 0.76);
+    vec3 amberRim = vec3(1.0, 0.52, 0.12);
+    vec3 blackHoleCol = blackCore
+      + goldHot * photonRing * (1.75 + uSpeed * 0.85)
+      + amberRim * innerRim * (1.2 + uSpeed * 0.65);
 
-    // White Hole: blinding white-cyan core + outward shockwave pulse rings
-    vec3 cyanEdge = vec3(0.0, 0.808, 0.659);
+    vec3 cyanEdge = vec3(0.0, 0.85, 0.72);
+    vec3 skyGlow = vec3(0.35, 0.82, 1.0);
     vec3 pureWhite = vec3(1.0, 1.0, 1.0);
-    float pulsePhase = (1.0 - ndotv) * 22.0 - uTime * (6.5 + uSpeed * 8.0);
-    float shockRing = smoothstep(0.55, 0.98, 0.5 + 0.5 * sin(pulsePhase)) * (1.0 - ndotv * 0.55);
-    vec3 whiteHoleCol = mix(cyanEdge, pureWhite, pow(ndotv, 0.65)) + cyanEdge * shockRing * 0.9 + pureWhite * rim * 0.75;
+    float pulsePhase = (1.0 - ndotv) * 24.0 - uTime * (7.2 + uSpeed * 9.0);
+    float shockRing = smoothstep(0.5, 0.98, 0.5 + 0.5 * sin(pulsePhase)) * (1.0 - ndotv * 0.45);
+    vec3 whiteHoleCol = mix(cyanEdge, pureWhite, pow(ndotv, 0.55))
+      + skyGlow * shockRing * 0.95
+      + pureWhite * innerRim * 0.9;
 
     vec3 color = mix(blackHoleCol, whiteHoleCol, uPolarity);
-    float alpha = clamp(smoothstep(0.0, 0.14, ndotv) + rim * 0.95, 0.0, 1.0);
+    float alpha = clamp(smoothstep(0.0, 0.09, ndotv) + photonRing * 0.95 + innerRim * 0.9, 0.0, 1.0);
     gl_FragColor = vec4(color, alpha);
   }
 `;
 
-const ACCRETION_VERTEX = /* glsl */ `
+const LENSING_HALO_VERTEX = `
   varying vec2 vUv;
 
   void main() {
@@ -100,7 +102,7 @@ const ACCRETION_VERTEX = /* glsl */ `
   }
 `;
 
-const ACCRETION_FRAGMENT = /* glsl */ `
+const LENSING_HALO_FRAGMENT = `
   uniform float uDiskPhase;
   uniform float uPolarity;
   uniform float uSpeed;
@@ -110,41 +112,105 @@ const ACCRETION_FRAGMENT = /* glsl */ `
   void main() {
     vec2 p = (vUv - 0.5) * 2.0;
     float r = length(p);
-    if (r > 0.98 || r < 0.17) discard;
+    if (r < 0.24 || r > 0.98) discard;
 
     float angle = atan(p.y, p.x);
+    float doppler = clamp(0.74 + 0.46 * (-p.x / max(r, 0.001)), 0.38, 1.28);
 
-    float innerCut = mix(0.18, 0.21, uPolarity);
-    float peakRadius = mix(0.32, 0.46, uPolarity);
-    float outerFade = mix(0.82, 0.97, uPolarity);
+    float photonRing = exp(-pow((r - 0.278) / 0.017, 2.0));
+    float poleWeight = 0.28 + 0.72 * pow(abs(sin(angle)), 0.78);
+    float upperBias = mix(0.84, 1.18, smoothstep(-0.35, 0.45, p.y));
+    float archBand = exp(-pow((r - 0.345) / 0.095, 2.0)) * poleWeight * upperBias;
+    float outerArch = exp(-pow((r - 0.44) / 0.16, 2.0)) * poleWeight * 0.55;
 
-    float radialMask = smoothstep(innerCut, peakRadius, r) * (1.0 - smoothstep(peakRadius, outerFade, r));
-    float logR = log(max(r, 0.05));
+    float streakA = 0.5 + 0.5 * sin(angle * 4.0 + r * 26.0 - uDiskPhase * 1.5);
+    float streakB = 0.5 + 0.5 * sin(angle * 7.0 - r * 38.0 + uDiskPhase * 2.3);
+    float filaments = 0.62 + 0.38 * (streakA * 0.6 + streakB * 0.4);
 
-    float arm1 = sin(angle * 3.0 + logR * 8.5 + uDiskPhase * 1.4);
-    float arm2 = sin(angle * 5.0 - logR * 12.0 + uDiskPhase * 2.1);
-    float streak = smoothstep(-0.25, 0.95, arm1 * 0.62 + arm2 * 0.38);
+    vec3 bhHot = vec3(1.0, 0.95, 0.84);
+    vec3 bhGold = vec3(1.0, 0.62, 0.18);
+    vec3 bhAmber = vec3(0.82, 0.26, 0.03);
+    vec3 bhCol = mix(bhAmber, bhGold, smoothstep(0.55, 0.30, r));
+    bhCol = mix(bhCol, bhHot, clamp(photonRing * 0.92 + archBand * 0.35, 0.0, 1.0));
+    float bhIntensity = (photonRing * 1.45 + (archBand * 1.05 + outerArch) * filaments) * doppler * (1.0 + uSpeed * 0.35);
 
-    float burst = smoothstep(0.6, 1.0, 0.5 + 0.5 * sin(r * 28.0 - uDiskPhase * 2.8)) * uPolarity;
-
-    vec3 bhInner = vec3(0.957, 0.447, 0.714);
-    vec3 bhMid = vec3(0.569, 0.369, 1.0);
-    vec3 bhOuter = vec3(0.24, 0.18, 0.65);
-    vec3 blackDiskCol = mix(bhOuter, mix(bhMid, bhInner, smoothstep(0.5, 0.22, r)), streak);
-
+    float whRing = exp(-pow((r - 0.31) / 0.08, 2.0));
+    float whWave = smoothstep(0.45, 1.0, 0.5 + 0.5 * sin(r * 30.0 - uDiskPhase * 3.4)) * exp(-pow((r - 0.52) / 0.26, 2.0));
     vec3 whCore = vec3(1.0, 1.0, 1.0);
-    vec3 whCyan = vec3(0.0, 0.808, 0.659);
-    vec3 whSky = vec3(0.22, 0.74, 0.97);
-    vec3 whiteDiskCol = mix(whSky, mix(whCyan, whCore, streak), smoothstep(0.75, 0.22, r)) + whCore * burst * 0.45;
+    vec3 whCyan = vec3(0.0, 0.86, 0.74);
+    vec3 whSky = vec3(0.26, 0.76, 1.0);
+    vec3 whCol = mix(whSky, mix(whCyan, whCore, smoothstep(0.58, 0.28, r)), filaments);
+    float whIntensity = (photonRing * 1.4 + whRing * 1.15 + whWave * 0.95) * (1.0 + uSpeed * 0.45);
 
-    vec3 col = mix(blackDiskCol, whiteDiskCol, uPolarity);
-    float intensity = (0.35 + streak * 0.9 + uSpeed * 0.45 + burst * 0.4) * radialMask;
+    vec3 finalCol = mix(bhCol * bhIntensity, whCol * whIntensity, uPolarity);
+    float edgeFade = 1.0 - smoothstep(0.72, 0.98, r);
+    float alpha = clamp(mix(bhIntensity, whIntensity, uPolarity) * edgeFade, 0.0, 1.0);
 
-    gl_FragColor = vec4(col * intensity, clamp(intensity, 0.0, 1.0));
+    gl_FragColor = vec4(finalCol * edgeFade, alpha);
   }
 `;
 
-const VORTEX_VERTEX = /* glsl */ `
+const ACCRETION_VERTEX = `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const ACCRETION_FRAGMENT = `
+  uniform float uDiskPhase;
+  uniform float uPolarity;
+  uniform float uSpeed;
+
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.0;
+    float r = length(p);
+    if (r > 0.98 || r < 0.18) discard;
+
+    float angle = atan(p.y, p.x);
+    float doppler = clamp(0.68 + 0.54 * (-p.x / max(r, 0.001)), 0.32, 1.32);
+
+    float innerCut = mix(0.185, 0.20, uPolarity);
+    float peakRadius = mix(0.28, 0.42, uPolarity);
+    float outerFade = mix(0.95, 0.98, uPolarity);
+
+    float radialMask = smoothstep(innerCut, peakRadius, r) * (1.0 - smoothstep(peakRadius, outerFade, r));
+    float innerFlare = exp(-pow((r - 0.225) / 0.038, 2.0));
+    float logR = log(max(r, 0.05));
+
+    float arm1 = sin(angle * 3.0 + logR * 11.5 + uDiskPhase * 1.6);
+    float arm2 = sin(angle * 6.0 - logR * 16.0 + uDiskPhase * 2.5);
+    float arm3 = sin(angle * 11.0 + logR * 24.0 + uDiskPhase * 3.2);
+    float streak = smoothstep(-0.35, 0.95, arm1 * 0.52 + arm2 * 0.32 + arm3 * 0.16);
+    float rings = 0.65 + 0.35 * sin(r * 52.0 - uDiskPhase * 1.4);
+
+    float burst = smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(r * 30.0 - uDiskPhase * 3.1)) * uPolarity;
+
+    vec3 bhHot = vec3(1.0, 0.96, 0.86);
+    vec3 bhGold = vec3(1.0, 0.64, 0.20);
+    vec3 bhOrange = vec3(0.88, 0.34, 0.05);
+    vec3 bhOuter = vec3(0.42, 0.10, 0.01);
+    vec3 blackDiskCol = mix(bhOuter, mix(bhOrange, bhGold, streak), smoothstep(0.92, 0.26, r));
+    blackDiskCol = mix(blackDiskCol, bhHot, clamp(innerFlare * 0.9 + streak * smoothstep(0.45, 0.21, r) * 0.55, 0.0, 1.0));
+    blackDiskCol *= doppler;
+
+    vec3 whCore = vec3(1.0, 1.0, 1.0);
+    vec3 whCyan = vec3(0.0, 0.85, 0.72);
+    vec3 whSky = vec3(0.24, 0.76, 1.0);
+    vec3 whiteDiskCol = mix(whSky, mix(whCyan, whCore, streak), smoothstep(0.78, 0.22, r)) + whCore * burst * 0.5;
+
+    vec3 col = mix(blackDiskCol, whiteDiskCol, uPolarity);
+    float baseIntensity = (0.42 + streak * 0.95 + innerFlare * 0.85 + uSpeed * 0.45 + burst * 0.45) * rings * radialMask;
+
+    gl_FragColor = vec4(col * baseIntensity, clamp(baseIntensity, 0.0, 1.0));
+  }
+`;
+
+const VORTEX_VERTEX = `
   attribute float aAngle;
   attribute float aRadius;
   attribute float aDepth;
@@ -161,25 +227,25 @@ const VORTEX_VERTEX = /* glsl */ `
 
   void main() {
     float t = fract(aDepth + uVortexPhase * aSpeed * 0.35);
-    float radialSpread = mix(1.12, 1.38, uPolarity);
-    float minRadius = mix(2.35, 0.45, uPolarity);
+    float radialSpread = mix(1.18, 1.42, uPolarity);
+    float minRadius = mix(3.4, 0.5, uPolarity);
     float r = mix(aRadius * radialSpread, minRadius, pow(t, 1.45));
-    float z = mix(26.0, -1.6, t);
-    float theta = aAngle + t * 7.5 + uVortexPhase * 1.2;
+    float z = mix(24.0, -1.8, t);
+    float theta = aAngle + t * 7.8 + uVortexPhase * 1.25;
 
     vec3 transformed = vec3(cos(theta) * r, sin(theta) * r, z);
     vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
     float stretch = 1.0 + uSpeed * 1.4 + uPolarity * 0.35;
-    gl_PointSize = aSize * stretch * uPixelRatio * (18.0 / max(1.0, -mvPosition.z));
+    gl_PointSize = aSize * stretch * uPixelRatio * (19.0 / max(1.0, -mvPosition.z));
 
     vAlpha = smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.88, 1.0, t));
     vRadialMix = clamp(1.0 - t, 0.0, 1.0);
   }
 `;
 
-const VORTEX_FRAGMENT = /* glsl */ `
+const VORTEX_FRAGMENT = `
   uniform float uPolarity;
 
   varying float vAlpha;
@@ -190,12 +256,12 @@ const VORTEX_FRAGMENT = /* glsl */ `
     if (d > 0.5) discard;
     float glow = smoothstep(0.5, 0.04, d);
 
-    vec3 bhOuter = vec3(0.569, 0.369, 1.0);
-    vec3 bhInner = vec3(0.957, 0.447, 0.714);
+    vec3 bhOuter = vec3(0.96, 0.46, 0.09);
+    vec3 bhInner = vec3(1.0, 0.94, 0.78);
     vec3 bhCol = mix(bhInner, bhOuter, vRadialMix);
 
     vec3 whInner = vec3(1.0, 1.0, 1.0);
-    vec3 whOuter = vec3(0.0, 0.808, 0.659);
+    vec3 whOuter = vec3(0.0, 0.84, 0.72);
     vec3 whCol = mix(whInner, whOuter, vRadialMix);
 
     vec3 col = mix(bhCol, whCol, uPolarity);
@@ -212,13 +278,13 @@ const TunnelScene = ({
 }) => {
   const { camera, gl } = useThree();
   const singularityGroupRef = useRef<THREE.Group>(null);
+  const haloMeshRef = useRef<THREE.Mesh>(null);
   const currentZ = useRef(10);
   const diskPhaseRef = useRef(0);
   const vortexPhaseRef = useRef(0);
   const timeRef = useRef(0);
 
-  // Subtle background cosmic dust field (static point geometry, zero per-particle JS loop)
-  const { bgVioletStars, bgCyanStars } = useMemo(() => {
+  const { bgWarmStars, bgCyanStars } = useMemo(() => {
     const buildLayer = (count: number, minR: number, maxR: number) => {
       const arr = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) {
@@ -232,14 +298,13 @@ const TunnelScene = ({
       return arr;
     };
     return {
-      bgVioletStars: buildLayer(1200, 10, 42),
+      bgWarmStars: buildLayer(1200, 11, 44),
       bgCyanStars: buildLayer(600, 12, 46),
     };
   }, []);
 
-  // 1. Event Horizon Core + Lensing Rim
   const { horizonGeometry, horizonMaterial } = useMemo(() => {
-    const geom = new THREE.SphereGeometry(2.6, 48, 48);
+    const geom = new THREE.SphereGeometry(3.85, 64, 64);
     const mat = new THREE.ShaderMaterial({
       vertexShader: HORIZON_VERTEX,
       fragmentShader: HORIZON_FRAGMENT,
@@ -254,9 +319,26 @@ const TunnelScene = ({
     return { horizonGeometry: geom, horizonMaterial: mat };
   }, []);
 
-  // 2. Swirling Accretion Disk
+  const { haloGeometry, haloMaterial } = useMemo(() => {
+    const geom = new THREE.PlaneGeometry(29, 29, 1, 1);
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: LENSING_HALO_VERTEX,
+      fragmentShader: LENSING_HALO_FRAGMENT,
+      uniforms: {
+        uDiskPhase: { value: 0 },
+        uPolarity: { value: 0 },
+        uSpeed: { value: 0 },
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    return { haloGeometry: geom, haloMaterial: mat };
+  }, []);
+
   const { accretionGeometry, accretionMaterial } = useMemo(() => {
-    const geom = new THREE.PlaneGeometry(24, 24, 1, 1);
+    const geom = new THREE.PlaneGeometry(42, 42, 1, 1);
     const mat = new THREE.ShaderMaterial({
       vertexShader: ACCRETION_VERTEX,
       fragmentShader: ACCRETION_FRAGMENT,
@@ -273,7 +355,6 @@ const TunnelScene = ({
     return { accretionGeometry: geom, accretionMaterial: mat };
   }, []);
 
-  // 3. GPU Spiral Vortex Particle System (2,500 particles, 100% vertex-shader animated)
   const { vortexGeometry, vortexMaterial } = useMemo(() => {
     const geom = new THREE.BufferGeometry();
     const positions = new Float32Array(VORTEX_COUNT * 3);
@@ -285,7 +366,7 @@ const TunnelScene = ({
 
     for (let i = 0; i < VORTEX_COUNT; i++) {
       angles[i] = Math.random() * Math.PI * 2;
-      radii[i] = 2.0 + Math.pow(Math.random(), 0.78) * 16.5;
+      radii[i] = 2.8 + Math.pow(Math.random(), 0.78) * 18.5;
       depths[i] = Math.random();
       speeds[i] = 0.55 + Math.random() * 0.9;
       sizes[i] = 1.4 + Math.random() * 2.9;
@@ -319,6 +400,8 @@ const TunnelScene = ({
     return () => {
       horizonGeometry.dispose();
       horizonMaterial.dispose();
+      haloGeometry.dispose();
+      haloMaterial.dispose();
       accretionGeometry.dispose();
       accretionMaterial.dispose();
       vortexGeometry.dispose();
@@ -327,6 +410,8 @@ const TunnelScene = ({
   }, [
     horizonGeometry,
     horizonMaterial,
+    haloGeometry,
+    haloMaterial,
     accretionGeometry,
     accretionMaterial,
     vortexGeometry,
@@ -343,9 +428,13 @@ const TunnelScene = ({
         perspectiveCamera.updateProjectionMatrix();
       }
       if (singularityGroupRef.current) {
-        singularityGroupRef.current.position.set(0, 0, -18);
+        singularityGroupRef.current.position.set(0, 0, -15);
+      }
+      if (haloMeshRef.current) {
+        haloMeshRef.current.quaternion.copy(camera.quaternion);
       }
       horizonMaterial.uniforms.uSpeed.value = 0;
+      haloMaterial.uniforms.uSpeed.value = 0;
       accretionMaterial.uniforms.uSpeed.value = 0;
       vortexMaterial.uniforms.uSpeed.value = 0;
       return;
@@ -355,7 +444,6 @@ const TunnelScene = ({
     const clampedDelta = Math.min(0.05, delta);
     const speedFactor = Math.min(1, Math.abs(velocity) * 14);
 
-    // Smoothly interpolate polarity (0 = Black Hole, 1 = White Hole)
     const desiredPolarity = progress < 0.02 ? 0 : targetPolarity;
     scrollRef.current.polarity = THREE.MathUtils.lerp(
       scrollRef.current.polarity,
@@ -364,7 +452,6 @@ const TunnelScene = ({
     );
     const polarity = scrollRef.current.polarity;
 
-    // Dynamic warp FOV (54 idle -> 64 during fast scroll)
     const targetFov = THREE.MathUtils.lerp(54, 64, speedFactor);
     if (Math.abs(perspectiveCamera.fov - targetFov) > 0.02) {
       perspectiveCamera.fov = THREE.MathUtils.lerp(
@@ -396,23 +483,25 @@ const TunnelScene = ({
       Math.min(1, clampedDelta * 3.5)
     );
     camera.position.z = currentZ.current;
-    camera.lookAt(targetX * 0.35, targetY * 0.35, currentZ.current - 28);
+    camera.lookAt(targetX * 0.35, targetY * 0.35, currentZ.current - 23.5);
 
-    // Keep singularity anchored along forward focal axis ahead of the camera
     if (singularityGroupRef.current) {
       singularityGroupRef.current.position.set(
-        targetX * 0.25,
-        targetY * 0.25,
-        currentZ.current - 28
+        targetX * 0.22,
+        targetY * 0.22,
+        currentZ.current - 23.5
       );
     }
 
-    // Integrate phases smoothly so polarity spin reversal never jumps
+    if (haloMeshRef.current) {
+      haloMeshRef.current.quaternion.copy(camera.quaternion);
+    }
+
     timeRef.current += clampedDelta;
     diskPhaseRef.current +=
       clampedDelta *
       THREE.MathUtils.lerp(-1.0, 1.35, polarity) *
-      (1.1 + speedFactor * 2.4);
+      (1.15 + speedFactor * 2.5);
     vortexPhaseRef.current +=
       clampedDelta *
       THREE.MathUtils.lerp(1.0, -1.4, polarity) *
@@ -421,6 +510,10 @@ const TunnelScene = ({
     horizonMaterial.uniforms.uTime.value = timeRef.current;
     horizonMaterial.uniforms.uPolarity.value = polarity;
     horizonMaterial.uniforms.uSpeed.value = speedFactor;
+
+    haloMaterial.uniforms.uDiskPhase.value = diskPhaseRef.current;
+    haloMaterial.uniforms.uPolarity.value = polarity;
+    haloMaterial.uniforms.uSpeed.value = speedFactor;
 
     accretionMaterial.uniforms.uDiskPhase.value = diskPhaseRef.current;
     accretionMaterial.uniforms.uPolarity.value = polarity;
@@ -434,19 +527,17 @@ const TunnelScene = ({
       gl.getPixelRatio() || 1
     );
 
-    // Decay signed velocity smoothly
     scrollRef.current.velocity *= Math.max(0, 1 - clampedDelta * 5.5);
   });
 
   return (
     <>
-      <fog attach="fog" args={["#050816", 18, 125]} />
+      <fog attach="fog" args={["#050816", 20, 130]} />
 
-      {/* Background Deep Space Stars */}
-      <Points positions={bgVioletStars} stride={3} frustumCulled={false}>
+      <Points positions={bgWarmStars} stride={3} frustumCulled={false}>
         <PointMaterial
           transparent
-          color="#c4b5fd"
+          color="#ffe3b3"
           size={0.14}
           sizeAttenuation={true}
           depthWrite={false}
@@ -456,27 +547,29 @@ const TunnelScene = ({
       <Points positions={bgCyanStars} stride={3} frustumCulled={false}>
         <PointMaterial
           transparent
-          color="#5eead4"
-          size={0.18}
+          color="#7dd3fc"
+          size={0.17}
           sizeAttenuation={true}
           depthWrite={false}
-          opacity={0.5}
+          opacity={0.48}
         />
       </Points>
 
-      {/* GPU-Driven Black Hole / White Hole Singularity Rig */}
-      <group ref={singularityGroupRef} position={[0, 0, -18]}>
-        {/* 1. Event Horizon Core + Gravitational Lensing Rim */}
+      <group ref={singularityGroupRef} position={[0, 0, -15]}>
         <mesh geometry={horizonGeometry} material={horizonMaterial} />
 
-        {/* 2. Tilted Swirling Accretion Disk */}
+        <mesh
+          ref={haloMeshRef}
+          geometry={haloGeometry}
+          material={haloMaterial}
+        />
+
         <mesh
           geometry={accretionGeometry}
           material={accretionMaterial}
-          rotation={[Math.PI * 0.38, 0.14, -0.18]}
+          rotation={[Math.PI * 0.44, 0.05, -0.08]}
         />
 
-        {/* 3. 2,500-Particle GPU Spiral Vortex */}
         <points
           geometry={vortexGeometry}
           material={vortexMaterial}
