@@ -1,4 +1,5 @@
 import React, {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -37,6 +38,7 @@ export interface DesktopOSProps {
   onNavigate: (route: string) => void;
   onJumpStage: (stageId: string) => void;
   screenFocused: boolean;
+  terminalRequestId?: number;
   onFocusScreen: (focused: boolean) => void;
   onToggleFocus: () => void;
   scrollRef?: MutableRefObject<ScrollMetrics>;
@@ -195,6 +197,7 @@ const DesktopOS = React.memo(
     onNavigate,
     onJumpStage,
     screenFocused,
+    terminalRequestId = 0,
     onFocusScreen,
     onToggleFocus,
     scrollRef,
@@ -234,6 +237,55 @@ const DesktopOS = React.memo(
     const inputRef = useRef<HTMLInputElement>(null);
     const scrollBoxRef = useRef<HTMLDivElement>(null);
     const nextEntryId = useRef(3);
+    const lastTerminalRequestRef = useRef(0);
+    const contactFocusTimerRef = useRef<number | null>(null);
+
+    const focusTerminalInput = useCallback(() => {
+      const inputEl = inputRef.current;
+      if (!inputEl) return;
+      inputEl.focus({ preventScroll: true });
+    }, []);
+
+    const focusContactAfterJump = useCallback(() => {
+      if (contactFocusTimerRef.current !== null) {
+        window.clearTimeout(contactFocusTimerRef.current);
+      }
+      let attempts = 0;
+      const poll = () => {
+        attempts += 1;
+        const contactInput = document.querySelector<HTMLInputElement>(
+          '#contact input[name="name"]'
+        );
+        if (contactInput) {
+          const rect = contactInput.getBoundingClientRect();
+          const inView = rect.top >= 0 && rect.bottom <= window.innerHeight;
+          const stageInner = contactInput.closest<HTMLElement>(
+            '[data-spatial-stage="true"] > div'
+          );
+          const interactive =
+            !stageInner || getComputedStyle(stageInner).pointerEvents !== "none";
+          if (inView && interactive) {
+            contactInput.focus({ preventScroll: true });
+            contactFocusTimerRef.current = null;
+            return;
+          }
+        }
+        if (attempts < 10) {
+          contactFocusTimerRef.current = window.setTimeout(poll, 140);
+        } else {
+          contactFocusTimerRef.current = null;
+        }
+      };
+      contactFocusTimerRef.current = window.setTimeout(poll, 550);
+    }, []);
+
+    useEffect(() => {
+      return () => {
+        if (contactFocusTimerRef.current !== null) {
+          window.clearTimeout(contactFocusTimerRef.current);
+        }
+      };
+    }, []);
 
     useEffect(() => {
       const id = window.setInterval(() => {
@@ -274,6 +326,30 @@ const DesktopOS = React.memo(
       }
     }, [history, activeWindow]);
 
+    useEffect(() => {
+      if (terminalRequestId > lastTerminalRequestRef.current) {
+        lastTerminalRequestRef.current = terminalRequestId;
+        setOpenWindows((prev) =>
+          prev.includes("terminal") ? prev : [...prev, "terminal"]
+        );
+        setActiveWindow("terminal");
+      }
+    }, [terminalRequestId]);
+
+    useEffect(() => {
+      if (activeWindow !== "terminal") return;
+      const rafId = window.requestAnimationFrame(focusTerminalInput);
+      const t1 = window.setTimeout(focusTerminalInput, 80);
+      const t2 = window.setTimeout(focusTerminalInput, 260);
+      const t3 = window.setTimeout(focusTerminalInput, 520);
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+        window.clearTimeout(t3);
+      };
+    }, [activeWindow, screenFocused, terminalRequestId, focusTerminalInput]);
+
     const allMetaMap = useMemo(() => {
       const map: Record<string, DesktopItemMeta> = {};
       [...LEFT_COL_1, ...LEFT_COL_2, ...DOCK_ITEMS].forEach((item) => {
@@ -287,6 +363,7 @@ const DesktopOS = React.memo(
       if (id === "contact") {
         onFocusScreen(false);
         onJumpStage("contact");
+        focusContactAfterJump();
         return;
       }
       if (!screenFocused) {
@@ -294,6 +371,9 @@ const DesktopOS = React.memo(
       }
       setOpenWindows((prev) => (prev.includes(id) ? prev : [...prev, id]));
       setActiveWindow(id);
+      if (id === "terminal") {
+        window.requestAnimationFrame(focusTerminalInput);
+      }
     };
 
     const closeWindow = (id: WindowId) => {
@@ -356,6 +436,9 @@ const DesktopOS = React.memo(
         dragStateRef.current = null;
         window.removeEventListener("pointermove", onMove);
         window.removeEventListener("pointerup", onUp);
+        if (activeWindow === "terminal") {
+          window.requestAnimationFrame(focusTerminalInput);
+        }
       };
 
       window.addEventListener("pointermove", onMove);
@@ -457,6 +540,7 @@ const DesktopOS = React.memo(
         ]);
         onFocusScreen(false);
         onJumpStage("contact");
+        focusContactAfterJump();
         return;
       }
 
@@ -855,6 +939,7 @@ const DesktopOS = React.memo(
                     <input
                       ref={inputRef}
                       type="text"
+                      autoFocus
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       placeholder="open speed | apps | help"

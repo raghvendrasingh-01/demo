@@ -46,50 +46,101 @@ const AmbientStars = () => {
 
 const VORTEX_COUNT = 1200;
 
+const NOISE_GLSL = `
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+  }
+
+  float fbm3(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+    for (int i = 0; i < 3; i++) {
+      v += a * vnoise(p);
+      p = rot * p * 2.05 + vec2(1.7, 9.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+`;
+
 const HORIZON_VERTEX = `
   varying vec3 vNormalDir;
   varying vec3 vViewDir;
+  varying vec2 vScreenUv;
 
   void main() {
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vec4 clipPos = projectionMatrix * mvPosition;
     vNormalDir = normalize(normalMatrix * normal);
     vViewDir = normalize(-mvPosition.xyz);
-    gl_Position = projectionMatrix * mvPosition;
+    vScreenUv = clipPos.xy / max(clipPos.w, 0.001);
+    gl_Position = clipPos;
   }
 `;
 
 const HORIZON_FRAGMENT = `
   uniform float uTime;
+  uniform float uDiskPhase;
   uniform float uPolarity;
   uniform float uSpeed;
+  uniform float uHeroBlend;
 
   varying vec3 vNormalDir;
   varying vec3 vViewDir;
+  varying vec2 vScreenUv;
+
+  ${NOISE_GLSL}
 
   void main() {
     float ndotv = clamp(dot(normalize(vNormalDir), normalize(vViewDir)), 0.0, 1.0);
-    float photonRing = exp(-pow((ndotv - 0.14) / 0.055, 2.0));
-    float innerRim = pow(1.0 - ndotv, 5.2);
+    float photonRing = exp(-pow((ndotv - 0.08) / 0.030, 2.0));
+    float innerRim = pow(1.0 - ndotv, 6.4);
+    float heroRingGain = mix(1.0, 0.85, uHeroBlend);
+
+    float curveY = vScreenUv.y - (0.58 - vScreenUv.x * 0.16);
+    float bandEnv = exp(-pow(curveY / 0.30, 2.0));
+    float upperFade = smoothstep(-0.08, 0.36, vScreenUv.y);
+    float xWeight = smoothstep(0.75, -0.78, vScreenUv.x);
+    float dNoise1 = fbm3(vScreenUv * vec2(2.8, 5.2) + vec2(uDiskPhase * 0.35, -uDiskPhase * 0.10));
+    float dNoise2 = fbm3(vScreenUv * vec2(6.2, 10.4) - vec2(uDiskPhase * 0.25, dNoise1 * 1.5));
+    float wisps = smoothstep(0.16, 0.86, dNoise1 * 0.56 + dNoise2 * 0.44);
+    float streak = 0.58 + 0.42 * sin(curveY * 22.0 + dNoise1 * 4.2 - uDiskPhase * 0.55);
+    float rimDust = pow(1.0 - ndotv, 1.85) * (0.28 + 0.72 * dNoise1) * 0.42;
+    float dustField = (bandEnv * upperFade * (0.30 + 0.70 * xWeight) * (0.28 + 0.72 * wisps * streak) + rimDust) * uHeroBlend;
 
     vec3 blackCore = vec3(0.0, 0.0, 0.0);
-    vec3 goldHot = vec3(1.0, 0.93, 0.76);
-    vec3 amberRim = vec3(1.0, 0.52, 0.12);
+    vec3 creamHot = vec3(1.0, 0.94, 0.80);
+    vec3 goldMid = vec3(0.98, 0.56, 0.14);
+    vec3 copperRim = vec3(0.92, 0.44, 0.10);
+    vec3 heroDustCol = mix(copperRim, mix(goldMid, creamHot, wisps * xWeight * 0.65), clamp(wisps * 0.9, 0.0, 1.0)) * dustField * 0.72;
     vec3 blackHoleCol = blackCore
-      + goldHot * photonRing * (1.75 + uSpeed * 0.85)
-      + amberRim * innerRim * (1.2 + uSpeed * 0.65);
+      + creamHot * photonRing * (1.32 + uSpeed * 0.55) * heroRingGain
+      + copperRim * innerRim * (0.82 + uSpeed * 0.35) * mix(1.0, 0.85, uHeroBlend)
+      + heroDustCol;
 
-    vec3 cyanEdge = vec3(0.0, 0.85, 0.72);
-    vec3 skyGlow = vec3(0.35, 0.82, 1.0);
     vec3 pureWhite = vec3(1.0, 1.0, 1.0);
-    float pulsePhase = (1.0 - ndotv) * 24.0 - uTime * (7.2 + uSpeed * 9.0);
-    float shockRing = smoothstep(0.5, 0.98, 0.5 + 0.5 * sin(pulsePhase)) * (1.0 - ndotv * 0.45);
-    vec3 whiteHoleCol = mix(cyanEdge, pureWhite, pow(ndotv, 0.55))
-      + skyGlow * shockRing * 0.95
-      + pureWhite * innerRim * 0.9;
+    vec3 neonCyan = vec3(0.32, 0.95, 0.97);
+    float pulsePhase = (1.0 - ndotv) * 18.0 - uTime * (6.0 + uSpeed * 7.5);
+    float shockWave = smoothstep(0.45, 0.96, 0.5 + 0.5 * sin(pulsePhase)) * (1.0 - ndotv * 0.38);
+    vec3 whiteHoleCol = mix(neonCyan * 1.15, pureWhite, smoothstep(0.0, 0.72, ndotv) * (0.68 + 0.32 * shockWave))
+      + mix(neonCyan, pureWhite, 0.55) * shockWave * 0.34;
 
     vec3 color = mix(blackHoleCol, whiteHoleCol, uPolarity);
-    float alpha = clamp(smoothstep(0.0, 0.09, ndotv) + photonRing * 0.95 + innerRim * 0.9, 0.0, 1.0);
-    gl_FragColor = vec4(color, alpha);
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 
@@ -103,50 +154,85 @@ const LENSING_HALO_VERTEX = `
 `;
 
 const LENSING_HALO_FRAGMENT = `
+  uniform float uTime;
   uniform float uDiskPhase;
   uniform float uPolarity;
   uniform float uSpeed;
+  uniform float uHeroBlend;
 
   varying vec2 vUv;
+
+  ${NOISE_GLSL}
 
   void main() {
     vec2 p = (vUv - 0.5) * 2.0;
     float r = length(p);
-    if (r < 0.24 || r > 0.98) discard;
+    if (r < 0.21 || r > 0.95) discard;
 
     float angle = atan(p.y, p.x);
-    float doppler = clamp(0.74 + 0.46 * (-p.x / max(r, 0.001)), 0.38, 1.28);
+    float logR = log(max(r, 0.08));
+    float doppler = clamp(0.80 + 0.24 * (-p.x / max(r, 0.001)), 0.58, 1.08);
+    vec2 radialDir = p / max(r, 0.001);
 
-    float photonRing = exp(-pow((r - 0.278) / 0.017, 2.0));
-    float poleWeight = 0.28 + 0.72 * pow(abs(sin(angle)), 0.78);
-    float upperBias = mix(0.84, 1.18, smoothstep(-0.35, 0.45, p.y));
-    float archBand = exp(-pow((r - 0.345) / 0.095, 2.0)) * poleWeight * upperBias;
-    float outerArch = exp(-pow((r - 0.44) / 0.16, 2.0)) * poleWeight * 0.55;
+    float twist = angle - logR * 4.4 + uDiskPhase * 0.65;
+    vec2 swirlP = p * 4.2 + vec2(cos(twist), sin(twist)) * (1.05 + r * 1.4);
+    float n1 = fbm3(swirlP);
+    float n2 = fbm3(swirlP * 2.15 + vec2(n1 * 1.9, -n1 * 1.4) - uDiskPhase * 0.35);
+    float fineStreaks = smoothstep(0.30, 0.88, n1 * 0.55 + n2 * 0.45);
 
-    float streakA = 0.5 + 0.5 * sin(angle * 4.0 + r * 26.0 - uDiskPhase * 1.5);
-    float streakB = 0.5 + 0.5 * sin(angle * 7.0 - r * 38.0 + uDiskPhase * 2.3);
-    float filaments = 0.62 + 0.38 * (streakA * 0.6 + streakB * 0.4);
+    float photonRing = exp(-pow((r - 0.230) / 0.009, 2.0)) * mix(1.0, 0.85, uHeroBlend);
+    float innerEcho = exp(-pow((r - 0.256) / 0.008, 2.0)) * 0.42;
 
-    vec3 bhHot = vec3(1.0, 0.95, 0.84);
-    vec3 bhGold = vec3(1.0, 0.62, 0.18);
-    vec3 bhAmber = vec3(0.82, 0.26, 0.03);
-    vec3 bhCol = mix(bhAmber, bhGold, smoothstep(0.55, 0.30, r));
-    bhCol = mix(bhCol, bhHot, clamp(photonRing * 0.92 + archBand * 0.35, 0.0, 1.0));
-    float bhIntensity = (photonRing * 1.45 + (archBand * 1.05 + outerArch) * filaments) * doppler * (1.0 + uSpeed * 0.35);
+    float verticalArch = smoothstep(0.10, 0.72, abs(radialDir.y));
+    float upperArch = exp(-pow((r - 0.258) / 0.046, 2.0)) * smoothstep(-0.1, 0.55, radialDir.y);
+    float lowerArch = exp(-pow((r - 0.278) / 0.052, 2.0)) * smoothstep(0.05, -0.60, radialDir.y);
+    float archBand = (upperArch * 0.95 + lowerArch * 0.82) * (0.45 + 0.55 * verticalArch);
+    float archRingLines = 0.52 + 0.48 * sin(r * 110.0 - n1 * 4.2 + uDiskPhase * 1.5);
+    float subtleGlow = exp(-pow((r - 0.242) / mix(0.095, 0.22, uHeroBlend), 2.0)) * (0.10 + 0.32 * fineStreaks);
 
-    float whRing = exp(-pow((r - 0.31) / 0.08, 2.0));
-    float whWave = smoothstep(0.45, 1.0, 0.5 + 0.5 * sin(r * 30.0 - uDiskPhase * 3.4)) * exp(-pow((r - 0.52) / 0.26, 2.0));
-    vec3 whCore = vec3(1.0, 1.0, 1.0);
-    vec3 whCyan = vec3(0.0, 0.86, 0.74);
-    vec3 whSky = vec3(0.26, 0.76, 1.0);
-    vec3 whCol = mix(whSky, mix(whCyan, whCore, smoothstep(0.58, 0.28, r)), filaments);
-    float whIntensity = (photonRing * 1.4 + whRing * 1.15 + whWave * 0.95) * (1.0 + uSpeed * 0.45);
+    vec3 bhAmber = vec3(0.86, 0.36, 0.06);
+    vec3 bhGold = vec3(1.0, 0.62, 0.16);
+    vec3 bhCream = vec3(1.0, 0.94, 0.82);
+    vec3 bhCol = mix(bhAmber, bhGold, clamp(fineStreaks * 0.85, 0.0, 1.0));
+    bhCol = mix(bhCol, bhCream, clamp(photonRing * 0.92 + pow(archRingLines * fineStreaks, 2.2) * 0.38, 0.0, 1.0));
+    float bhLum = (
+      photonRing * 1.32 +
+      innerEcho * (0.45 + 0.55 * fineStreaks) +
+      archBand * (0.42 + 0.86 * archRingLines * (0.4 + 0.6 * fineStreaks)) +
+      subtleGlow * mix(0.32, 1.15, uHeroBlend)
+    ) * doppler * (1.0 + uSpeed * 0.28);
 
-    vec3 finalCol = mix(bhCol * bhIntensity, whCol * whIntensity, uPolarity);
-    float edgeFade = 1.0 - smoothstep(0.72, 0.98, r);
-    float alpha = clamp(mix(bhIntensity, whIntensity, uPolarity) * edgeFade, 0.0, 1.0);
+    float shock1T = fract(uTime * 0.26 + uSpeed * 0.08);
+    float shock2T = fract(shock1T + 0.5);
+    float shockR1 = mix(0.25, 0.72, shock1T);
+    float shockR2 = mix(0.25, 0.72, shock2T);
+    float ring1 = exp(-pow((r - shockR1) / 0.018, 2.0)) * (1.0 - shock1T) * smoothstep(0.0, 0.14, shock1T);
+    float ring2 = exp(-pow((r - shockR2) / 0.022, 2.0)) * (1.0 - shock2T) * smoothstep(0.0, 0.14, shock2T);
+    float standingRing = exp(-pow((r - 0.385) / 0.020, 2.0)) * 0.74;
+    float shockRings = (ring1 * 0.98 + ring2 * 0.78 + standingRing);
 
-    gl_FragColor = vec4(finalCol * edgeFade, alpha);
+    float innerGlow = exp(-pow((r - 0.228) / 0.046, 2.0));
+    float subtleDust = pow(fineStreaks, 1.9) * exp(-pow((r - 0.295) / 0.14, 2.0));
+    float whiteWisps = subtleDust * 0.42 * smoothstep(0.21, 0.28, r);
+
+    vec3 whCyan = vec3(0.20, 0.94, 0.94);
+    vec3 whIce = vec3(0.78, 0.97, 1.0);
+    vec3 whPure = vec3(1.0, 1.0, 1.0);
+    vec3 whCol = mix(whCyan, whIce, clamp(innerGlow * 0.72 + whiteWisps * 1.6, 0.0, 1.0));
+    whCol = mix(whCol, whPure, clamp(innerGlow * 0.62 + whiteWisps * 1.05, 0.0, 1.0));
+    float whLum = (
+      innerGlow * 0.98 +
+      photonRing * 0.85 +
+      shockRings * 0.96 +
+      whiteWisps * 0.92
+    ) * (1.0 + uSpeed * 0.32);
+
+    vec3 rawCol = mix(bhCol * bhLum, whCol * whLum, uPolarity);
+    vec3 toneMapped = rawCol / (vec3(1.0) + rawCol * 0.38);
+    float edgeFade = 1.0 - smoothstep(0.46, 0.88, r);
+    float alpha = clamp(mix(bhLum, whLum, uPolarity) * edgeFade, 0.0, 1.0);
+
+    gl_FragColor = vec4(toneMapped * edgeFade, alpha);
   }
 `;
 
@@ -166,47 +252,49 @@ const ACCRETION_FRAGMENT = `
 
   varying vec2 vUv;
 
+  ${NOISE_GLSL}
+
   void main() {
     vec2 p = (vUv - 0.5) * 2.0;
     float r = length(p);
-    if (r > 0.98 || r < 0.18) discard;
+    if (r > 0.88 || r < 0.185) discard;
 
     float angle = atan(p.y, p.x);
-    float doppler = clamp(0.68 + 0.54 * (-p.x / max(r, 0.001)), 0.32, 1.32);
+    float logR = log(max(r, 0.06));
+    float doppler = clamp(0.78 + 0.26 * (-p.x / max(r, 0.001)), 0.56, 1.08);
 
-    float innerCut = mix(0.185, 0.20, uPolarity);
-    float peakRadius = mix(0.28, 0.42, uPolarity);
-    float outerFade = mix(0.95, 0.98, uPolarity);
+    float twist = angle + logR * 5.6 + uDiskPhase * 0.88;
+    vec2 diskP = p * 4.4 + vec2(cos(twist), sin(twist)) * (1.0 + r * 1.4);
+    float n1 = fbm3(diskP);
+    float n2 = fbm3(diskP * 2.2 - vec2(cos(twist), sin(twist)) * 0.9);
+    float wisps = smoothstep(0.28, 0.88, n1 * 0.56 + n2 * 0.44);
 
-    float radialMask = smoothstep(innerCut, peakRadius, r) * (1.0 - smoothstep(peakRadius, outerFade, r));
-    float innerFlare = exp(-pow((r - 0.225) / 0.038, 2.0));
-    float logR = log(max(r, 0.05));
+    float orbitalRings = 0.5 + 0.5 * sin(r * 64.0 + n1 * 3.4 + uDiskPhase * 0.9);
+    float sleekStreaks = pow(orbitalRings, 1.8) * (0.45 + 0.55 * wisps);
+    float innerEdge = exp(-pow((r - 0.214) / 0.022, 2.0));
+    float radialMask = smoothstep(0.19, 0.245, r) * (1.0 - smoothstep(0.32, 0.82, r));
 
-    float arm1 = sin(angle * 3.0 + logR * 11.5 + uDiskPhase * 1.6);
-    float arm2 = sin(angle * 6.0 - logR * 16.0 + uDiskPhase * 2.5);
-    float arm3 = sin(angle * 11.0 + logR * 24.0 + uDiskPhase * 3.2);
-    float streak = smoothstep(-0.35, 0.95, arm1 * 0.52 + arm2 * 0.32 + arm3 * 0.16);
-    float rings = 0.65 + 0.35 * sin(r * 52.0 - uDiskPhase * 1.4);
+    vec3 bhCopper = vec3(0.84, 0.32, 0.05);
+    vec3 bhGold = vec3(1.0, 0.60, 0.16);
+    vec3 bhCream = vec3(1.0, 0.94, 0.82);
+    vec3 bhCol = mix(bhCopper, bhGold, clamp(wisps * 0.85, 0.0, 1.0));
+    bhCol = mix(bhCol, bhCream, clamp(innerEdge * 0.78 + pow(sleekStreaks, 2.0) * 0.36, 0.0, 1.0)) * doppler;
 
-    float burst = smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(r * 30.0 - uDiskPhase * 3.1)) * uPolarity;
+    vec3 whCyan = vec3(0.26, 0.92, 0.94);
+    vec3 whSilver = vec3(0.78, 0.96, 1.0);
+    vec3 whWhite = vec3(0.98, 1.0, 1.0);
+    vec3 whCol = mix(whCyan, whSilver, clamp(wisps * 0.85, 0.0, 1.0));
+    whCol = mix(whCol, whWhite, clamp(innerEdge * 0.78 + pow(sleekStreaks, 1.8) * 0.52, 0.0, 1.0));
 
-    vec3 bhHot = vec3(1.0, 0.96, 0.86);
-    vec3 bhGold = vec3(1.0, 0.64, 0.20);
-    vec3 bhOrange = vec3(0.88, 0.34, 0.05);
-    vec3 bhOuter = vec3(0.42, 0.10, 0.01);
-    vec3 blackDiskCol = mix(bhOuter, mix(bhOrange, bhGold, streak), smoothstep(0.92, 0.26, r));
-    blackDiskCol = mix(blackDiskCol, bhHot, clamp(innerFlare * 0.9 + streak * smoothstep(0.45, 0.21, r) * 0.55, 0.0, 1.0));
-    blackDiskCol *= doppler;
+    vec3 col = mix(bhCol, whCol, uPolarity);
+    float bhLum = (0.06 + sleekStreaks * 0.82 + innerEdge * 0.74 + pow(wisps, 2.8) * 0.12 + uSpeed * 0.24) * radialMask;
+    float whLum = (0.10 + sleekStreaks * 0.92 + innerEdge * 0.80 + pow(wisps, 2.2) * 0.26 + uSpeed * 0.28) * radialMask;
+    float lum = mix(bhLum, whLum, uPolarity);
 
-    vec3 whCore = vec3(1.0, 1.0, 1.0);
-    vec3 whCyan = vec3(0.0, 0.85, 0.72);
-    vec3 whSky = vec3(0.24, 0.76, 1.0);
-    vec3 whiteDiskCol = mix(whSky, mix(whCyan, whCore, streak), smoothstep(0.78, 0.22, r)) + whCore * burst * 0.5;
+    vec3 rawCol = col * lum;
+    vec3 toneMapped = rawCol / (vec3(1.0) + rawCol * 0.42);
 
-    vec3 col = mix(blackDiskCol, whiteDiskCol, uPolarity);
-    float baseIntensity = (0.42 + streak * 0.95 + innerFlare * 0.85 + uSpeed * 0.45 + burst * 0.45) * rings * radialMask;
-
-    gl_FragColor = vec4(col * baseIntensity, clamp(baseIntensity, 0.0, 1.0));
+    gl_FragColor = vec4(toneMapped, clamp(lum, 0.0, 1.0));
   }
 `;
 
@@ -256,16 +344,16 @@ const VORTEX_FRAGMENT = `
     if (d > 0.5) discard;
     float glow = smoothstep(0.5, 0.04, d);
 
-    vec3 bhOuter = vec3(0.96, 0.46, 0.09);
-    vec3 bhInner = vec3(1.0, 0.94, 0.78);
+    vec3 bhOuter = vec3(0.86, 0.36, 0.07);
+    vec3 bhInner = vec3(1.0, 0.95, 0.84);
     vec3 bhCol = mix(bhInner, bhOuter, vRadialMix);
 
     vec3 whInner = vec3(1.0, 1.0, 1.0);
-    vec3 whOuter = vec3(0.0, 0.84, 0.72);
+    vec3 whOuter = vec3(0.58, 0.82, 0.84);
     vec3 whCol = mix(whInner, whOuter, vRadialMix);
 
     vec3 col = mix(bhCol, whCol, uPolarity);
-    gl_FragColor = vec4(col, glow * vAlpha * 0.9);
+    gl_FragColor = vec4(col, glow * vAlpha * 0.85);
   }
 `;
 
@@ -311,8 +399,10 @@ const TunnelScene = ({
       fragmentShader: HORIZON_FRAGMENT,
       uniforms: {
         uTime: { value: 0 },
+        uDiskPhase: { value: 0 },
         uPolarity: { value: 0 },
         uSpeed: { value: 0 },
+        uHeroBlend: { value: 1 },
       },
       transparent: false,
       depthWrite: true,
@@ -321,14 +411,16 @@ const TunnelScene = ({
   }, []);
 
   const { haloGeometry, haloMaterial } = useMemo(() => {
-    const geom = new THREE.PlaneGeometry(29, 29, 1, 1);
+    const geom = new THREE.PlaneGeometry(34, 34, 1, 1);
     const mat = new THREE.ShaderMaterial({
       vertexShader: LENSING_HALO_VERTEX,
       fragmentShader: LENSING_HALO_FRAGMENT,
       uniforms: {
+        uTime: { value: 0 },
         uDiskPhase: { value: 0 },
         uPolarity: { value: 0 },
         uSpeed: { value: 0 },
+        uHeroBlend: { value: 1 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -339,7 +431,7 @@ const TunnelScene = ({
   }, []);
 
   const { accretionGeometry, accretionMaterial } = useMemo(() => {
-    const geom = new THREE.PlaneGeometry(42, 42, 1, 1);
+    const geom = new THREE.PlaneGeometry(46, 46, 1, 1);
     const mat = new THREE.ShaderMaterial({
       vertexShader: ACCRETION_VERTEX,
       fragmentShader: ACCRETION_FRAGMENT,
@@ -438,7 +530,9 @@ const TunnelScene = ({
         haloMeshRef.current.quaternion.copy(camera.quaternion);
       }
       horizonMaterial.uniforms.uSpeed.value = 0;
+      horizonMaterial.uniforms.uHeroBlend.value = 0;
       haloMaterial.uniforms.uSpeed.value = 0;
+      haloMaterial.uniforms.uHeroBlend.value = 0;
       accretionMaterial.uniforms.uSpeed.value = 0;
       vortexMaterial.uniforms.uSpeed.value = 0;
       return;
@@ -455,9 +549,10 @@ const TunnelScene = ({
       zoomOut,
       Math.min(1, clampedDelta * 5)
     );
-    const holeScale = THREE.MathUtils.lerp(2.25, 1.0, heroZoomRef.current);
-    const holeDepth = THREE.MathUtils.lerp(12.5, 23.5, heroZoomRef.current);
-    const holeOffsetY = THREE.MathUtils.lerp(-1.4, 0.0, heroZoomRef.current);
+    const holeScale = THREE.MathUtils.lerp(2.34, 1.0, heroZoomRef.current);
+    const holeDepth = THREE.MathUtils.lerp(12.3, 23.5, heroZoomRef.current);
+    const holeOffsetY = THREE.MathUtils.lerp(-1.38, 0.0, heroZoomRef.current);
+    const heroBlend = 1.0 - heroZoomRef.current;
 
     const desiredPolarity = progress < 0.02 ? 0 : targetPolarity;
     scrollRef.current.polarity = THREE.MathUtils.lerp(
@@ -525,12 +620,16 @@ const TunnelScene = ({
       (0.24 + speedFactor * 1.15);
 
     horizonMaterial.uniforms.uTime.value = timeRef.current;
+    horizonMaterial.uniforms.uDiskPhase.value = diskPhaseRef.current;
     horizonMaterial.uniforms.uPolarity.value = polarity;
     horizonMaterial.uniforms.uSpeed.value = speedFactor;
+    horizonMaterial.uniforms.uHeroBlend.value = heroBlend;
 
+    haloMaterial.uniforms.uTime.value = timeRef.current;
     haloMaterial.uniforms.uDiskPhase.value = diskPhaseRef.current;
     haloMaterial.uniforms.uPolarity.value = polarity;
     haloMaterial.uniforms.uSpeed.value = speedFactor;
+    haloMaterial.uniforms.uHeroBlend.value = heroBlend;
 
     accretionMaterial.uniforms.uDiskPhase.value = diskPhaseRef.current;
     accretionMaterial.uniforms.uPolarity.value = polarity;
@@ -591,7 +690,7 @@ const TunnelScene = ({
           geometry={accretionGeometry}
           material={accretionMaterial}
           position={[0, 0, 0]}
-          rotation={[Math.PI * 0.44, 0.05, -0.08]}
+          rotation={[Math.PI * 0.42, 0.05, -0.08]}
           renderOrder={2}
         />
 

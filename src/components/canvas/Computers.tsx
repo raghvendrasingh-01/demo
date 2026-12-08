@@ -30,6 +30,7 @@ interface ComputersSceneProps {
   onJumpStage: (stageId: string) => void;
   scrollRef: MutableRefObject<ScrollMetrics>;
   screenFocused: boolean;
+  terminalRequestId: number;
   onFocusScreen: (focused: boolean) => void;
   onToggleFocus: () => void;
   reducedMotion: boolean;
@@ -42,6 +43,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     onJumpStage,
     scrollRef,
     screenFocused,
+    terminalRequestId,
     onFocusScreen,
     onToggleFocus,
     reducedMotion,
@@ -303,6 +305,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
                   onNavigate={onNavigate}
                   onJumpStage={onJumpStage}
                   screenFocused={screenFocused}
+                  terminalRequestId={terminalRequestId}
                   onFocusScreen={onFocusScreen}
                   onToggleFocus={onToggleFocus}
                   scrollRef={scrollRef}
@@ -328,6 +331,7 @@ const ComputersCanvas = () => {
     scrollRef,
     screenFocused,
     setScreenFocused,
+    terminalRequestId,
     jumpToStage,
     classicView,
     prefersReducedMotion,
@@ -390,6 +394,7 @@ const ComputersCanvas = () => {
             onJumpStage={jumpToStage}
             scrollRef={scrollRef}
             screenFocused={screenFocused}
+            terminalRequestId={terminalRequestId}
             onFocusScreen={handleFocusScreen}
             onToggleFocus={handleToggleFocus}
             reducedMotion={reducedMotion}
@@ -414,7 +419,7 @@ const ComputersCanvas = () => {
                 : "border-white/20 bg-[#0b081f]/80 text-white hover:border-[#915EFF]"
             }`}
           >
-            {screenFocused ? "Reset Desk View" : "Focus 3D Terminal"}
+            {screenFocused ? "Reset Desk View" : "Focus 3D Desktop"}
           </button>
         </div>
       )}

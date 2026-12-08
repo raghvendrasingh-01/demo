@@ -267,6 +267,7 @@ const SubjectCard: React.FC<{
         {/* Subject Name */}
         <input
           type="text"
+          autoFocus={index === 0}
           value={subject.name}
           onChange={(e) => onUpdate({ ...subject, name: e.target.value })}
           placeholder="Subject Name"
@@ -424,6 +425,7 @@ const SetupScreen: React.FC<{
             <label className="text-slate-300 text-sm mb-2 block">Semester Name</label>
             <input
               type="text"
+              autoFocus
               value={semesterName}
               onChange={(e) => setSemesterName(e.target.value)}
               className="w-full bg-slate-700/50 border border-slate-600/50 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"

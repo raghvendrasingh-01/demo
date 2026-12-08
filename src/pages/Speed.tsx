@@ -212,6 +212,7 @@ const Speed: React.FC = () => {
 
   const updateConfig = (patch: Partial<TestConfig>) => {
     setPrefs((p) => ({ ...p, config: { ...p.config, ...patch } }));
+    window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 40);
   };
 
   // ---- build a fresh test ----
@@ -236,7 +237,7 @@ const Speed: React.FC = () => {
 
   // ---- autofocus ----
   useEffect(() => {
-    const t = setTimeout(() => inputRef.current?.focus(), 120);
+    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
     return () => clearTimeout(t);
   }, []);
 
@@ -250,8 +251,14 @@ const Speed: React.FC = () => {
         return;
       }
       setPressedKey(e.key);
-      if (!isFinished && e.key.length === 1) {
-        inputRef.current?.focus();
+      if (
+        !isFinished &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        (e.key.length === 1 || e.key === "Backspace")
+      ) {
+        inputRef.current?.focus({ preventScroll: true });
       }
     };
     const handleKeyUp = () => setPressedKey("");
@@ -501,7 +508,7 @@ const Speed: React.FC = () => {
     sessionTimeRef.current = {};
     startTimeRef.current = 0;
     buildTest();
-    setTimeout(() => inputRef.current?.focus(), 50);
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 50);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.timeSec, buildTest]);
 
@@ -697,7 +704,7 @@ const Speed: React.FC = () => {
 
               {/* Text area */}
               <div
-                onClick={() => inputRef.current?.focus()}
+                onClick={() => inputRef.current?.focus({ preventScroll: true })}
                 className="p-6 mb-4 rounded-2xl cursor-text"
                 style={{ background: theme.bgAccent, border: `1px solid ${theme.sub}22` }}
               >

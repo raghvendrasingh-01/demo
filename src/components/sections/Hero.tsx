@@ -15,6 +15,7 @@ const Hero = () => {
     toggleClassicView,
     screenFocused,
     setScreenFocused,
+    requestOpenTerminal,
     jumpToStage,
   } = useExperience();
 
@@ -109,7 +110,11 @@ const Hero = () => {
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => {
                     playClickChime();
-                    setScreenFocused(!screenFocused);
+                    if (screenFocused) {
+                      setScreenFocused(false);
+                    } else {
+                      requestOpenTerminal();
+                    }
                   }}
                   className="hidden rounded-full border border-white/20 bg-[#0b081f]/75 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:border-[#00cea8] sm:inline-flex"
                 >

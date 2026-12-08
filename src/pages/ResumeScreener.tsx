@@ -827,11 +827,20 @@ const ChatBox = ({
   const chips =
     suggestions && suggestions.length > 0 ? suggestions : DEFAULT_CHAT_PROMPTS;
   const [input, setInput] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const prevLoadingRef = useRef(loading);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (prevLoadingRef.current && !loading) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+    prevLoadingRef.current = loading;
+  }, [loading]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -889,6 +898,7 @@ const ChatBox = ({
 
       <form className="chat__form" onSubmit={submit}>
         <input
+          ref={inputRef}
           type="text"
           className="chat__input"
           placeholder="Type your question…"

@@ -494,6 +494,7 @@ const SubjectInput: React.FC<{
   onRemove: () => void;
 }> = ({ subject, onChange, onRemove }) => {
   const [topicInput, setTopicInput] = useState("");
+  const topicInputRef = useRef<HTMLInputElement>(null);
   const [pdfUploadStatus, setPdfUploadStatus] = useState<"idle" | "uploading" | "success" | "error">("idle");
   const [pdfError, setPdfError] = useState<string>("");
 
@@ -502,6 +503,7 @@ const SubjectInput: React.FC<{
       onChange({ ...subject, topics: [...subject.topics, topicInput.trim()] });
       setTopicInput("");
     }
+    topicInputRef.current?.focus({ preventScroll: true });
   };
 
   const removeTopic = (index: number) => {
@@ -629,6 +631,7 @@ const SubjectInput: React.FC<{
           <label className="text-sm text-white/60 mb-2 block">Topics</label>
           <div className="flex gap-2 mb-3">
             <input
+              ref={topicInputRef}
               type="text"
               value={topicInput}
               onChange={(e) => setTopicInput(e.target.value)}
@@ -1474,6 +1477,7 @@ const StudyPlanner: React.FC = () => {
                       <label className="text-sm text-white/60 mb-2 block">Plan Name</label>
                       <input
                         type="text"
+                        autoFocus
                         value={setupData.planName}
                         onChange={(e) => setSetupData({ ...setupData, planName: e.target.value })}
                         placeholder="e.g., Final Exams 2026, UPSC Prep, Board Exams..."

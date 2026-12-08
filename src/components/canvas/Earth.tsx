@@ -270,7 +270,7 @@ const EarthScene = ({
         '#contact input[name="name"]'
       );
       if (input) {
-        input.focus();
+        input.focus({ preventScroll: true });
       } else {
         window.location.href = `mailto:${config.html.email}`;
       }

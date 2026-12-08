@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StarsCanvas } from "../components/canvas";
 
 const TaxCalculator = () => {
   const [income, setIncome] = useState<string>("");
   const [regime, setRegime] = useState<string>("1");
   const [result, setResult] = useState<string>("");
+  const incomeInputRef = useRef<HTMLInputElement>(null);
 
   const calculateOldRegime = (income: number): { tax: number; taxable: number } => {
     let tax = 0;
@@ -132,10 +133,16 @@ Note: Calculations exclude surcharge
 
           <div className="bg-gradient-to-br from-gray-800 to-gray-900 rounded-3xl p-8 shadow-2xl border-4 border-gray-700" style={{ boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 2px 4px 0 rgba(255, 255, 255, 0.1)' }}>
             {/* Calculator Display Screen */}
-            <div className="mb-6 bg-gradient-to-b from-green-900 to-green-950 p-6 rounded-xl border-4 border-gray-600" style={{ boxShadow: 'inset 0 4px 6px rgba(0, 0, 0, 0.5)' }}>
+            <div
+              onClick={() => incomeInputRef.current?.focus()}
+              className="mb-6 cursor-text bg-gradient-to-b from-green-900 to-green-950 p-6 rounded-xl border-4 border-gray-600"
+              style={{ boxShadow: 'inset 0 4px 6px rgba(0, 0, 0, 0.5)' }}
+            >
               <div className="text-green-400 font-mono text-sm mb-2">INCOME TAX CALCULATOR</div>
               <input
+                ref={incomeInputRef}
                 type="number"
+                autoFocus
                 value={income}
                 onChange={(e) => setIncome(e.target.value)}
                 className="w-full bg-transparent text-green-300 text-3xl font-bold text-right outline-none font-mono"

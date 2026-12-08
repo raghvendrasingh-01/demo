@@ -49,6 +49,8 @@ interface ExperienceContextValue {
   scrollRef: MutableRefObject<ScrollMetrics>;
   screenFocused: boolean;
   setScreenFocused: Dispatch<SetStateAction<boolean>>;
+  terminalRequestId: number;
+  requestOpenTerminal: () => void;
   jumpToStage: (stageId: string) => void;
 }
 
@@ -74,6 +76,8 @@ const ExperienceContext = createContext<ExperienceContextValue>({
   scrollRef: fallbackScrollRef,
   screenFocused: false,
   setScreenFocused: () => {},
+  terminalRequestId: 0,
+  requestOpenTerminal: () => {},
   jumpToStage: () => {},
 });
 
@@ -95,6 +99,12 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
   const [singularityMode, setSingularityMode] =
     useState<SingularityMode>("black");
   const [screenFocused, setScreenFocused] = useState(false);
+  const [terminalRequestId, setTerminalRequestId] = useState(0);
+
+  const requestOpenTerminal = useCallback(() => {
+    setScreenFocused(true);
+    setTerminalRequestId((prev) => prev + 1);
+  }, []);
 
   const scrollRef = useRef<ScrollMetrics>({
     progress: 0,
@@ -246,6 +256,8 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
         scrollRef,
         screenFocused,
         setScreenFocused,
+        terminalRequestId,
+        requestOpenTerminal,
         jumpToStage,
       }}
     >
