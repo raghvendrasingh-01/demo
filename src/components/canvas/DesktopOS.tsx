@@ -1,6 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { liveApps, projects } from "../../constants";
 import { config } from "../../constants/config";
+import type { ScrollMetrics } from "../../context/ExperienceContext";
 import desktopWallpaper from "../../assets/desktop-wallpaper.jpg";
 import type { TLiveAppLink } from "../../types";
 import {
@@ -32,6 +39,8 @@ export interface DesktopOSProps {
   screenFocused: boolean;
   onFocusScreen: (focused: boolean) => void;
   onToggleFocus: () => void;
+  scrollRef?: MutableRefObject<ScrollMetrics>;
+  spatialActive?: boolean;
 }
 
 const APP_PROJECT_MAP: Record<string, string> = {
@@ -188,8 +197,11 @@ const DesktopOS = React.memo(
     screenFocused,
     onFocusScreen,
     onToggleFocus,
+    scrollRef,
+    spatialActive = true,
   }: DesktopOSProps) => {
     const rootRef = useRef<HTMLDivElement>(null);
+    const wallpaperRef = useRef<HTMLDivElement>(null);
     const [clock, setClock] = useState(() => formatClock(new Date()));
     const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
     const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
@@ -229,6 +241,32 @@ const DesktopOS = React.memo(
       }, 15000);
       return () => window.clearInterval(id);
     }, []);
+
+    useEffect(() => {
+      const el = wallpaperRef.current;
+      if (!el) return;
+      if (!spatialActive || !scrollRef) {
+        el.style.opacity = "1";
+        return;
+      }
+
+      let rafId = 0;
+      let lastOpacity = -1;
+
+      const tick = () => {
+        const nextOpacity = Math.max(0, 1 - scrollRef.current.heroProgress / 0.55);
+        if (Math.abs(nextOpacity - lastOpacity) > 0.002) {
+          lastOpacity = nextOpacity;
+          el.style.opacity = nextOpacity.toFixed(3);
+        }
+        rafId = window.requestAnimationFrame(tick);
+      };
+
+      tick();
+      return () => {
+        window.cancelAnimationFrame(rafId);
+      };
+    }, [scrollRef, spatialActive]);
 
     useEffect(() => {
       if (activeWindow === "terminal" && scrollBoxRef.current) {
@@ -504,17 +542,25 @@ const DesktopOS = React.memo(
           width: OS_WIDTH,
           height: OS_HEIGHT,
           backgroundColor: "#050711",
-          backgroundImage: `linear-gradient(rgba(5, 7, 17, 0.28), rgba(5, 7, 17, 0.36)), url(${desktopWallpaper})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
           WebkitFontSmoothing: "antialiased",
           MozOsxFontSmoothing: "grayscale",
         }}
         className="relative flex select-none flex-col overflow-hidden rounded-none text-white"
       >
+        <div
+          ref={wallpaperRef}
+          aria-hidden="true"
+          style={{
+            backgroundImage: `linear-gradient(rgba(5, 7, 17, 0.28), rgba(5, 7, 17, 0.36)), url(${desktopWallpaper})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
+          }}
+          className="pointer-events-none absolute inset-0"
+        />
+
         {/* Top OS Menu Bar (100% opaque, crisp 2x scale) */}
-        <div className="flex h-12 shrink-0 items-center justify-between border-b-2 border-white/10 bg-[#0a0b1c] px-6">
+        <div className="relative z-10 flex h-12 shrink-0 items-center justify-between border-b-2 border-white/10 bg-[#0a0b1c] px-6">
           <div className="flex items-center gap-4">
             <span className="h-3.5 w-3.5 rounded-full bg-[#00cea8]" />
             <span className="font-mono text-[20px] font-bold tracking-wider text-white">
@@ -544,7 +590,7 @@ const DesktopOS = React.memo(
         </div>
 
         {/* Desktop Workspace */}
-        <div className="relative flex-1 overflow-hidden">
+        <div className="relative z-10 flex-1 overflow-hidden">
           {/* Authentic Left-Aligned Shortcut Columns */}
           <div className="absolute left-5 top-5 flex items-start gap-2">
             <div className="flex flex-col gap-2">

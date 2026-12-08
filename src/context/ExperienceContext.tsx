@@ -146,9 +146,9 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       let nextTargetPolarity = scrollRef.current.targetPolarity;
       if (progress < 0.02) {
         nextTargetPolarity = 0;
-      } else if (rawVel > 0.002) {
+      } else if (rawVel > 0.006) {
         nextTargetPolarity = 0;
-      } else if (rawVel < -0.002) {
+      } else if (rawVel < -0.006) {
         nextTargetPolarity = 1;
       }
 

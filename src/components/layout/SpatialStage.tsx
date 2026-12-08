@@ -1,5 +1,11 @@
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
-import { motion, useMotionValue, useScroll, useTransform } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import { useExperience } from "../../context/ExperienceContext";
 import { playPaperCrumple } from "../../utils/sound";
 
@@ -13,7 +19,7 @@ interface ZoneState {
   dir: -1 | 0 | 1;
 }
 
-const ENTRY_END = 0.2;
+const ENTRY_END = 0.28;
 const EXIT_START = 0.62;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
@@ -135,12 +141,13 @@ const SpatialStage = ({
   disableExit = false,
 }: SpatialStageProps) => {
   const stageRef = useRef<HTMLDivElement>(null);
-  const displacementRef = useRef<SVGFEDisplacementMapElement>(null);
+  const metricsRef = useRef({
+    docCenterY: 0,
+    viewportCenterY: 0,
+  });
   const prevEdgeRef = useRef(0);
   const uid = useId();
-  const cleanUid = uid.replace(/:/g, "");
-  const filterId = `paper-crumple-${cleanUid}`;
-  const seed = useMemo(() => hashSeed(cleanUid), [cleanUid]);
+  const seed = useMemo(() => hashSeed(uid), [uid]);
   const axisSign = seed % 2 === 0 ? 1 : -1;
 
   const { classicView, prefersReducedMotion, singularityMode } =
@@ -151,6 +158,12 @@ const SpatialStage = ({
   const { scrollYProgress } = useScroll({
     target: stageRef,
     offset: ["start end", "end start"],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 26,
+    mass: 0.28,
   });
 
   const y = useMotionValue(0);
@@ -165,30 +178,25 @@ const SpatialStage = ({
       return;
     }
 
+    const measure = () => {
+      const stageEl = stageRef.current;
+      if (!stageEl) return;
+      const rect = stageEl.getBoundingClientRect();
+      metricsRef.current.docCenterY =
+        rect.top + window.scrollY + rect.height * 0.5;
+      metricsRef.current.viewportCenterY = window.innerHeight * 0.5;
+    };
+
     const syncStage = (v: number) => {
       const { edge, dir } = getZoneState(v, disableExit);
 
-      const stageEl = stageRef.current;
-      if (stageEl) {
-        if (dir === 0 || edge <= 0.001) {
-          y.set(0);
-        } else {
-          const rect = stageEl.getBoundingClientRect();
-          const stageCenterY = rect.top + rect.height * 0.5;
-          const viewportCenterY = window.innerHeight * 0.5;
-          const deltaToHoleY = viewportCenterY - stageCenterY;
-          const pull = Math.pow(edge, 0.72);
-          y.set(deltaToHoleY * pull);
-        }
-      }
-
-      const dispEl = displacementRef.current;
-      if (dispEl) {
-        const crumpleScale =
-          edge > 0.001
-            ? Math.round(Math.pow(edge, 0.85) * 1240) / 10
-            : 0;
-        dispEl.setAttribute("scale", String(crumpleScale));
+      if (dir === 0 || edge <= 0.001) {
+        y.set(0);
+      } else {
+        const { docCenterY, viewportCenterY } = metricsRef.current;
+        const currentCenterY = docCenterY - window.scrollY;
+        const pull = Math.pow(edge, 0.72);
+        y.set((viewportCenterY - currentCenterY) * pull);
       }
 
       const prevEdge = prevEdgeRef.current;
@@ -202,28 +210,25 @@ const SpatialStage = ({
       }
     };
 
-    const initialV = scrollYProgress.get();
+    measure();
+    const initialV = smoothProgress.get();
     prevEdgeRef.current = getZoneState(initialV, disableExit).edge;
     syncStage(initialV);
 
-    const unsubscribe = scrollYProgress.on("change", syncStage);
-    const onResize = () => syncStage(scrollYProgress.get());
+    const unsubscribe = smoothProgress.on("change", syncStage);
+    const onResize = () => {
+      measure();
+      syncStage(smoothProgress.get());
+    };
     window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
       unsubscribe();
       window.removeEventListener("resize", onResize);
     };
-  }, [scrollYProgress, spatialActive, disableExit, modeValue, y]);
+  }, [smoothProgress, spatialActive, disableExit, modeValue, y]);
 
-  const z = useTransform(scrollYProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
-    if (dir === 1) return -Math.pow(edge, 1.35) * 580;
-    if (dir === -1) return -Math.pow(edge, 1.3) * 420;
-    return 0;
-  });
-
-  const scaleX = useTransform(scrollYProgress, (v) => {
+  const scaleX = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0) return 1;
     const buckle = Math.sin(edge * Math.PI) * 0.07;
@@ -231,7 +236,7 @@ const SpatialStage = ({
     return Math.max(minScale, 1 - Math.pow(edge, 1.25) * (1 - minScale) - buckle);
   });
 
-  const scaleY = useTransform(scrollYProgress, (v) => {
+  const scaleY = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0) return 1;
     const stretch = Math.sin(edge * Math.PI) * 0.06;
@@ -239,82 +244,60 @@ const SpatialStage = ({
     return Math.max(minScale, 1 - Math.pow(edge, 1.32) * (1 - minScale) + stretch);
   });
 
-  const rotateX = useTransform(scrollYProgress, (v) => {
+  const rotateX = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 1) return Math.pow(edge, 1.15) * 62;
     if (dir === -1) return -Math.pow(edge, 1.15) * 48;
     return 0;
   });
 
-  const rotateY = useTransform(scrollYProgress, (v) => {
+  const rotateY = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0) return 0;
     return axisSign * dir * Math.sin(edge * Math.PI * 0.88) * 48;
   });
 
-  const rotateZ = useTransform(scrollYProgress, (v) => {
+  const rotateZ = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 1) return -axisSign * Math.pow(edge, 1.2) * 42;
     if (dir === -1) return axisSign * Math.pow(edge, 1.2) * 28;
     return 0;
   });
 
-  const skewX = useTransform(scrollYProgress, (v) => {
+  const skewX = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0) return 0;
     return axisSign * dir * Math.sin(edge * Math.PI * 0.85) * 18;
   });
 
-  const skewY = useTransform(scrollYProgress, (v) => {
+  const skewY = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0) return 0;
     return -axisSign * dir * Math.sin(edge * Math.PI * 0.9) * 12;
   });
 
-  const opacity = useTransform(scrollYProgress, (v) => {
+  const opacity = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0) return 1;
-    if (edge < 0.88) return 1;
-    return clamp01(1 - (edge - 0.88) / 0.12);
+    return clamp01((0.94 - edge) / 0.12);
   });
 
-  const creaseOpacity = useTransform(scrollYProgress, (v) => {
+  const creaseOpacity = useTransform(smoothProgress, (v) => {
     const { edge, dir } = getZoneState(v, disableExit);
     if (dir === 0 || edge <= 0.001) return 0;
     return clamp01(Math.pow(edge, 0.72) * 0.94);
   });
 
   const clipPath = useTransform<number, string>(
-    [scrollYProgress, modeValue],
+    [smoothProgress, modeValue],
     ([v, isWhite]) => {
       const { edge, dir } = getZoneState(v, disableExit);
       return buildCrumplePolygon(edge, dir, isWhite, seed);
     }
   );
 
-  const filter = useTransform<number, string>(
-    [scrollYProgress, modeValue],
-    ([v, isWhite]) => {
-      const { edge } = getZoneState(v, disableExit);
-      if (edge <= 0.001) {
-        return "none";
-      }
-
-      if (isWhite >= 0.5) {
-        const brightness = (1 + 1.25 * Math.pow(edge, 1.1)).toFixed(3);
-        const contrast = (1 + 0.35 * edge).toFixed(3);
-        const glowBlur = (36 * edge).toFixed(1);
-        const glowAlpha = (0.76 * edge).toFixed(3);
-        return `url(#${filterId}) brightness(${brightness}) contrast(${contrast}) drop-shadow(0 0 ${glowBlur}px rgba(0, 206, 168, ${glowAlpha}))`;
-      }
-
-      const blurPx = (4.2 * Math.pow(edge, 1.85)).toFixed(2);
-      const brightness = (1 - 0.74 * Math.pow(edge, 1.25)).toFixed(3);
-      const contrast = (1 + 0.45 * edge).toFixed(3);
-      const rimBlur = (30 * edge).toFixed(1);
-      const rimAlpha = (0.72 * edge).toFixed(3);
-      return `url(#${filterId}) blur(${blurPx}px) brightness(${brightness}) contrast(${contrast}) drop-shadow(0 0 ${rimBlur}px rgba(255, 162, 54, ${rimAlpha}))`;
-    }
+  const pointerEvents = useTransform(smoothProgress, (v) =>
+    getZoneState(v, disableExit).edge > 0.02 ? "none" : "auto"
   );
 
   if (!spatialActive) {
@@ -337,88 +320,61 @@ const SpatialStage = ({
     : "rgba(255, 216, 152, 0.78)";
 
   return (
-    <div ref={stageRef} style={{ perspective: "1100px" }}>
-      <svg aria-hidden="true" className="pointer-events-none fixed h-0 w-0">
-        <defs>
-          <filter
-            id={filterId}
-            x="-20%"
-            y="-20%"
-            width="140%"
-            height="140%"
-            colorInterpolationFilters="sRGB"
-          >
-            <feTurbulence
-              type="turbulence"
-              baseFrequency="0.021 0.027"
-              numOctaves={3}
-              seed={seed}
-              result="paperCrease"
-            />
-            <feDisplacementMap
-              ref={displacementRef}
-              in="SourceGraphic"
-              in2="paperCrease"
-              scale={0}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
+    <div ref={stageRef}>
       <motion.div
-        className="relative will-change-transform"
-        style={{
-          y,
-          z,
-          scaleX,
-          scaleY,
-          rotateX,
-          rotateY,
-          rotateZ,
-          skewX,
-          skewY,
-          clipPath,
-          opacity,
-          filter,
-          transformOrigin: "center center",
-          transformStyle: "preserve-3d",
-        }}
+        className="will-change-transform"
+        style={{ y, perspective: "1100px", pointerEvents: "none" }}
       >
-        {children}
-
         <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
+          className="relative will-change-transform"
           style={{
-            opacity: creaseOpacity,
-            mixBlendMode: isWhiteHole ? "screen" : "overlay",
+            scaleX,
+            scaleY,
+            rotateX,
+            rotateY,
+            rotateZ,
+            skewX,
+            skewY,
+            clipPath,
+            opacity,
+            pointerEvents,
+            transformOrigin: "center center",
+            transformStyle: "preserve-3d",
           }}
         >
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="h-full w-full"
+          {children}
+
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
+            style={{
+              opacity: creaseOpacity,
+            }}
           >
-            {CREASE_FACETS.map((facet, index) => (
-              <polygon
-                key={index}
-                points={facet.points}
-                fill={facetFill(facet.tone)}
-              />
-            ))}
-            {CREASE_RIDGES.map((ridge, index) => (
-              <polyline
-                key={index}
-                points={ridge}
-                fill="none"
-                stroke={ridgeStroke}
-                strokeWidth="0.45"
-                strokeLinejoin="bevel"
-              />
-            ))}
-          </svg>
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="h-full w-full"
+            >
+              {CREASE_FACETS.map((facet, index) => (
+                <polygon
+                  key={index}
+                  points={facet.points}
+                  fill={facetFill(facet.tone)}
+                />
+              ))}
+              {CREASE_RIDGES.map((ridge, index) => (
+                <polyline
+                  key={index}
+                  points={ridge}
+                  fill="none"
+                  stroke={ridgeStroke}
+                  strokeWidth="0.45"
+                  strokeLinejoin="bevel"
+                />
+              ))}
+            </svg>
+          </motion.div>
         </motion.div>
       </motion.div>
     </div>

@@ -138,14 +138,14 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       const perspectiveCamera = camera as THREE.PerspectiveCamera;
       const baseFov = isMobile ? 28 : 25;
       const heroScroll = reducedMotion ? 0 : scrollRef.current.heroProgress;
-      const isScrollingHero = !reducedMotion && heroScroll > 0.02;
+      const isScrollingHero = !reducedMotion && heroScroll > 0.01;
       const isAutoRig = screenFocused || isScrollingHero;
 
       if (isAutoRig) {
         wasFocusedOrScrolled.current = true;
         resetTimer.current = 0.65;
 
-        const easedHero = THREE.MathUtils.smoothstep(heroScroll, 0.02, 1.0);
+        const easedHero = THREE.MathUtils.smoothstep(heroScroll, 0.01, 0.72);
         const dollyDistance = isScrollingHero
           ? THREE.MathUtils.lerp(18.5, 1.4, easedHero)
           : isMobile
@@ -162,10 +162,6 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           .copy(screenWorldPos)
           .addScaledVector(screenNormal, dollyDistance);
         desiredTarget.copy(screenWorldPos);
-
-        if (isScrollingHero) {
-          desiredCamPos.y += THREE.MathUtils.lerp(0.65, 0.0, easedHero);
-        }
 
         const damp = Math.min(1, delta * (isScrollingHero ? 7.5 : 5.5));
         const camDist = camera.position.distanceTo(desiredCamPos);
@@ -309,6 +305,8 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
                   screenFocused={screenFocused}
                   onFocusScreen={onFocusScreen}
                   onToggleFocus={onToggleFocus}
+                  scrollRef={scrollRef}
+                  spatialActive={!reducedMotion}
                 />
               </Html>
             )}

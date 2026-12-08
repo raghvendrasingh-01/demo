@@ -44,7 +44,7 @@ const AmbientStars = () => {
   );
 };
 
-const VORTEX_COUNT = 2600;
+const VORTEX_COUNT = 1200;
 
 const HORIZON_VERTEX = `
   varying vec3 vNormalDir;
@@ -283,6 +283,7 @@ const TunnelScene = ({
   const diskPhaseRef = useRef(0);
   const vortexPhaseRef = useRef(0);
   const timeRef = useRef(0);
+  const heroZoomRef = useRef(0);
 
   const { bgWarmStars, bgCyanStars } = useMemo(() => {
     const buildLayer = (count: number, minR: number, maxR: number) => {
@@ -313,7 +314,7 @@ const TunnelScene = ({
         uPolarity: { value: 0 },
         uSpeed: { value: 0 },
       },
-      transparent: true,
+      transparent: false,
       depthWrite: true,
     });
     return { horizonGeometry: geom, horizonMaterial: mat };
@@ -422,13 +423,16 @@ const TunnelScene = ({
     const perspectiveCamera = camera as THREE.PerspectiveCamera;
 
     if (reducedMotion) {
+      heroZoomRef.current = 1;
       camera.position.set(0, 0, 10);
       if (Math.abs(perspectiveCamera.fov - 54) > 0.05) {
         perspectiveCamera.fov = 54;
         perspectiveCamera.updateProjectionMatrix();
       }
       if (singularityGroupRef.current) {
+        singularityGroupRef.current.visible = true;
         singularityGroupRef.current.position.set(0, 0, -15);
+        singularityGroupRef.current.scale.setScalar(1);
       }
       if (haloMeshRef.current) {
         haloMeshRef.current.quaternion.copy(camera.quaternion);
@@ -440,9 +444,20 @@ const TunnelScene = ({
       return;
     }
 
-    const { progress, velocity, targetPolarity } = scrollRef.current;
+    const { progress, heroProgress, velocity, targetPolarity } =
+      scrollRef.current;
     const clampedDelta = Math.min(0.05, delta);
     const speedFactor = Math.min(1, Math.abs(velocity) * 14);
+
+    const zoomOut = THREE.MathUtils.smoothstep(heroProgress, 0.0, 0.95);
+    heroZoomRef.current = THREE.MathUtils.lerp(
+      heroZoomRef.current,
+      zoomOut,
+      Math.min(1, clampedDelta * 5)
+    );
+    const holeScale = THREE.MathUtils.lerp(2.25, 1.0, heroZoomRef.current);
+    const holeDepth = THREE.MathUtils.lerp(12.5, 23.5, heroZoomRef.current);
+    const holeOffsetY = THREE.MathUtils.lerp(-1.4, 0.0, heroZoomRef.current);
 
     const desiredPolarity = progress < 0.02 ? 0 : targetPolarity;
     scrollRef.current.polarity = THREE.MathUtils.lerp(
@@ -483,13 +498,15 @@ const TunnelScene = ({
       Math.min(1, clampedDelta * 3.5)
     );
     camera.position.z = currentZ.current;
-    camera.lookAt(targetX * 0.35, targetY * 0.35, currentZ.current - 23.5);
+    camera.lookAt(targetX * 0.35, targetY * 0.35, currentZ.current - holeDepth);
 
     if (singularityGroupRef.current) {
+      singularityGroupRef.current.visible = true;
+      singularityGroupRef.current.scale.setScalar(holeScale);
       singularityGroupRef.current.position.set(
         targetX * 0.22,
-        targetY * 0.22,
-        currentZ.current - 23.5
+        targetY * 0.22 + holeOffsetY,
+        currentZ.current - holeDepth
       );
     }
 
@@ -556,18 +573,26 @@ const TunnelScene = ({
       </Points>
 
       <group ref={singularityGroupRef} position={[0, 0, -15]}>
-        <mesh geometry={horizonGeometry} material={horizonMaterial} />
-
         <mesh
           ref={haloMeshRef}
           geometry={haloGeometry}
           material={haloMaterial}
+          position={[0, 0, -0.25]}
+          renderOrder={0}
+        />
+
+        <mesh
+          geometry={horizonGeometry}
+          material={horizonMaterial}
+          renderOrder={1}
         />
 
         <mesh
           geometry={accretionGeometry}
           material={accretionMaterial}
+          position={[0, 0, 0]}
           rotation={[Math.PI * 0.44, 0.05, -0.08]}
+          renderOrder={2}
         />
 
         <points
@@ -599,9 +624,9 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
       >
         <Canvas
           frameloop={reducedMotion ? "demand" : "always"}
-          dpr={[1, 1.5]}
+          dpr={[1, 1.25]}
           camera={{ position: [0, 0, 10], fov: 54, near: 0.1, far: 160 }}
-          gl={{ antialias: true, powerPreference: "high-performance" }}
+          gl={{ antialias: false, powerPreference: "high-performance" }}
         >
           <Suspense fallback={null}>
             <TunnelScene scrollRef={scrollRef} reducedMotion={reducedMotion} />

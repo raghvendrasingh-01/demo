@@ -25,12 +25,14 @@ const Hero = () => {
     offset: ["start start", "end start"],
   });
 
-  // Fade headline & CTAs quickly as camera begins diving into the monitor screen
-  const copyOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
-  const copyY = useTransform(scrollYProgress, [0, 0.16], [0, -32]);
-  const copyScale = useTransform(scrollYProgress, [0, 0.16], [1, 0.94]);
-  const scrollHintOpacity = useTransform(scrollYProgress, [0, 0.09], [1, 0]);
-  const stageOpacity = useTransform(scrollYProgress, [0.5, 0.85], [1, 0]);
+  const copyOpacity = useTransform(scrollYProgress, [0, 0.22], [1, 0]);
+  const copyScale = useTransform(scrollYProgress, [0, 0.22], [1, 1.16]);
+  const scrollHintOpacity = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
+  const stageOpacity = useTransform(scrollYProgress, [0.02, 0.38], [1, 0]);
+  const stageScale = useTransform(scrollYProgress, [0, 0.38], [1, 1.12]);
+  const stagePointerEvents = useTransform(scrollYProgress, (v) =>
+    v >= 0.36 ? "none" : "auto"
+  );
 
   return (
     <section
@@ -38,22 +40,31 @@ const Hero = () => {
       ref={heroRef}
       className={
         spatialPinned
-          ? "relative mx-auto h-[175vh] w-full"
+          ? "relative mx-auto h-[180vh] w-full"
           : "relative mx-auto h-screen w-full overflow-hidden"
       }
     >
       <motion.div
-        style={spatialPinned ? { opacity: stageOpacity } : undefined}
+        style={
+          spatialPinned
+            ? {
+                opacity: stageOpacity,
+                scale: stageScale,
+                transformOrigin: "center center",
+                pointerEvents: stagePointerEvents,
+              }
+            : undefined
+        }
         className={
           spatialPinned
-            ? "sticky top-0 h-screen w-full overflow-hidden bg-hero-pattern bg-cover bg-center bg-no-repeat"
-            : "relative h-screen w-full overflow-hidden bg-hero-pattern bg-cover bg-center bg-no-repeat"
+            ? "sticky top-0 h-screen w-full overflow-hidden"
+            : "relative h-screen w-full overflow-hidden"
         }
       >
         <motion.div
           style={
             spatialPinned
-              ? { opacity: copyOpacity, y: copyY, scale: copyScale }
+              ? { opacity: copyOpacity, scale: copyScale }
               : undefined
           }
           className={`pointer-events-none absolute inset-0 top-[76px] z-20 mx-auto max-w-7xl ${styles.paddingX} flex flex-row items-start gap-4 transition-all duration-300 sm:top-[82px] sm:gap-5`}
@@ -127,15 +138,19 @@ const Hero = () => {
 
         <motion.div
           style={spatialPinned ? { opacity: scrollHintOpacity } : undefined}
-          className={`pointer-events-auto absolute bottom-5 z-20 hidden w-full items-center justify-center transition-opacity duration-300 sm:flex ${
-            screenFocused ? "pointer-events-none opacity-0" : "opacity-100"
+          className={`pointer-events-none absolute bottom-5 z-20 hidden w-full items-center justify-center transition-opacity duration-300 sm:flex ${
+            screenFocused ? "opacity-0" : "opacity-100"
           }`}
         >
           <button
             type="button"
             aria-label="Scroll to Overview"
             onClick={() => jumpToStage("about")}
-            className="cursor-pointer bg-transparent"
+            className={`bg-transparent ${
+              screenFocused
+                ? "pointer-events-none"
+                : "pointer-events-auto cursor-pointer"
+            }`}
           >
             <div className="border-secondary flex h-[54px] w-[30px] items-start justify-center rounded-3xl border-[3px] p-1.5 backdrop-blur-sm">
               <motion.div
@@ -156,9 +171,6 @@ const Hero = () => {
             </div>
           </button>
         </motion.div>
-
-        {/* Bottom blend into Z-axis star tunnel */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#050816]" />
       </motion.div>
     </section>
   );

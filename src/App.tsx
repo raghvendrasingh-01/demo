@@ -35,7 +35,7 @@ const HomeExperience = () => {
       <Navbar />
       <SpatialHUD />
 
-      <div className="relative z-10" style={{ perspective: "1200px" }}>
+      <div className="relative z-10">
         <Hero />
         <SpatialStage>
           <About />
