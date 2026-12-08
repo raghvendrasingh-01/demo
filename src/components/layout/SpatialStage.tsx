@@ -24,10 +24,14 @@ const EXIT_START = 0.62;
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
-const getZoneState = (v: number, disableExit: boolean): ZoneState => {
-  if (v < ENTRY_END) {
+const getZoneState = (
+  v: number,
+  disableExit: boolean,
+  entryEnd = ENTRY_END
+): ZoneState => {
+  if (v < entryEnd) {
     return {
-      edge: clamp01((ENTRY_END - v) / ENTRY_END),
+      edge: clamp01((entryEnd - v) / entryEnd),
       dir: -1,
     };
   }
@@ -144,6 +148,7 @@ const SpatialStage = ({
   const metricsRef = useRef({
     docCenterY: 0,
     viewportCenterY: 0,
+    entryEnd: ENTRY_END,
   });
   const prevEdgeRef = useRef(0);
   const uid = useId();
@@ -182,13 +187,27 @@ const SpatialStage = ({
       const stageEl = stageRef.current;
       if (!stageEl) return;
       const rect = stageEl.getBoundingClientRect();
+      const viewportH = window.innerHeight;
       metricsRef.current.docCenterY =
         rect.top + window.scrollY + rect.height * 0.5;
-      metricsRef.current.viewportCenterY = window.innerHeight * 0.5;
+      metricsRef.current.viewportCenterY = viewportH * 0.5;
+      if (disableExit) {
+        const bottomRestV = rect.height / (viewportH + rect.height);
+        metricsRef.current.entryEnd = Math.max(
+          ENTRY_END,
+          Math.min(0.5, bottomRestV - 0.04)
+        );
+      } else {
+        metricsRef.current.entryEnd = ENTRY_END;
+      }
     };
 
     const syncStage = (v: number) => {
-      const { edge, dir } = getZoneState(v, disableExit);
+      const { edge, dir } = getZoneState(
+        v,
+        disableExit,
+        metricsRef.current.entryEnd
+      );
 
       if (dir === 0 || edge <= 0.001) {
         y.set(0);
@@ -203,8 +222,8 @@ const SpatialStage = ({
       prevEdgeRef.current = edge;
       const whiteActive = modeValue.get() >= 0.5;
 
-      if (!whiteActive && prevEdge < 0.22 && edge >= 0.22) {
-        playPaperCrumple("black", 0.85);
+      if (prevEdge < 0.22 && edge >= 0.22) {
+        playPaperCrumple(whiteActive ? "white" : "black", 0.85);
       } else if (whiteActive && prevEdge > 0.72 && edge <= 0.72) {
         playPaperCrumple("white", 0.9);
       }
@@ -212,7 +231,11 @@ const SpatialStage = ({
 
     measure();
     const initialV = smoothProgress.get();
-    prevEdgeRef.current = getZoneState(initialV, disableExit).edge;
+    prevEdgeRef.current = getZoneState(
+      initialV,
+      disableExit,
+      metricsRef.current.entryEnd
+    ).edge;
     syncStage(initialV);
 
     const unsubscribe = smoothProgress.on("change", syncStage);
@@ -229,7 +252,11 @@ const SpatialStage = ({
   }, [smoothProgress, spatialActive, disableExit, modeValue, y]);
 
   const scaleX = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0) return 1;
     const buckle = Math.sin(edge * Math.PI) * 0.07;
     const minScale = dir === 1 ? 0.02 : 0.06;
@@ -237,7 +264,11 @@ const SpatialStage = ({
   });
 
   const scaleY = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0) return 1;
     const stretch = Math.sin(edge * Math.PI) * 0.06;
     const minScale = dir === 1 ? 0.02 : 0.06;
@@ -245,45 +276,73 @@ const SpatialStage = ({
   });
 
   const rotateX = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 1) return Math.pow(edge, 1.15) * 62;
     if (dir === -1) return -Math.pow(edge, 1.15) * 48;
     return 0;
   });
 
   const rotateY = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0) return 0;
     return axisSign * dir * Math.sin(edge * Math.PI * 0.88) * 48;
   });
 
   const rotateZ = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 1) return -axisSign * Math.pow(edge, 1.2) * 42;
     if (dir === -1) return axisSign * Math.pow(edge, 1.2) * 28;
     return 0;
   });
 
   const skewX = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0) return 0;
     return axisSign * dir * Math.sin(edge * Math.PI * 0.85) * 18;
   });
 
   const skewY = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0) return 0;
     return -axisSign * dir * Math.sin(edge * Math.PI * 0.9) * 12;
   });
 
   const opacity = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0) return 1;
     return clamp01((0.94 - edge) / 0.12);
   });
 
   const creaseOpacity = useTransform(smoothProgress, (v) => {
-    const { edge, dir } = getZoneState(v, disableExit);
+    const { edge, dir } = getZoneState(
+      v,
+      disableExit,
+      metricsRef.current.entryEnd
+    );
     if (dir === 0 || edge <= 0.001) return 0;
     return clamp01(Math.pow(edge, 0.72) * 0.94);
   });
@@ -291,13 +350,19 @@ const SpatialStage = ({
   const clipPath = useTransform<number, string>(
     [smoothProgress, modeValue],
     ([v, isWhite]) => {
-      const { edge, dir } = getZoneState(v, disableExit);
+      const { edge, dir } = getZoneState(
+        v,
+        disableExit,
+        metricsRef.current.entryEnd
+      );
       return buildCrumplePolygon(edge, dir, isWhite, seed);
     }
   );
 
   const pointerEvents = useTransform(smoothProgress, (v) =>
-    getZoneState(v, disableExit).edge > 0.02 ? "none" : "auto"
+    getZoneState(v, disableExit, metricsRef.current.entryEnd).edge > 0.02
+      ? "none"
+      : "auto"
   );
 
   if (!spatialActive) {
