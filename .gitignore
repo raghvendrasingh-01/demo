@@ -1,0 +1,17 @@
+.vercel
+.env*
+# Track the documented template even though .env* is ignored above.
+!.env.example
+
+# Build output + dependencies should never be committed (they currently are —
+# see DEPLOYMENT.md "Repository hygiene" for the one-time cleanup commands).
+node_modules
+dist
+
+# Local IDE / Claude settings
+.claude/
+
+# TaskForge is its own standalone git repository (github.com/…/taskforge),
+# nested here only for local convenience. The portfolio repo must not track it.
+taskForge/
+
