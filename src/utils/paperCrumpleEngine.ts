@@ -1401,8 +1401,10 @@ class SharedSphericalCrumpleEngine {
 
     const fadeT = clamp01((params.edge - 0.76) / 0.235);
     const fade = 1 - fadeT * fadeT * (3 - 2 * fadeT);
+    const settleT = clamp01((params.edge - 0.022) / 0.09);
+    const shadowFade = settleT * settleT * (3 - 2 * settleT) * fade;
 
-    if (rt && params.edge > 0.01) {
+    if (rt && params.edge > 0.022 && shadowFade > 0.002) {
       gl.disable(gl.DEPTH_TEST);
       gl.useProgram(this.shadowProg.p);
       gl.bindVertexArray(this.quadVao);
@@ -1414,7 +1416,7 @@ class SharedSphericalCrumpleEngine {
       } else {
         gl.uniform3f(this.shadowProg.u.uShadow, 0.02, 0.01, 0.0);
       }
-      const sa = (0.34 + 0.14 * clamp01(params.edge * 1.8)) * fade;
+      const sa = (0.34 + 0.14 * clamp01(params.edge * 1.8)) * shadowFade;
       gl.uniform2f(this.shadowProg.u.uAmt, sa * 0.55, sa * 0.45);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }

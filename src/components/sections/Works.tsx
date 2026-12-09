@@ -26,12 +26,12 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
     case "pulse":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#1C150E] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between">
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="shrink-0 whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
               DEADLINE RADAR
             </span>
-            <span className="font-mono text-[10px] text-[#FF7A1A]">
-              AI ENGINE ACTIVE
+            <span className="truncate whitespace-nowrap font-mono text-[9.5px] text-[#FF7A1A]">
+              AI ENGINE
             </span>
           </div>
           <div className="space-y-2">
@@ -65,12 +65,12 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
     case "resume":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#181410] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between">
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="shrink-0 whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
               SEMANTIC MATCH
             </span>
-            <span className="font-mono text-[10px] text-[#B8B0A4]">
-              all-MiniLM-L6-v2
+            <span className="truncate whitespace-nowrap font-mono text-[9.5px] text-[#B8B0A4]">
+              MiniLM-L6-v2
             </span>
           </div>
           <div className="flex items-center gap-4">
@@ -97,9 +97,9 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
               )}
             </div>
           </div>
-          <div className="flex items-center justify-between rounded-lg border border-[#E8B86D]/20 bg-[#09090B]/60 px-3 py-1.5 font-mono text-[10px] text-[#B8B0A4]">
-            <span>RAG Career Coach</span>
-            <span className="text-[#FF7A1A]">READY</span>
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#E8B86D]/20 bg-[#09090B]/60 px-3 py-1.5 font-mono text-[10px] text-[#B8B0A4]">
+            <span className="truncate">RAG Career Coach</span>
+            <span className="shrink-0 whitespace-nowrap text-[#FF7A1A]">READY</span>
           </div>
         </div>
       );
@@ -107,9 +107,9 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
     case "typing":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#191511] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between font-mono text-[10px]">
-            <span className="text-[#E8B86D]">3D KEYBOARD MATRIX</span>
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 text-[#FF7A1A]">
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+            <span className="truncate text-[#E8B86D]">3D MATRIX</span>
+            <span className="shrink-0 whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 text-[#FF7A1A]">
               94 WPM • 98.6%
             </span>
           </div>
@@ -137,9 +137,9 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#B8B0A4]">
-            <span>Adaptive Unlock</span>
-            <span className="text-[#F5F0E6]">Web Audio + R3F</span>
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#B8B0A4]">
+            <span className="truncate">Adaptive Unlock</span>
+            <span className="shrink-0 whitespace-nowrap text-[#F5F0E6]">Web Audio</span>
           </div>
         </div>
       );
@@ -147,11 +147,11 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
     case "gradeflow":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#1B140E] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between">
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
-              CGPA PREDICTOR
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#E8B86D]">
+              CGPA CURVE
             </span>
-            <span className="font-mono text-xs font-black text-[#F5F0E6]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-black text-[#F5F0E6]">
               9.42 CGPA
             </span>
           </div>
@@ -186,11 +186,11 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
               />
             ))}
           </svg>
-          <div className="flex items-center justify-between font-mono text-[10px]">
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 text-[#F5F0E6]">
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+            <span className="shrink-0 whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 text-[#F5F0E6]">
               Grade O • 10.0
             </span>
-            <span className="text-[#E8B86D]">Continuous Slab Engine</span>
+            <span className="truncate whitespace-nowrap text-[#E8B86D]">Slab Engine</span>
           </div>
         </div>
       );
@@ -198,11 +198,11 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
     case "study":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#21170C] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between">
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
-              ADAPTIVE TIMELINE
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#E8B86D]">
+              STUDY PLAN
             </span>
-            <span className="font-mono text-[10px] font-bold text-[#FF7A1A]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-bold text-[#FF7A1A]">
               14D STREAK
             </span>
           </div>
@@ -228,9 +228,9 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
               </div>
             ))}
           </div>
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#B8B0A4]">
-            <span>Supabase Auth + PDFs</span>
-            <span className="text-[#E8B86D]">Auto-Replan</span>
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#B8B0A4]">
+            <span className="truncate">Supabase + PDFs</span>
+            <span className="shrink-0 whitespace-nowrap text-[#E8B86D]">Auto-Replan</span>
           </div>
         </div>
       );
@@ -238,11 +238,11 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
     case "tax":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#171410] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between">
-            <span className="rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
               FY 25-26 ENGINE
             </span>
-            <span className="font-mono text-[10px] text-[#FF7A1A]">
+            <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#FF7A1A]">
               SEC 87A
             </span>
           </div>
@@ -260,9 +260,9 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
               <span>READY</span>
             </div>
           </div>
-          <div className="flex items-center justify-between font-mono text-[10px] text-[#B8B0A4]">
-            <span>Retro LCD Chassis</span>
-            <span className="text-[#E8B86D]">Instant Calc</span>
+          <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-[#B8B0A4]">
+            <span className="truncate">Retro LCD Chassis</span>
+            <span className="shrink-0 whitespace-nowrap text-[#E8B86D]">Instant Calc</span>
           </div>
         </div>
       );
@@ -356,9 +356,8 @@ const ProjectBentoCard = ({
 }) => (
     <motion.div
       variants={fadeIn("up", "tween", Math.min(index * 0.04, 0.16), 0.3)}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true, amount: 0.05 }}
+      initial={disableMotionEffects ? "show" : false}
+      animate="show"
       className={`${spanClass} h-full`}
     >
       <SpotlightCard
@@ -375,17 +374,13 @@ const ProjectBentoCard = ({
           <div className="relative z-10 flex h-full flex-col gap-5 lg:flex-row">
             <div className="relative min-h-[210px] overflow-hidden rounded-xl border border-[#E8B86D]/20 lg:min-h-[260px] lg:w-[48%] lg:shrink-0">
               <ProjectPreview project={project} />
-              <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
-                <span>{project.category}</span>
-              </div>
             </div>
 
             <div className="flex flex-1 flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FF7A1A]">
-                    Flagship 0{index + 1}
+                    Flagship 0{index + 1} • {project.category}
                   </span>
                   <span className="rounded-full border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] text-[#E8B86D]">
                     {project.badge}
@@ -425,14 +420,14 @@ const ProjectBentoCard = ({
             <div>
               <div className="relative h-[185px] w-full overflow-hidden rounded-xl border border-[#E8B86D]/20">
                 <ProjectPreview project={project} />
-                <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
-                  <span>{project.category}</span>
-                </div>
               </div>
 
               <div className="mt-4">
-                <h3 className="font-display text-[18px] font-bold leading-snug text-[#F5F0E6]">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
+                  <span>{project.category}</span>
+                </div>
+                <h3 className="font-display mt-2.5 text-[18px] font-bold leading-snug text-[#F5F0E6]">
                   {project.name}
                 </h3>
                 <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-[#B8B0A4]">
@@ -503,14 +498,14 @@ const MobileProjectStackCard = ({
         <div>
           <div className="relative h-[180px] w-full overflow-hidden rounded-xl border border-[#E8B86D]/20">
             <ProjectPreview project={project} />
-            <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
-              <span>{project.category}</span>
-            </div>
           </div>
 
           <div className="mt-3.5">
-            <h3 className="font-display text-[19px] font-bold leading-snug text-[#F5F0E6]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
+              <span>{project.category}</span>
+            </div>
+            <h3 className="font-display mt-2 text-[19px] font-bold leading-snug text-[#F5F0E6]">
               {project.name}
             </h3>
             <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-[#B8B0A4]">

@@ -455,7 +455,7 @@ const EarthCanvas = () => {
       <Canvas
         shadows
         frameloop={inView ? "always" : "demand"}
-        dpr={[1, 2]}
+        dpr={[1, 1.25]}
         gl={{ preserveDrawingBuffer: true, powerPreference: "high-performance" }}
         camera={{
           fov: 45,
@@ -475,7 +475,7 @@ const EarthCanvas = () => {
       </Canvas>
 
       {/* Orbital Status Badge Overlay */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/92 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6]">
+      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6]">
         <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF7A1A]" />
         <span>Open to Opportunities • Click orbiting satellites</span>
       </div>

@@ -50,14 +50,13 @@ const SectionWrapper = (
 
     return (
       <motion.section
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: true, amount: 0.08 }}
-        className={`${styles.padding} relative z-10 mx-auto max-w-7xl`}
+        initial={spatialActive ? false : "hidden"}
+        animate={spatialActive ? "show" : undefined}
+        whileInView={spatialActive ? undefined : "show"}
+        viewport={spatialActive ? undefined : { once: true, amount: 0.08 }}
+        className={`${styles.padding} relative z-10 mx-auto max-w-7xl scroll-mt-20`}
         id={idName}
       >
-        <span className="hash-span">&nbsp;</span>
-
         {spatialActive ? (
           <div
             ref={cardRef}
@@ -69,20 +68,12 @@ const SectionWrapper = (
                 aria-hidden="true"
                 src={paperMarks.baseUrl}
                 alt=""
-                className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover opacity-95"
+                className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover opacity-80"
               />
             )}
             <div className="relative z-10">
               <Component />
             </div>
-            {paperMarks && (
-              <img
-                aria-hidden="true"
-                src={paperMarks.highlightUrl}
-                alt=""
-                className="pointer-events-none absolute inset-0 z-20 h-full w-full select-none object-cover opacity-65"
-              />
-            )}
           </div>
         ) : (
           <Component />

@@ -1,4 +1,8 @@
 let cachedStyleCss: string | null = null;
+let embeddedFontCssCache: string | null = null;
+let embeddedFontCssPromise: Promise<string> | null = null;
+let fontsMarker = "pending";
+const fontDataUriPromises = new Map<string, Promise<string>>();
 const imageDataUrlCache = new Map<string, string>();
 const snapshotCache = new Map<string, HTMLCanvasElement>();
 const pendingWebglSnapshots = new WeakSet<HTMLCanvasElement>();
@@ -78,6 +82,200 @@ function imageElementToDataUrl(img: HTMLImageElement): string | null {
   }
 }
 
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function unicodeRangeCoversLatin(rangeExpr: string): boolean {
+  const tokens = rangeExpr.split(",");
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i].trim().toUpperCase();
+    if (!token.startsWith("U+")) continue;
+    const body = token.slice(2);
+    let lo = 0;
+    let hi = 0;
+    if (body.includes("-")) {
+      const [a, b] = body.split("-");
+      lo = parseInt(a, 16);
+      hi = parseInt(b, 16);
+    } else if (body.includes("?")) {
+      lo = parseInt(body.replace(/\?/g, "0"), 16);
+      hi = parseInt(body.replace(/\?/g, "F"), 16);
+    } else {
+      lo = parseInt(body, 16);
+      hi = lo;
+    }
+    if (!Number.isNaN(lo) && !Number.isNaN(hi) && lo <= 0x00ff && hi >= 0x0020) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function shouldKeepFontFaceBlock(block: string): boolean {
+  const match = block.match(/unicode-range\s*:\s*([^;}]+)/i);
+  if (!match) return true;
+  return unicodeRangeCoversLatin(match[1]);
+}
+
+function fetchFontAsDataUri(fontUrl: string): Promise<string> {
+  const existing = fontDataUriPromises.get(fontUrl);
+  if (existing) return existing;
+
+  const task = fetch(fontUrl, { mode: "cors", credentials: "omit" })
+    .then(async (res) => {
+      if (!res.ok) return "";
+      const buf = await res.arrayBuffer();
+      const lower = fontUrl.toLowerCase();
+      const mime = lower.endsWith(".woff") ? "font/woff" : "font/woff2";
+      return `data:${mime};base64,${arrayBufferToBase64(buf)}`;
+    })
+    .catch(() => "");
+
+  fontDataUriPromises.set(fontUrl, task);
+  return task;
+}
+
+function collectGoogleFontUrls(): string[] {
+  const urls = new Set<string>();
+  for (let i = 0; i < document.styleSheets.length; i++) {
+    const sheet = document.styleSheets[i];
+    if (sheet.href && sheet.href.includes("fonts.googleapis.com")) {
+      urls.add(sheet.href);
+    }
+    try {
+      const rules = sheet.cssRules;
+      if (!rules) continue;
+      for (let j = 0; j < rules.length; j++) {
+        const rule = rules[j];
+        if (rule.type === CSSRule.IMPORT_RULE) {
+          const imp = rule as CSSImportRule;
+          if (imp.href && imp.href.includes("fonts.googleapis.com")) {
+            urls.add(imp.href);
+          }
+        }
+      }
+    } catch {
+    }
+  }
+  document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]').forEach((link) => {
+    if (link.href && link.href.includes("fonts.googleapis.com")) {
+      urls.add(link.href);
+    }
+  });
+  return Array.from(urls);
+}
+
+async function collectEmbeddedFontCss(): Promise<string> {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return "";
+  }
+  if (embeddedFontCssCache !== null) {
+    return embeddedFontCssCache;
+  }
+  if (embeddedFontCssPromise) {
+    return embeddedFontCssPromise;
+  }
+
+  embeddedFontCssPromise = (async () => {
+    try {
+      const urls = collectGoogleFontUrls();
+      if (urls.length === 0) {
+        fontsMarker = "system";
+        embeddedFontCssCache = "";
+        return "";
+      }
+
+      const cssTexts = await Promise.all(
+        urls.map((href) =>
+          fetch(href, { mode: "cors", credentials: "omit" })
+            .then((r) => (r.ok ? r.text() : ""))
+            .catch(() => "")
+        )
+      );
+
+      const blocks: string[] = [];
+      for (const cssText of cssTexts) {
+        const matched = cssText.match(/@font-face\s*\{[^}]*\}/gi);
+        if (!matched) continue;
+        for (const block of matched) {
+          if (shouldKeepFontFaceBlock(block)) {
+            blocks.push(block);
+          }
+        }
+      }
+
+      if (blocks.length === 0) {
+        fontsMarker = "system";
+        embeddedFontCssCache = "";
+        return "";
+      }
+
+      const gstaticRegex = /url\(\s*(['"]?)(https:\/\/fonts\.gstatic\.com\/[^'")\s]+)\1\s*\)/gi;
+      const neededUrls = new Set<string>();
+      for (const block of blocks) {
+        let m: RegExpExecArray | null;
+        gstaticRegex.lastIndex = 0;
+        while ((m = gstaticRegex.exec(block)) !== null) {
+          neededUrls.add(m[2]);
+        }
+      }
+
+      const resolvedEntries = await Promise.all(
+        Array.from(neededUrls).map(async (u) => [u, await fetchFontAsDataUri(u)] as const)
+      );
+      const dataMap = new Map<string, string>();
+      for (const [u, dataUri] of resolvedEntries) {
+        if (dataUri) dataMap.set(u, dataUri);
+      }
+
+      const inlinedBlocks = blocks.map((block) =>
+        block.replace(gstaticRegex, (full, _q, fontUrl: string) => {
+          const dataUri = dataMap.get(fontUrl);
+          return dataUri ? `url("${dataUri}")` : full;
+        })
+      );
+
+      const combined = inlinedBlocks.join("\n");
+      if (fontsMarker === "pending" && combined) {
+        snapshotCache.clear();
+      }
+      fontsMarker = combined ? "embedded" : "system";
+      embeddedFontCssCache = combined;
+      return combined;
+    } catch {
+      fontsMarker = "system";
+      embeddedFontCssCache = "";
+      return "";
+    } finally {
+      embeddedFontCssPromise = null;
+    }
+  })();
+
+  return embeddedFontCssPromise;
+}
+
+export async function preloadSnapshotFonts(): Promise<void> {
+  if (typeof document === "undefined") return;
+  try {
+    const prevMarker = fontsMarker;
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+    await collectEmbeddedFontCss();
+    if (fontsMarker !== prevMarker) {
+      snapshotCache.clear();
+    }
+  } catch {
+  }
+}
+
 export function getCachedCardSnapshot(
   cacheKey: string,
   width: number,
@@ -85,7 +283,7 @@ export function getCachedCardSnapshot(
 ): HTMLCanvasElement | null {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
-  return snapshotCache.get(`${cacheKey}:${w}x${h}`) ?? null;
+  return snapshotCache.get(`${cacheKey}:${w}x${h}:${fontsMarker}`) ?? null;
 }
 
 export function isPendingWebglSnapshot(canvas: HTMLCanvasElement): boolean {
@@ -100,11 +298,20 @@ export async function captureCardSnapshot(
   if (typeof document === "undefined" || typeof XMLSerializer === "undefined") {
     return null;
   }
+
+  try {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+  } catch {
+  }
+  const embeddedFontCss = await collectEmbeddedFontCss();
+
   const w = Math.max(1, Math.round(cardEl.offsetWidth));
   const h = Math.max(1, Math.round(cardEl.offsetHeight));
   if (w <= 2 || h <= 2) return null;
 
-  const fullKey = cacheKey ? `${cacheKey}:${w}x${h}` : null;
+  const fullKey = cacheKey ? `${cacheKey}:${w}x${h}:${fontsMarker}` : null;
   if (fullKey) {
     const existing = snapshotCache.get(fullKey);
     if (existing) return existing;
@@ -151,20 +358,30 @@ export async function captureCardSnapshot(
 
     const r = origCanvas.getBoundingClientRect();
     const cs = getComputedStyle(origCanvas);
-    const rx = (r.left - cardRect.left) / rectScaleX;
-    const ry = (r.top - cardRect.top) / rectScaleY;
-    const rw = r.width / rectScaleX;
-    const rh = r.height / rectScaleY;
-    const parentFrame = origCanvas.closest("#tech > div, #contact > div") || origCanvas.parentElement?.parentElement?.parentElement;
+    const parentFrame =
+      origCanvas.closest<HTMLElement>(".rounded-2xl") ||
+      origCanvas.parentElement?.parentElement?.parentElement;
     const parentCs = parentFrame ? getComputedStyle(parentFrame) : cs;
-    const br = parseFloat(parentCs.borderRadius) || parseFloat(cs.borderRadius) || 14;
+    const frameRect = parentFrame ? parentFrame.getBoundingClientRect() : r;
+    const clipLeft = Math.max(r.left, frameRect.left + (parseFloat(parentCs.borderLeftWidth) || 0));
+    const clipTop = Math.max(r.top, frameRect.top + (parseFloat(parentCs.borderTopWidth) || 0));
+    const clipRight = Math.min(r.right, frameRect.right - (parseFloat(parentCs.borderRightWidth) || 0));
+    const clipBottom = Math.min(r.bottom, frameRect.bottom - (parseFloat(parentCs.borderBottomWidth) || 0));
+    const rx = Math.max(0, (clipLeft - cardRect.left) / rectScaleX);
+    const ry = Math.max(0, (clipTop - cardRect.top) / rectScaleY);
+    const rw = Math.max(0, Math.min(w - rx, (clipRight - clipLeft) / rectScaleX));
+    const rh = Math.max(0, Math.min(h - ry, (clipBottom - clipTop) / rectScaleY));
+    const br = Math.max(0, (parseFloat(parentCs.borderRadius) || parseFloat(cs.borderRadius) || 14) - 1);
 
     let pillText = "";
     let pillX = 0;
     let pillY = 0;
     let pillW = 0;
     let pillH = 0;
-    const overlayPill = parentFrame?.querySelector<HTMLElement>(":scope > div.pointer-events-none");
+    const pillHost = origCanvas.parentElement?.parentElement?.parentElement || parentFrame;
+    const overlayPill =
+      pillHost?.querySelector<HTMLElement>(":scope > div.pointer-events-none") ||
+      parentFrame?.querySelector<HTMLElement>(":scope > div.pointer-events-none, :scope > div > div.pointer-events-none");
     if (overlayPill && overlayPill.textContent?.trim()) {
       const pr = overlayPill.getBoundingClientRect();
       pillText = overlayPill.textContent.trim();
@@ -174,9 +391,16 @@ export async function captureCardSnapshot(
       pillH = pr.height / rectScaleY;
     }
 
+    const isCanvasReady =
+      origCanvas.dataset.sceneReady === "true" &&
+      origCanvas.width > 0 &&
+      origCanvas.height > 0 &&
+      rw > 2 &&
+      rh > 2;
+
     if (origCanvas.dataset.sceneReady !== "true") {
       hasPendingWebgl = true;
-    } else if (origCanvas.width > 0 && origCanvas.height > 0 && rw > 2 && rh > 2) {
+    } else if (isCanvasReady) {
       blits.push({
         canvas: origCanvas,
         x: rx,
@@ -213,10 +437,16 @@ export async function captureCardSnapshot(
     placeholder.style.display = "block";
     placeholder.style.boxSizing = "border-box";
     placeholder.style.borderRadius = cs.borderRadius || "16px";
-    placeholder.style.backgroundColor = "#121110";
-    placeholder.style.backgroundImage =
-      "radial-gradient(circle at 50% 45%, rgba(255, 122, 26, 0.12) 0%, rgba(18, 17, 16, 0.96) 72%)";
-    placeholder.style.border = "1px solid rgba(255, 122, 26, 0.35)";
+    if (isCanvasReady) {
+      placeholder.style.backgroundColor = "transparent";
+      placeholder.style.backgroundImage = "none";
+      placeholder.style.border = "none";
+    } else {
+      placeholder.style.backgroundColor = "#121110";
+      placeholder.style.backgroundImage =
+        "radial-gradient(circle at 50% 45%, rgba(255, 122, 26, 0.12) 0%, rgba(18, 17, 16, 0.96) 72%)";
+      placeholder.style.border = "1px solid rgba(255, 122, 26, 0.35)";
+    }
     cloneCanvas.replaceWith(placeholder);
   });
 
@@ -262,6 +492,9 @@ export async function captureCardSnapshot(
   fo.setAttribute("width", String(w));
   fo.setAttribute("height", String(h));
 
+  const rootCs = getComputedStyle(document.documentElement);
+  const bodyCs = document.body ? getComputedStyle(document.body) : rootCs;
+
   const wrapper = document.createElementNS(xhtmlNS, "div");
   wrapper.setAttribute("xmlns", xhtmlNS);
   wrapper.style.width = `${w}px`;
@@ -271,13 +504,18 @@ export async function captureCardSnapshot(
   wrapper.style.overflow = "hidden";
   wrapper.style.backgroundColor = "transparent";
   wrapper.style.fontFamily =
+    bodyCs.fontFamily ||
     '"Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif';
-  wrapper.style.fontSize =
-    getComputedStyle(document.documentElement).fontSize || "16px";
+  wrapper.style.fontSize = rootCs.fontSize || "16px";
+  wrapper.style.lineHeight = "1.5";
   wrapper.style.colorScheme = "dark";
+  wrapper.style.setProperty("-webkit-font-smoothing", "antialiased");
+  wrapper.style.setProperty("-moz-osx-font-smoothing", "grayscale");
+  wrapper.style.textRendering = "optimizeLegibility";
 
   const styleEl = document.createElementNS(xhtmlNS, "style");
-  styleEl.textContent = collectSameOriginCss();
+  const baseCss = collectSameOriginCss();
+  styleEl.textContent = embeddedFontCss ? `${embeddedFontCss}\n${baseCss}` : baseCss;
   wrapper.appendChild(styleEl);
   wrapper.appendChild(clone);
   fo.appendChild(wrapper);
@@ -286,7 +524,7 @@ export async function captureCardSnapshot(
   const svgString = new XMLSerializer().serializeToString(svg);
   const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgString)}`;
 
-  const maxTexSide = 1600;
+  const maxTexSide = 2048;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const scale = Math.min(dpr, maxTexSide / Math.max(w, h));
   const outW = Math.max(2, Math.round(w * scale));
@@ -335,17 +573,30 @@ export async function captureCardSnapshot(
               const py = item.pillY * scale;
               const pw = item.pillW * scale;
               const ph = item.pillH * scale;
-              traceRoundedRect(ctx, px, py, pw, ph, ph * 0.5);
+              ctx.font = `500 ${Math.round(11 * scale)}px "JetBrains Mono", monospace`;
+              const dotR = 3.5 * scale;
+              const gap = 7 * scale;
+              const padX = 13 * scale;
+              const textW = ctx.measureText(item.pillText).width;
+              const contentW = dotR * 2 + gap + textW;
+              const capsuleW = Math.max(pw, contentW + padX * 2);
+              const capsuleX = px + (pw - capsuleW) * 0.5;
+              traceRoundedRect(ctx, capsuleX, py, capsuleW, ph, ph * 0.5);
               ctx.fillStyle = "rgba(18, 17, 16, 0.92)";
               ctx.fill();
               ctx.lineWidth = Math.max(1, scale);
               ctx.strokeStyle = "rgba(232, 184, 109, 0.25)";
               ctx.stroke();
+              const startX = capsuleX + (capsuleW - contentW) * 0.5;
+              const midY = py + ph * 0.5;
+              ctx.beginPath();
+              ctx.arc(startX + dotR, midY, dotR, 0, Math.PI * 2);
+              ctx.fillStyle = "#FF7A1A";
+              ctx.fill();
               ctx.fillStyle = "#F5F0E6";
-              ctx.font = `${Math.round(11 * scale)}px "JetBrains Mono", monospace`;
               ctx.textBaseline = "middle";
-              ctx.textAlign = "center";
-              ctx.fillText(item.pillText, px + pw * 0.5, py + ph * 0.5);
+              ctx.textAlign = "left";
+              ctx.fillText(item.pillText, startX + dotR * 2 + gap, midY);
               ctx.restore();
             }
           } catch {
@@ -369,5 +620,18 @@ export async function captureCardSnapshot(
     };
     img.onerror = () => resolve(null);
     img.src = svgUrl;
+  });
+}
+
+export function clearSnapshotCache(): void {
+  snapshotCache.clear();
+}
+
+const hotMeta = (import.meta as unknown as {
+  hot?: { dispose: (cb: () => void) => void };
+}).hot;
+if (hotMeta) {
+  hotMeta.dispose(() => {
+    snapshotCache.clear();
   });
 }

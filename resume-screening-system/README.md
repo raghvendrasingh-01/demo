@@ -5,7 +5,7 @@ description (JD). It extracts the résumé text, computes a **semantic match
 score** using sentence-embedding similarity, and highlights **skills required by
 the JD that are missing from the résumé**.
 
-> Part of the [raghavtech](../) portfolio. Fully self-contained — it has its own
+> Part of the [Raghvendra Singh portfolio](../). Fully self-contained — it has its own
 > Python backend and React frontend and does not depend on the parent
 > portfolio's build.
 

@@ -104,10 +104,10 @@ const SingularityPreloader = () => {
           aria-hidden="true"
           initial={{ opacity: 1, scale: 1 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.03 }}
+          exit={{ opacity: 0, scale: 1.03, pointerEvents: "none" }}
           transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#09090B]"
-          style={{ pointerEvents: visible ? "auto" : "none" }}
+          style={{ pointerEvents: "auto" }}
         >
           <div className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#E8B86D]">
             RAGHVENDRA SINGH // SINGULARITY

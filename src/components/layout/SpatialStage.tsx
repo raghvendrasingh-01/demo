@@ -20,6 +20,7 @@ import {
   captureCardSnapshot,
   getCachedCardSnapshot,
   isPendingWebglSnapshot,
+  preloadSnapshotFonts,
 } from "../../utils/domSnapshot";
 import {
   clamp01,
@@ -421,7 +422,7 @@ const SpatialStage = ({
       }
 
       if (dirtyRef.current || busy) {
-        const dpr = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
+        const dpr = typeof window !== "undefined" ? Math.min(1.25, window.devicePixelRatio || 1) : 1;
         const { pw, ph } = engine.render({
           key: uid,
           width: box.width,
@@ -460,16 +461,31 @@ const SpatialStage = ({
         dirtyRef.current = false;
       }
 
-      if ((busy || mapPending) && inViewRef.current) {
+      if ((busy || mapPending) && inViewRef.current && showSphere) {
         drawRafRef.current = window.requestAnimationFrame(drawPaperFrame);
       } else {
         lastDrawTimeRef.current = 0;
       }
     };
 
+    const stopDrawLoop = () => {
+      if (drawRafRef.current) {
+        window.cancelAnimationFrame(drawRafRef.current);
+        drawRafRef.current = 0;
+      }
+      lastDrawTimeRef.current = 0;
+    };
+
     const kickDraw = () => {
       dirtyRef.current = true;
-      if (!drawRafRef.current && alive && inViewRef.current) {
+      const { edge } = zoneRef.current;
+      const activeCrumple = snapshotReadyRef.current && edge > HANDOFF_EDGE && edge < 0.985;
+      if (!activeCrumple || !inViewRef.current) {
+        if (canvasRef.current) canvasRef.current.style.opacity = "0";
+        stopDrawLoop();
+        return;
+      }
+      if (!drawRafRef.current && alive) {
         drawRafRef.current = window.requestAnimationFrame(drawPaperFrame);
       }
     };
@@ -556,17 +572,21 @@ const SpatialStage = ({
         rawV < entryStart - 0.02 ||
         rawV > exitEnd + 0.02
       ) {
+        inViewRef.current = false;
         const clamped = clamp01(rawV);
         zoneRef.current = { edge: 1, dir: rawV >= 0.5 ? 1 : -1 };
         y.set(0);
         domOpacityMV.set(0);
         if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";
         if (canvasRef.current) canvasRef.current.style.opacity = "0";
+        stopDrawLoop();
         if (Math.abs(v - clamped) > 0.002) {
           smoothProgress.jump(clamped);
         }
         return;
       }
+
+      inViewRef.current = true;
 
       const zone = getZoneState(
         v,
@@ -644,7 +664,8 @@ const SpatialStage = ({
       ptr.near = near;
       ptr.px = px;
       ptr.py = py;
-      if (zoneRef.current.edge > HANDOFF_EDGE) kickDraw();
+      const curEdge = zoneRef.current.edge;
+      if (curEdge > HANDOFF_EDGE && curEdge < 0.985) kickDraw();
     };
 
     measure();
@@ -723,13 +744,12 @@ const SpatialStage = ({
     }
 
     let fontCancelled = false;
-    if (typeof document !== "undefined" && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!fontCancelled) {
-          onResize();
-        }
-      });
-    }
+    void preloadSnapshotFonts().then(() => {
+      if (!alive || fontCancelled) return;
+      snapshotDimKeyRef.current = "";
+      onResize();
+      scheduleIdlePrewarm();
+    });
 
     return () => {
       alive = false;

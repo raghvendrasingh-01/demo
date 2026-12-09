@@ -4,7 +4,6 @@ set -e
 # Pulse Full Production Deployment Script
 echo "================================================="
 echo "  Pulse Production Deployment Script             "
-echo "  Target Domain: raghavtech.me                   "
 echo "================================================="
 echo ""
 
@@ -24,7 +23,7 @@ echo "Please enter your Clerk Production Secret Key (sk_live_...):"
 read -s CLERK_SECRET_KEY
 echo ""
 
-CORS="https://raghavtech.me,https://www.raghavtech.me,https://pulse.vercel.app,http://localhost:3000"
+CORS="https://pulse.vercel.app,http://localhost:3000"
 
 echo ""
 echo "Deploying Backend to Google Cloud Run..."
@@ -57,12 +56,6 @@ vercel env add NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL production < <(ec
 
 vercel deploy --prod
 
-echo ""
-echo "Adding custom domain to Vercel..."
-vercel domains add raghavtech.me
-
 echo "================================================="
 echo "Deployment initiated successfully!"
-echo "Please ensure you have added the Vercel DNS records to your domain registrar for raghavtech.me."
-echo "And remember to add the Clerk DNS records as well!"
 echo "================================================="

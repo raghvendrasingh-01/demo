@@ -402,7 +402,7 @@ const ComputersCanvas = () => {
       <Canvas
         frameloop={inView && heroActive ? "always" : "demand"}
         shadows={!isMobile}
-        dpr={isMobile ? 1 : [1, 2]}
+        dpr={isMobile ? 1 : [1, 1.25]}
         camera={{
           position: isMobile ? [19, 3, 5] : [20, 3, 5],
           fov: isMobile ? 28 : 25,

@@ -65,21 +65,21 @@ const Navbar = () => {
         styles.paddingX
       } fixed top-0 z-40 flex w-full items-center py-4 transition-colors duration-300 ${
         scrolled
-          ? "border-b border-[#E8B86D]/15 bg-[#09090B]/75 backdrop-blur-md"
+          ? "border-b border-[#E8B86D]/15 bg-[#09090B]/95"
           : "bg-transparent"
       }`}
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
         <Link
           to="/"
-          className="cursor-target flex items-center gap-2.5"
+          className="cursor-target flex shrink-0 items-center gap-2"
           onClick={() => {
             playClickChime();
             jumpToStage("hero");
           }}
         >
-          <img src={logo} alt="logo" className="h-9 w-9 object-contain" />
-          <p className="font-display flex cursor-pointer text-[17px] font-bold text-[#F5F0E6] sm:text-[18px]">
+          <img src={logo} alt="logo" className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
+          <p className="font-display flex cursor-pointer whitespace-nowrap text-[15px] font-bold text-[#F5F0E6] sm:text-[18px]">
             {config.html.title}
           </p>
         </Link>
@@ -256,8 +256,7 @@ const Navbar = () => {
           </li>
         </ul>
 
-        {/* Mobile Controls */}
-        <div className="flex flex-1 items-center justify-end gap-3 md:hidden">
+        <div className="flex flex-1 items-center justify-end gap-2 md:hidden">
           <button
             type="button"
             data-cursor-label="Search"
@@ -267,7 +266,7 @@ const Navbar = () => {
                 new CustomEvent("raghav:toggle-command-palette")
               );
             }}
-            className="cursor-target rounded-lg border border-[#E8B86D]/25 bg-[#121110]/80 px-2 py-1 font-mono text-[11px] text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+            className="cursor-target shrink-0 whitespace-nowrap rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[10px] text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
           >
             {paletteKeyLabel}
           </button>
@@ -276,7 +275,7 @@ const Navbar = () => {
             type="button"
             onClick={toggleSound}
             aria-label={soundEnabled ? "Mute UI sounds" : "Enable UI sounds"}
-            className={`cursor-target rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider ${
+            className={`cursor-target shrink-0 whitespace-nowrap rounded-full border px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-wider ${
               soundEnabled
                 ? "border-[#FF7A1A]/60 bg-[#FF7A1A]/15 text-[#FF7A1A]"
                 : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#A8A29E]"

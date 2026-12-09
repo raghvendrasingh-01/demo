@@ -686,7 +686,7 @@ const TechConstellationCanvas = React.memo(
       <div ref={containerRef} className="relative h-full w-full">
         <Canvas
           frameloop={inView ? "always" : "demand"}
-          dpr={[1, 1.75]}
+          dpr={[1, 1.25]}
           camera={{ position: [0, 2.2, 11.8], fov: 42 }}
           gl={{
             antialias: true,

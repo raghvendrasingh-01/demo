@@ -65,13 +65,12 @@ const SpatialHUD = () => {
         />
       )}
 
-      {/* Desktop Slim Gutter Rail (expands on hover, zero overlap with max-w-7xl) */}
       <aside
         aria-label="Spatial Journey Progress"
         className="group/hud fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end xl:flex"
       >
         <div
-          className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#121110]/85 p-2.5 shadow-2xl backdrop-blur-md transition-all duration-300 ${
+          className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#121110]/95 p-2.5 shadow-2xl transition-all duration-300 ${
             isWhiteHole
               ? "border-[#00cea8]/40 shadow-[0_0_24px_rgba(0,206,168,0.18)]"
               : "border-[#E8B86D]/25 shadow-[0_0_24px_rgba(255,122,26,0.15)]"
@@ -222,10 +221,9 @@ const SpatialHUD = () => {
         </div>
       )}
 
-      {/* Bottom-left Singularity Mode Pill during active Z-tunnel scroll */}
       {showVignette && (
         <div
-          className={`pointer-events-none fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border bg-[#121110]/85 px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider backdrop-blur-md transition-all duration-300 xl:flex ${
+          className={`pointer-events-none fixed bottom-5 left-5 z-30 hidden items-center gap-2 rounded-full border bg-[#121110]/95 px-3.5 py-1.5 font-mono text-[10px] font-bold tracking-wider transition-all duration-300 xl:flex ${
             isWhiteHole
               ? "border-[#00cea8]/50 text-[#7dd3fc] shadow-[0_0_20px_rgba(0,206,168,0.22)]"
               : "border-[#E8B86D]/25 text-[#E8B86D] shadow-[0_0_20px_rgba(255,122,26,0.22)]"
@@ -244,8 +242,7 @@ const SpatialHUD = () => {
         </div>
       )}
 
-      {/* Mobile / Tablet Compact Floating HUD */}
-      <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3 py-1.5 shadow-xl backdrop-blur-md xl:hidden">
+      <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3 py-1.5 shadow-xl xl:hidden">
         <span
           className={`h-2 w-2 rounded-full ${
             isWhiteHole ? "bg-[#00cea8]" : "bg-[#FF7A1A]"
