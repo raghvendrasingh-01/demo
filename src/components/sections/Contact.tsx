@@ -1,5 +1,5 @@
-import React, { useState, useRef } from "react";
-import { motion } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { EarthCanvas } from "../canvas";
 import { SectionWrapper } from "../../hoc";
@@ -15,18 +15,31 @@ const INITIAL_STATE = Object.fromEntries(
 );
 
 const WEB3FORMS_ACCESS_KEY = "1021e0a2-2d4b-480d-97c6-999ccbe6b40e";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const tileBaseClass =
   "cursor-target group flex items-center justify-between gap-3 rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-4 py-3 text-left transition-colors duration-200 hover:border-[#FF7A1A]/65";
 
+type SubmitStatus = "idle" | "sending" | "success" | "error";
+
 const Contact = () => {
   const formRef = useRef<HTMLFormElement>(null);
+  const resetTimerRef = useRef<number | null>(null);
   const { classicView, prefersReducedMotion, jumpToStage } =
     useExperienceControls();
   const [form, setForm] = useState(INITIAL_STATE);
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<SubmitStatus>("idle");
+  const [statusMessage, setStatusMessage] = useState("");
 
   const disableMotionEffects = classicView || prefersReducedMotion;
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | undefined
@@ -34,6 +47,10 @@ const Contact = () => {
     if (e === undefined) return;
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
+    if (status === "error") {
+      setStatus("idle");
+      setStatusMessage("");
+    }
   };
 
   const handleSubmit = async (
@@ -41,7 +58,35 @@ const Contact = () => {
   ) => {
     if (e === undefined) return;
     e.preventDefault();
-    setLoading(true);
+    if (status === "sending") return;
+
+    const trimmedName = form.name.trim();
+    const trimmedEmail = form.email.trim();
+    const trimmedMessage = form.message.trim();
+
+    if (!trimmedName) {
+      setStatus("error");
+      setStatusMessage("Please enter your name before dispatching.");
+      return;
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setStatus("error");
+      setStatusMessage("Please provide a valid email address.");
+      return;
+    }
+    if (trimmedMessage.length < 10) {
+      setStatus("error");
+      setStatusMessage("Please write at least 10 characters in your message.");
+      return;
+    }
+
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+
+    setStatus("sending");
+    setStatusMessage("");
 
     try {
       const response = await fetch("https://api.web3forms.com/submit", {
@@ -51,9 +96,9 @@ const Contact = () => {
         },
         body: JSON.stringify({
           access_key: WEB3FORMS_ACCESS_KEY,
-          name: form.name,
-          email: form.email,
-          message: form.message,
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
           to_email: config.html.email,
         }),
       });
@@ -61,18 +106,26 @@ const Contact = () => {
       const result = await response.json();
 
       if (result.success) {
-        setLoading(false);
         playClickChime();
-        alert("Thank you. I will get back to you as soon as possible.");
         setForm(INITIAL_STATE);
+        setStatus("success");
+        setStatusMessage("Message dispatched — I'll reply shortly.");
+        resetTimerRef.current = window.setTimeout(() => {
+          setStatus("idle");
+          setStatusMessage("");
+          resetTimerRef.current = null;
+        }, 4000);
       } else {
-        setLoading(false);
-        alert("Something went wrong. Please try again.");
+        setStatus("error");
+        setStatusMessage(
+          "Transmission failed. Please retry or email directly below."
+        );
       }
-    } catch (error) {
-      setLoading(false);
-      console.log(error);
-      alert("Something went wrong. Please try again.");
+    } catch {
+      setStatus("error");
+      setStatusMessage(
+        "Network error while sending. Please retry or email directly below."
+      );
     }
   };
 
@@ -104,25 +157,62 @@ const Contact = () => {
                     {span}
                   </span>
                   <Component
+                    required
                     type={input === "email" ? "email" : "text"}
                     name={input}
                     value={form[`${input}`]}
                     onChange={handleChange}
                     placeholder={placeholder}
                     className="rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-5 py-3.5 font-medium text-[#F5F0E6] outline-none transition placeholder:text-[#B8B0A4]/60 focus:border-[#FF7A1A]"
-                    {...(input === "message" && { rows: 5 })}
+                    {...(input === "message" && { rows: 5, minLength: 10 })}
                   />
                 </label>
               );
             })}
+
+            <AnimatePresence mode="wait">
+              {(status === "success" || status === "error") && statusMessage && (
+                <motion.div
+                  key={status}
+                  role="status"
+                  aria-live="polite"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                  className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 font-mono text-xs ${
+                    status === "success"
+                      ? "border-[#00CEA8]/50 bg-[#00CEA8]/10 text-[#F5F0E6]"
+                      : "border-[#FF7A1A]/65 bg-[#FF7A1A]/10 text-[#F5F0E6]"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      status === "success" ? "bg-[#00CEA8]" : "bg-[#FF7A1A]"
+                    }`}
+                  />
+                  <span>{statusMessage}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
               <button
                 type="submit"
+                disabled={status === "sending"}
                 data-cursor-label="Send"
                 onMouseEnter={() => playHoverTick()}
-                className="cursor-target shadow-primary w-fit rounded-xl bg-[#FF7A1A] px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition hover:bg-[#ff8f3d]"
+                className={`cursor-target shadow-primary w-fit rounded-xl px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition ${
+                  status === "sending"
+                    ? "cursor-not-allowed bg-[#FF7A1A]/60"
+                    : "bg-[#FF7A1A] hover:bg-[#ff8f3d]"
+                }`}
               >
-                {loading ? "Sending..." : "Send"}
+                {status === "sending"
+                  ? "Sending..."
+                  : status === "success"
+                  ? "Sent ✓"
+                  : "Send"}
               </button>
 
               <span className="font-mono text-[11px] text-[#B8B0A4]">
@@ -241,6 +331,31 @@ const Contact = () => {
               →
             </span>
           </button>
+
+          <a
+            href={config.html.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label="Resume"
+            onMouseEnter={() => playHoverTick()}
+            onClick={() => playClickChime()}
+            className={`${tileBaseClass} sm:col-span-2`}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#E8B86D]" />
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6]">
+                  Resume / CV
+                </p>
+                <p className="truncate font-mono text-[11px] text-[#B8B0A4]">
+                  Download PDF
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-sm text-[#E8B86D] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#FF7A1A]">
+              →
+            </span>
+          </a>
         </div>
       </motion.div>
 

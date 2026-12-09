@@ -298,7 +298,71 @@ const About = () => {
         </a>
       </motion.div>
 
-      <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 px-4 py-3.5">
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#E8B86D]">
+            INSTITUTION
+          </div>
+          <div className="font-display mt-1 text-base font-bold text-[#F5F0E6]">
+            IIIT Bhubaneswar
+          </div>
+          <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+            B.Tech • Engineering
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 px-4 py-3.5">
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#E8B86D]">
+            SHIPPED WORK
+          </div>
+          <div className="font-display mt-1 text-base font-bold text-[#F5F0E6]">
+            06 Live Apps
+          </div>
+          <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+            Interactive Full-Stack
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 px-4 py-3.5">
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#E8B86D]">
+            CORE FOCUS
+          </div>
+          <div className="font-display mt-1 text-base font-bold text-[#F5F0E6]">
+            WebGL + AI
+          </div>
+          <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+            3D Systems &amp; Agents
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 px-4 py-3.5">
+          <div>
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[#E8B86D]">
+              AVAILABILITY
+            </div>
+            <div className="font-display mt-1 flex items-center gap-2 text-base font-bold text-[#F5F0E6]">
+              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00CEA8] opacity-60" />
+                <span className="relative h-2 w-2 rounded-full bg-[#00CEA8]" />
+              </span>
+              <span>Open to Roles</span>
+            </div>
+          </div>
+          <a
+            href={config.html.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label="Resume"
+            onMouseEnter={() => playHoverTick()}
+            onClick={() => playClickChime()}
+            className="cursor-target mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[#FF7A1A] transition hover:text-[#E8B86D]"
+          >
+            <span>Resume PDF →</span>
+          </a>
+        </div>
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {services.map((service, index) => (
           <ServiceCard key={service.title} index={index} {...service} />
         ))}

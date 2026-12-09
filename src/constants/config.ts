@@ -9,6 +9,7 @@ type TConfig = {
     title: string;
     fullName: string;
     email: string;
+    resumeUrl: string;
   };
   hero: {
     name: string;
@@ -42,6 +43,7 @@ export const config: TConfig = {
     title: "Raghvendra Singh",
     fullName: "Raghvendra Singh",
     email: "raghvendrasingh1811@gmail.com",
+    resumeUrl: "/resume.pdf",
   },
   hero: {
     name: "Raghvendra Singh",

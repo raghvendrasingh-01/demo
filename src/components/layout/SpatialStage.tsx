@@ -581,12 +581,31 @@ const SpatialStage = ({
 
       if (dir === 0 || edge <= 0.001) {
         y.set(0);
+        if (outerMotionRef.current) {
+          outerMotionRef.current.style.transform = "none";
+          outerMotionRef.current.style.perspective = "none";
+          outerMotionRef.current.style.willChange = "auto";
+        }
+        if (innerMotionRef.current) {
+          innerMotionRef.current.style.transform = "none";
+          innerMotionRef.current.style.willChange = "auto";
+        }
       } else {
         const { docCenterY, viewportCenterY } = metricsRef.current;
         const currentCenterY = docCenterY - window.scrollY;
         const pullT = clamp01((edge - HANDOFF_EDGE) / 0.6);
         const pull = pullT * pullT * (3 - 2 * pullT);
         y.set((viewportCenterY - currentCenterY) * pull);
+        if (outerMotionRef.current) {
+          outerMotionRef.current.style.perspective = "1100px";
+          outerMotionRef.current.style.willChange = "transform";
+        }
+        if (innerMotionRef.current) {
+          innerMotionRef.current.style.willChange = "transform";
+          innerMotionRef.current.style.transform = webglReadyRef.current
+            ? "none"
+            : `scale(${Math.max(0.08, 1 - Math.pow(edge, 1.2) * 0.92).toFixed(4)})`;
+        }
       }
 
       const prevEdge = prevEdgeRef.current;
@@ -745,20 +764,6 @@ const SpatialStage = ({
     snapshotReady,
   ]);
 
-  const fallbackScale = useTransform(smoothProgress, (v) => {
-    if (webglReady) return 1;
-    const { edge, dir } = getZoneState(
-      v,
-      disableExit,
-      metricsRef.current.entryEnd,
-      metricsRef.current.exitStart,
-      metricsRef.current.entryStart,
-      metricsRef.current.exitEnd
-    );
-    if (dir === 0) return 1;
-    return Math.max(0.08, 1 - Math.pow(edge, 1.2) * 0.92);
-  });
-
   const pointerEvents = useTransform(smoothProgress, (v) =>
     getZoneState(
       v,
@@ -784,14 +789,13 @@ const SpatialStage = ({
     >
       <motion.div
         ref={outerMotionRef}
-        className="relative will-change-transform"
-        style={{ y, perspective: "1100px", pointerEvents: "none" }}
+        className="relative"
+        style={{ y, pointerEvents: "none" }}
       >
         <motion.div
           ref={innerMotionRef}
-          className="relative will-change-transform"
+          className="relative"
           style={{
-            scale: fallbackScale,
             opacity: domOpacityMV,
             pointerEvents,
             transformOrigin: "center center",

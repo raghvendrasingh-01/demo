@@ -6,6 +6,7 @@ import {
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const KEYBOARD_SHORTCUTS: ReadonlyArray<{ keys: string; label: string }> = [
+  { keys: "⌘K / Ctrl+K", label: "Open Command Palette" },
   { keys: "F", label: "Focus / Reset 3D Desktop" },
   { keys: "`", label: "Open 3D Monitor Terminal" },
   { keys: "H / 0", label: "Entry Portal (Hero)" },

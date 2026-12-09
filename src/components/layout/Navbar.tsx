@@ -22,6 +22,10 @@ const Navbar = () => {
     useExperience();
 
   const activeNavId = PORTFOLIO_STAGES[activeStage]?.id || "";
+  const isMac =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  const paletteKeyLabel = isMac ? "⌘K" : "Ctrl K";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -169,7 +173,37 @@ const Navbar = () => {
             )}
           </li>
 
-          {/* Optional Audio Toggle (Muted by default) */}
+          <li>
+            <button
+              type="button"
+              data-cursor-label="Search"
+              onMouseEnter={() => playHoverTick()}
+              onClick={() => {
+                playClickChime();
+                window.dispatchEvent(
+                  new CustomEvent("raghav:toggle-command-palette")
+                );
+              }}
+              className="cursor-target rounded-lg border border-[#E8B86D]/25 bg-[#121110]/80 px-2.5 py-1.5 font-mono text-[11px] text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+            >
+              {paletteKeyLabel}
+            </button>
+          </li>
+
+          <li>
+            <a
+              href={config.html.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor-label="Resume"
+              onMouseEnter={() => playHoverTick()}
+              onClick={() => playClickChime()}
+              className="cursor-target inline-flex items-center rounded-full border border-[#E8B86D]/25 bg-[#121110]/80 px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A]"
+            >
+              Resume
+            </a>
+          </li>
+
           <li>
             <button
               type="button"
@@ -224,6 +258,20 @@ const Navbar = () => {
 
         {/* Mobile Controls */}
         <div className="flex flex-1 items-center justify-end gap-3 md:hidden">
+          <button
+            type="button"
+            data-cursor-label="Search"
+            onClick={() => {
+              playClickChime();
+              window.dispatchEvent(
+                new CustomEvent("raghav:toggle-command-palette")
+              );
+            }}
+            className="cursor-target rounded-lg border border-[#E8B86D]/25 bg-[#121110]/80 px-2 py-1 font-mono text-[11px] text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+          >
+            {paletteKeyLabel}
+          </button>
+
           <button
             type="button"
             onClick={toggleSound}
@@ -293,6 +341,21 @@ const Navbar = () => {
                 ))}
               </div>
             </div>
+
+            <a
+              href={config.html.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor-label="Resume"
+              onClick={() => {
+                playClickChime();
+                setToggle(false);
+              }}
+              className="cursor-target flex items-center justify-between rounded-xl border border-[#E8B86D]/25 bg-[#121110]/80 px-3.5 py-2 font-mono text-xs font-medium uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A]"
+            >
+              <span>Resume</span>
+              <span className="text-[#E8B86D]">PDF →</span>
+            </a>
           </div>
         </div>
       </div>

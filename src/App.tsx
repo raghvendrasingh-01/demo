@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 
 import {
   About,
@@ -13,15 +13,10 @@ import {
 } from "./components";
 import SpatialHUD from "./components/layout/SpatialHUD";
 import SpatialStage from "./components/layout/SpatialStage";
+import CommandPalette from "./components/layout/CommandPalette";
+import SingularityPreloader from "./components/layout/SingularityPreloader";
+import PerformanceGuard from "./components/layout/PerformanceGuard";
 import { config } from "./constants/config";
-import TaxCalculator from "./pages/TaxCalculator";
-import Speed from "./pages/Speed";
-import StudyPlanner from "./pages/StudyPlanner";
-import GradeFlow from "./pages/GradeFlow";
-import ResumeScreener from "./pages/ResumeScreener";
-import Pulse from "./pages/Pulse";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
 import { AuthProvider } from "./context/AuthContext";
 import {
   ExperienceProvider,
@@ -29,6 +24,15 @@ import {
 } from "./context/ExperienceContext";
 import { playClickChime } from "./utils/sound";
 import ProtectedRoute from "./components/ProtectedRoute";
+
+const TaxCalculator = lazy(() => import("./pages/TaxCalculator"));
+const Speed = lazy(() => import("./pages/Speed"));
+const StudyPlanner = lazy(() => import("./pages/StudyPlanner"));
+const GradeFlow = lazy(() => import("./pages/GradeFlow"));
+const ResumeScreener = lazy(() => import("./pages/ResumeScreener"));
+const Pulse = lazy(() => import("./pages/Pulse"));
+const Login = lazy(() => import("./pages/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 
 const findScrollableAncestor = (
   target: EventTarget | null,
@@ -181,9 +185,19 @@ const HomeExperience = () => {
       }
     };
 
+    const onHeroAction = (e: Event) => {
+      const action = (e as CustomEvent<{ action?: "focus" | "terminal" }>).detail
+        ?.action;
+      if (action === "focus" || action === "terminal") {
+        triggerAtHero(action);
+      }
+    };
+
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("raghav:hero-action", onHeroAction);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("raghav:hero-action", onHeroAction);
     };
   }, [
     screenFocused,
@@ -312,6 +326,8 @@ const HomeExperience = () => {
       />
       <Navbar />
       <SpatialHUD />
+      <SingularityPreloader />
+      <PerformanceGuard />
 
       <div className="relative z-10">
         <Hero />
@@ -362,31 +378,41 @@ const App = () => {
     <BrowserRouter>
       <AuthProvider>
         <ExperienceProvider>
-          <Routes>
-            <Route path="/" element={<HomeExperience />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/tax-calculator" element={<TaxCalculator />} />
-            <Route path="/speed" element={<Speed />} />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/study-planner"
-              element={
-                <ProtectedRoute>
-                  <StudyPlanner />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/grade-flow" element={<GradeFlow />} />
-            <Route path="/resume-screener" element={<ResumeScreener />} />
-            <Route path="/pulse" element={<Pulse />} />
-          </Routes>
+          <CommandPalette />
+          <Suspense
+            fallback={
+              <div className="flex min-h-screen items-center justify-center gap-3 bg-[#09090B] font-mono text-xs uppercase tracking-widest text-[#E8B86D]">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF7A1A]" />
+                <span>Initializing Stage...</span>
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<HomeExperience />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/tax-calculator" element={<TaxCalculator />} />
+              <Route path="/speed" element={<Speed />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/study-planner"
+                element={
+                  <ProtectedRoute>
+                    <StudyPlanner />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/grade-flow" element={<GradeFlow />} />
+              <Route path="/resume-screener" element={<ResumeScreener />} />
+              <Route path="/pulse" element={<Pulse />} />
+            </Routes>
+          </Suspense>
         </ExperienceProvider>
       </AuthProvider>
     </BrowserRouter>

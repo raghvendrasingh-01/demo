@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -550,6 +550,27 @@ const ArchitectureModal = ({
   onClose: () => void;
   onLaunch: (route: string) => void;
 }) => {
+  const [activeLayer, setActiveLayer] = useState<string | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setActiveLayer(null);
+    setCopiedUrl(false);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [project]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (!project) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -558,6 +579,21 @@ const ArchitectureModal = ({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [project, onClose]);
+
+  const handleCopyUrl = () => {
+    if (!project) return;
+    const url = `${window.location.origin}${project.sourceCodeLink}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    playClickChime();
+    setCopiedUrl(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedUrl(false);
+      copyTimerRef.current = null;
+    }, 1800);
+  };
 
   return (
     <AnimatePresence>
@@ -619,6 +655,46 @@ const ArchitectureModal = ({
               </div>
 
               <div>
+                <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#E8B86D]">
+                  System Pipeline Flow
+                </h4>
+                <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+                  {project.architecture.stackBreakdown.map((item, idx) => {
+                    const active = activeLayer === item.layer;
+                    return (
+                      <Fragment key={item.layer}>
+                        <button
+                          type="button"
+                          onMouseEnter={() => {
+                            playHoverTick();
+                            setActiveLayer(item.layer);
+                          }}
+                          onClick={() => {
+                            playHoverTick();
+                            setActiveLayer((prev) =>
+                              prev === item.layer ? null : item.layer
+                            );
+                          }}
+                          className={`cursor-target shrink-0 rounded-lg border px-3 py-1.5 font-mono text-[11px] font-semibold transition-all ${
+                            active
+                              ? "border-[#FF7A1A] bg-[#FF7A1A]/15 text-[#F5F0E6]"
+                              : "border-[#E8B86D]/25 bg-[#1A1816] text-[#B8B0A4] hover:border-[#FF7A1A]/60 hover:text-[#F5F0E6]"
+                          }`}
+                        >
+                          {item.layer}
+                        </button>
+                        {idx < project.architecture.stackBreakdown.length - 1 && (
+                          <span className="shrink-0 font-mono text-xs text-[#E8B86D]/40">
+                            →
+                          </span>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
                 <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF7A1A]">
                   System Design &amp; Data Flow
                 </h4>
@@ -644,43 +720,69 @@ const ArchitectureModal = ({
                   Tech Stack Breakdown
                 </h4>
                 <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {project.architecture.stackBreakdown.map((item) => (
-                    <div
-                      key={item.layer}
-                      className="rounded-xl border border-[#E8B86D]/20 bg-[#1A1816]/90 p-3"
-                    >
-                      <div className="font-display text-xs font-bold text-[#F5F0E6]">
-                        {item.layer}
+                  {project.architecture.stackBreakdown.map((item) => {
+                    const highlighted = activeLayer === item.layer;
+                    return (
+                      <div
+                        key={item.layer}
+                        onMouseEnter={() => {
+                          playHoverTick();
+                          setActiveLayer(item.layer);
+                        }}
+                        className={`rounded-xl border bg-[#1A1816]/90 p-3 transition-all ${
+                          highlighted
+                            ? "border-[#FF7A1A]/80 shadow-[0_0_24px_rgba(255,122,26,0.16)]"
+                            : "border-[#E8B86D]/20"
+                        }`}
+                      >
+                        <div className="font-display text-xs font-bold text-[#F5F0E6]">
+                          {item.layer}
+                        </div>
+                        <div className="mt-1 text-xs leading-relaxed text-[#B8B0A4]">
+                          {item.detail}
+                        </div>
                       </div>
-                      <div className="mt-1 text-xs leading-relaxed text-[#B8B0A4]">
-                        {item.detail}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-[#E8B86D]/20 pt-4">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8B86D]/20 pt-4">
               <button
                 type="button"
-                onClick={onClose}
-                className="cursor-target rounded-xl border border-[#E8B86D]/25 px-4 py-2 font-mono text-xs font-semibold text-[#A8A29E] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+                data-cursor-label="Copy"
+                onClick={handleCopyUrl}
+                className={`cursor-target rounded-xl border px-4 py-2 font-mono text-xs font-semibold transition ${
+                  copiedUrl
+                    ? "border-[#00CEA8]/60 bg-[#00CEA8]/15 text-[#00CEA8]"
+                    : "border-[#E8B86D]/25 bg-[#1A1816] text-[#E8B86D] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+                }`}
               >
-                Close
+                {copiedUrl ? "Copied ✓" : "Copy Live URL"}
               </button>
-              <button
-                type="button"
-                data-cursor-label="Open"
-                onClick={() => {
-                  playClickChime();
-                  onClose();
-                  onLaunch(project.sourceCodeLink);
-                }}
-                className="cursor-target rounded-xl bg-[#FF7A1A] px-5 py-2 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
-              >
-                Launch Live App -&gt;
-              </button>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="cursor-target rounded-xl border border-[#E8B86D]/25 px-4 py-2 font-mono text-xs font-semibold text-[#A8A29E] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  data-cursor-label="Open"
+                  onClick={() => {
+                    playClickChime();
+                    onClose();
+                    onLaunch(project.sourceCodeLink);
+                  }}
+                  className="cursor-target rounded-xl bg-[#FF7A1A] px-5 py-2 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
+                >
+                  Launch Live App -&gt;
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>

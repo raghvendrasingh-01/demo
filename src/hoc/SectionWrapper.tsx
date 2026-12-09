@@ -62,7 +62,7 @@ const SectionWrapper = (
           <div
             ref={cardRef}
             data-spatial-card="true"
-            className="spatial-paper-sheet relative overflow-hidden rounded-3xl p-5 sm:p-8 lg:p-10"
+            className="spatial-paper-sheet relative rounded-3xl p-5 sm:p-8 lg:p-10 [overflow:clip]"
           >
             {paperMarks && (
               <img

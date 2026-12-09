@@ -776,6 +776,16 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.0,
           }}
+          onCreated={({ gl }) => {
+            gl.domElement.addEventListener("webglcontextlost", (e) => {
+              e.preventDefault();
+              window.dispatchEvent(
+                new CustomEvent("raghav:webgl-degraded", {
+                  detail: { reason: "context-lost" },
+                })
+              );
+            });
+          }}
         >
           <Suspense fallback={null}>
             <TunnelScene scrollRef={scrollRef} reducedMotion={reducedMotion} />
