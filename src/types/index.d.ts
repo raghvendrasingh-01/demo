@@ -56,7 +56,10 @@ export type TLiveAppLink = {
   accent: string;
 };
 
-export type TService = Required<Omit<TCommonProps, "name">>;
+export type TService = {
+  summary: string;
+  stack: string[];
+} & Required<Omit<TCommonProps, "name">>;
 
 export type TMotion = {
   direction: "up" | "down" | "left" | "right" | "";

@@ -204,8 +204,23 @@ const EarthScene = ({
     const dir = new THREE.Vector3(...indiaPos).normalize();
     return new THREE.Quaternion().setFromUnitVectors(up, dir);
   }, [indiaPos]);
+  const paintFramesRef = useRef(0);
+  const paintedRef = useRef(false);
 
   useFrame((state, delta) => {
+    if (!paintedRef.current && state.gl?.domElement && state.size.width > 120) {
+      paintFramesRef.current += 1;
+      if (paintFramesRef.current < 2) {
+        state.invalidate();
+      } else {
+        paintedRef.current = true;
+        const domEl = state.gl.domElement;
+        window.requestAnimationFrame(() => {
+          domEl.dataset.sceneReady = "true";
+          window.dispatchEvent(new CustomEvent("raghav:webgl-painted", { detail: domEl }));
+        });
+      }
+    }
     if (tiltGroupRef.current && !reducedMotion) {
       tiltGroupRef.current.rotation.x = THREE.MathUtils.lerp(
         tiltGroupRef.current.rotation.x,

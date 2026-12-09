@@ -78,7 +78,8 @@ const TargetCursor = ({
     const style = document.createElement('style');
     document.head.appendChild(style);
 
-    const pointer = { x: 0, y: 0, inside: false, seen: false, pressed: false };
+    const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
+    const pointer = { x: 0, y: 0, inside: false, overEditable: false, seen: false, pressed: false };
     const centerX = { x: 0, v: 0 };
     const centerY = { x: 0, v: 0 };
     const halfW = { x: 0, v: 0 };
@@ -110,8 +111,15 @@ const TargetCursor = ({
       }
       const selector = scope ? '[data-target-cursor-scope]' : 'html';
       const rule =
-        s.hideDefaultCursor && pointer.inside ? `${selector}, ${selector} * { cursor: none !important; }` : '';
+        s.hideDefaultCursor && pointer.inside
+          ? `${selector}, ${selector} *:not(input):not(textarea):not(select):not([contenteditable="true"]) { cursor: none !important; } ${selector} input, ${selector} textarea, ${selector} [contenteditable="true"], ${selector} [contenteditable="true"] * { cursor: text !important; } ${selector} select { cursor: pointer !important; }`
+          : '';
       if (style.textContent !== rule) style.textContent = rule;
+    };
+
+    const isEditableAt = (x, y, element) => {
+      const node = element || document.elementFromPoint(x, y);
+      return !!node?.closest?.(EDITABLE_SELECTOR);
     };
 
     const findTarget = (x, y, element) => {
@@ -143,12 +151,13 @@ const TargetCursor = ({
 
       if (target && !target.isConnected) lockOn(null);
       const rect = target ? target.getBoundingClientRect() : null;
-      const locked = !!rect && pointer.inside;
+      const visible = pointer.inside && !pointer.overEditable;
+      const locked = !!rect && visible;
       const snapW = 4.6 / s.hoverDuration;
       const snapK = snapW * snapW;
       const snapC = 2 * 0.62 * snapW;
 
-      spring(presence, pointer.inside ? 1 : 0, 260, 32, dt);
+      spring(presence, visible ? 1 : 0, visible ? 280 : 620, visible ? 32 : 50, dt);
       spring(lock, locked ? 1 : 0, snapK, 2 * snapW, dt);
       spring(press, pointer.pressed && s.clickEffect ? 1 : 0, 900, 40, dt);
 
@@ -253,7 +262,7 @@ const TargetCursor = ({
       root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
 
       const resting =
-        !pointer.inside &&
+        (!pointer.inside || pointer.overEditable) &&
         presence.x < 0.002 &&
         Math.abs(presence.v) < 0.002 &&
         Math.abs(lock.x) < 0.002 &&
@@ -292,7 +301,8 @@ const TargetCursor = ({
         pointer.inside = inside;
         hideCursor();
       }
-      lockOn(inside ? findTarget(pointer.x, pointer.y, event.target) : null);
+      pointer.overEditable = inside && isEditableAt(pointer.x, pointer.y, event.target);
+      lockOn(inside && !pointer.overEditable ? findTarget(pointer.x, pointer.y, event.target) : null);
       wake();
     };
 
@@ -309,6 +319,7 @@ const TargetCursor = ({
 
     const onLeave = () => {
       pointer.inside = false;
+      pointer.overEditable = false;
       pointer.pressed = false;
       lockOn(null);
       hideCursor();
@@ -317,7 +328,8 @@ const TargetCursor = ({
 
     const onScroll = () => {
       if (!pointer.inside) return;
-      lockOn(findTarget(pointer.x, pointer.y));
+      pointer.overEditable = isEditableAt(pointer.x, pointer.y);
+      lockOn(pointer.overEditable ? null : findTarget(pointer.x, pointer.y));
       wake();
     };
 

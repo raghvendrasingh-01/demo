@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import Tilt from "react-parallax-tilt";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -8,6 +7,7 @@ import { projects } from "../../constants";
 import { fadeIn } from "../../utils/motion";
 import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
+import { SpotlightCard } from "../atoms/SpotlightCard";
 import type { TProject, TProjectCategory } from "../../types";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
@@ -18,6 +18,8 @@ const CATEGORIES: (TProjectCategory | "All")[] = [
   "Interactive 3D",
   "Productivity",
 ];
+
+const GITHUB_BASE_URL = "https://github.com/raghvendrasingh-01";
 
 const ProjectPreview = ({ project }: { project: TProject }) => {
   switch (project.previewId) {
@@ -267,116 +269,275 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
   }
 };
 
-const ProjectCard: React.FC<{
-  index: number;
+const ProjectActions = ({
+  project,
+  compact,
+  onLaunch,
+  onInspect,
+}: {
   project: TProject;
-  disableTilt: boolean;
+  compact: boolean;
   onLaunch: (route: string) => void;
   onInspect: (project: TProject) => void;
-}> = ({ index, project, disableTilt, onLaunch, onInspect }) => {
+}) => {
+  const repoHref = project.architecture.repoLink || GITHUB_BASE_URL;
+
   return (
+    <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-[#E8B86D]/20 pt-4">
+      <button
+        type="button"
+        data-cursor-label="Open"
+        onClick={() => {
+          playClickChime();
+          onLaunch(project.sourceCodeLink);
+        }}
+        className={`cursor-target flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#FF7A1A] font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition-all hover:bg-[#ff8f3d] active:scale-[0.98] ${
+          compact ? "flex-1 px-2.5 py-2 text-[11px]" : "flex-1 px-3 py-2 text-[11px]"
+        }`}
+      >
+        <span>Launch Live</span>
+        <svg
+          className="h-3 w-3 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2.5}
+            d="M13 7l5 5m0 0l-5 5m5-5H6"
+          />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        data-cursor-label="Specs"
+        onClick={() => {
+          playClickChime();
+          onInspect(project);
+        }}
+        className="cursor-target whitespace-nowrap rounded-xl border border-[#E8B86D]/25 bg-[#1A1816] px-2.5 py-2 font-mono text-[11px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
+      >
+        Architecture
+      </button>
+
+      <a
+        href={repoHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-cursor-label="GitHub"
+        onClick={() => playClickChime()}
+        className="cursor-target whitespace-nowrap rounded-xl border border-[#F5F0E6]/15 bg-[#121110] px-2.5 py-2 font-mono text-[11px] font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+      >
+        GitHub
+      </a>
+    </div>
+  );
+};
+
+const ProjectBentoCard = ({
+  index,
+  project,
+  isSplit,
+  spanClass,
+  disableMotionEffects,
+  onLaunch,
+  onInspect,
+}: {
+  index: number;
+  project: TProject;
+  isSplit: boolean;
+  spanClass: string;
+  disableMotionEffects: boolean;
+  onLaunch: (route: string) => void;
+  onInspect: (project: TProject) => void;
+}) => (
     <motion.div
       variants={fadeIn("up", "tween", Math.min(index * 0.04, 0.16), 0.3)}
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, amount: 0.05 }}
-      className="w-full sm:w-[350px]"
+      className={`${spanClass} h-full`}
     >
-      <Tilt
-        glareEnable={!disableTilt}
-        tiltEnable={!disableTilt}
-        tiltMaxAngleX={14}
-        tiltMaxAngleY={14}
-        glareMaxOpacity={0.18}
-        glareColor="#FF7A1A"
-        className="h-full"
+      <SpotlightCard
+        lift={!disableMotionEffects}
+        disabled={disableMotionEffects}
+        onMouseEnter={() => playHoverTick()}
+        className="group flex h-full flex-col justify-between p-5"
+        style={{
+          boxShadow:
+            "0 12px 40px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(232,184,109,0.04)",
+        }}
       >
-        <div
-          onMouseEnter={() => playHoverTick()}
-          className="group flex h-full flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#121110]/95 p-5 transition-colors duration-200 hover:border-[#FF7A1A]/60"
-          style={{
-            boxShadow: `0 12px 40px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(232,184,109,0.04)`,
-          }}
-        >
-          <div>
-            {/* Visual Thumbnail Stage */}
-            <div className="relative h-[200px] w-full overflow-hidden rounded-xl border border-[#E8B86D]/20">
+        {isSplit ? (
+          <div className="relative z-10 flex h-full flex-col gap-5 lg:flex-row">
+            <div className="relative min-h-[210px] overflow-hidden rounded-xl border border-[#E8B86D]/20 lg:min-h-[260px] lg:w-[48%] lg:shrink-0">
               <ProjectPreview project={project} />
-              <div className="pointer-events-none absolute left-2.5 bottom-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
-                <span
-                  className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]"
-                />
+              <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
                 <span>{project.category}</span>
               </div>
             </div>
 
-            {/* Title & Description */}
-            <div className="mt-4">
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="font-display text-[20px] font-bold leading-snug text-[#F5F0E6]">
+            <div className="flex flex-1 flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FF7A1A]">
+                    Flagship 0{index + 1}
+                  </span>
+                  <span className="rounded-full border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] text-[#E8B86D]">
+                    {project.badge}
+                  </span>
+                </div>
+
+                <h3 className="font-display mt-2.5 text-[21px] font-bold leading-snug text-[#F5F0E6]">
                   {project.name}
                 </h3>
+
+                <p className="mt-2 line-clamp-4 text-[13.5px] leading-relaxed text-[#B8B0A4]">
+                  {project.description}
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {project.tags.map((tag) => (
+                    <span
+                      key={tag.name}
+                      className="rounded-md border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[11px] font-medium text-[#E8B86D]"
+                    >
+                      #{tag.name}
+                    </span>
+                  ))}
+                </div>
               </div>
-              <p className="mt-2 line-clamp-3 text-[13.5px] leading-relaxed text-[#B8B0A4]">
-                {project.description}
-              </p>
+
+              <ProjectActions
+                project={project}
+                compact={false}
+                onLaunch={onLaunch}
+                onInspect={onInspect}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="relative z-10 flex h-full flex-col justify-between">
+            <div>
+              <div className="relative h-[185px] w-full overflow-hidden rounded-xl border border-[#E8B86D]/20">
+                <ProjectPreview project={project} />
+                <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
+                  <span>{project.category}</span>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <h3 className="font-display text-[18px] font-bold leading-snug text-[#F5F0E6]">
+                  {project.name}
+                </h3>
+                <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-[#B8B0A4]">
+                  {project.description}
+                </p>
+              </div>
+
+              <div className="mt-3.5 flex flex-wrap gap-1.5">
+                {project.tags.map((tag) => (
+                  <span
+                    key={tag.name}
+                    className="rounded-md border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[11px] font-medium text-[#E8B86D]"
+                  >
+                    #{tag.name}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            {/* Stack Tags */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {project.tags.map((tag) => (
-                <span
-                  key={tag.name}
-                  className="rounded-md border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[12px] font-medium text-[#E8B86D]"
-                >
-                  #{tag.name}
-                </span>
-              ))}
+            <ProjectActions
+              project={project}
+              compact={true}
+              onLaunch={onLaunch}
+              onInspect={onInspect}
+            />
+          </div>
+        )}
+      </SpotlightCard>
+    </motion.div>
+);
+
+const MOBILE_STACK_TOP = [
+  "top-20",
+  "top-24",
+  "top-28",
+  "top-32",
+  "top-36",
+  "top-40",
+];
+
+const MobileProjectStackCard = ({
+  index,
+  total,
+  project,
+  onLaunch,
+  onInspect,
+}: {
+  index: number;
+  total: number;
+  project: TProject;
+  onLaunch: (route: string) => void;
+  onInspect: (project: TProject) => void;
+}) => {
+  const depthOffset = Math.max(0, total - 1 - index);
+  const scale = Math.max(0.92, 1 - depthOffset * 0.015);
+  const topClass = MOBILE_STACK_TOP[Math.min(index, MOBILE_STACK_TOP.length - 1)];
+
+  return (
+    <div
+      className={`sticky ${topClass}`}
+      style={{
+        zIndex: index + 1,
+        transform: `scale(${scale})`,
+        transformOrigin: "top center",
+      }}
+    >
+      <div className="flex flex-col justify-between rounded-2xl border border-[#E8B86D]/25 bg-[#121110] p-4 shadow-[0_-12px_36px_rgba(0,0,0,0.88),0_18px_40px_rgba(0,0,0,0.78)]">
+        <div>
+          <div className="relative h-[180px] w-full overflow-hidden rounded-xl border border-[#E8B86D]/20">
+            <ProjectPreview project={project} />
+            <div className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full border border-[#E8B86D]/25 bg-[#09090B]/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#E8B86D]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
+              <span>{project.category}</span>
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="mt-5 flex items-center gap-2.5 border-t border-[#E8B86D]/20 pt-4">
-            <button
-              type="button"
-              data-cursor-label="Open"
-              onClick={() => {
-                playClickChime();
-                onLaunch(project.sourceCodeLink);
-              }}
-              className="cursor-target flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FF7A1A] px-4 py-2.5 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition-all hover:bg-[#ff8f3d] active:scale-[0.98]"
-            >
-              <span>Launch Live App</span>
-              <svg
-                className="h-3.5 w-3.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.5}
-                  d="M13 7l5 5m0 0l-5 5m5-5H6"
-                />
-              </svg>
-            </button>
+          <div className="mt-3.5">
+            <h3 className="font-display text-[19px] font-bold leading-snug text-[#F5F0E6]">
+              {project.name}
+            </h3>
+            <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-[#B8B0A4]">
+              {project.description}
+            </p>
+          </div>
 
-            <button
-              type="button"
-              data-cursor-label="Specs"
-              onClick={() => {
-                playClickChime();
-                onInspect(project);
-              }}
-              className="cursor-target rounded-xl border border-[#E8B86D]/25 bg-[#1A1816] px-3.5 py-2.5 font-mono text-xs font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
-            >
-              Architecture
-            </button>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {project.tags.map((tag) => (
+              <span
+                key={tag.name}
+                className="rounded-md border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[11px] font-medium text-[#E8B86D]"
+              >
+                #{tag.name}
+              </span>
+            ))}
           </div>
         </div>
-      </Tilt>
-    </motion.div>
+
+        <ProjectActions
+          project={project}
+          compact={true}
+          onLaunch={onLaunch}
+          onInspect={onInspect}
+        />
+      </div>
+    </div>
   );
 };
 
@@ -459,7 +620,7 @@ const ArchitectureModal = ({
 
               <div>
                 <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[#FF7A1A]">
-                  System Design & Data Flow
+                  System Design &amp; Data Flow
                 </h4>
                 <ul className="mt-2 space-y-2">
                   {project.architecture.systemDesign.map((step, i) => (
@@ -518,7 +679,7 @@ const ArchitectureModal = ({
                 }}
                 className="cursor-target rounded-xl bg-[#FF7A1A] px-5 py-2 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
               >
-                Launch Live App →
+                Launch Live App -&gt;
               </button>
             </div>
           </motion.div>
@@ -543,7 +704,30 @@ const Works = () => {
     return projects.filter((p) => p.category === selectedCategory);
   }, [selectedCategory]);
 
-  const disableTilt = classicView || prefersReducedMotion;
+  const flagshipCount = useMemo(
+    () =>
+      visibleProjects.filter(
+        (p) => p.previewId === "pulse" || p.previewId === "resume"
+      ).length,
+    [visibleProjects]
+  );
+
+  const standardCount = visibleProjects.length - flagshipCount;
+
+  const getSpanClass = (project: TProject) => {
+    const isFlagship =
+      project.previewId === "pulse" || project.previewId === "resume";
+    if (isFlagship) {
+      return flagshipCount === 1
+        ? "col-span-12 lg:col-span-12"
+        : "col-span-12 lg:col-span-6";
+    }
+    if (standardCount <= 2) return "col-span-12 md:col-span-6 lg:col-span-6";
+    if (standardCount === 3) return "col-span-12 md:col-span-6 lg:col-span-4";
+    return "col-span-12 md:col-span-6 lg:col-span-3";
+  };
+
+  const disableMotionEffects = classicView || prefersReducedMotion;
 
   return (
     <>
@@ -582,13 +766,32 @@ const Works = () => {
         </div>
       </div>
 
-      <div className="mt-12 flex flex-wrap justify-center gap-7 lg:justify-start">
+      <div className="mt-12 hidden grid-cols-12 gap-6 md:grid">
+        {visibleProjects.map((project, index) => {
+          const isFlagship =
+            project.previewId === "pulse" || project.previewId === "resume";
+          return (
+            <ProjectBentoCard
+              key={project.id}
+              index={index}
+              project={project}
+              isSplit={isFlagship}
+              spanClass={getSpanClass(project)}
+              disableMotionEffects={disableMotionEffects}
+              onLaunch={(route) => navigate(route)}
+              onInspect={setInspectedProject}
+            />
+          );
+        })}
+      </div>
+
+      <div className="mt-10 flex flex-col gap-6 pb-8 md:hidden">
         {visibleProjects.map((project, index) => (
-          <ProjectCard
+          <MobileProjectStackCard
             key={project.id}
             index={index}
+            total={visibleProjects.length}
             project={project}
-            disableTilt={disableTilt}
             onLaunch={(route) => navigate(route)}
             onInspect={setInspectedProject}
           />

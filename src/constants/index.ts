@@ -106,18 +106,30 @@ const services: TService[] = [
   {
     title: "Web Developer",
     icon: web,
+    summary:
+      "Architecting full-stack web experiences with crisp motion choreography, 3D WebGL viewports, and responsive design systems.",
+    stack: ["TypeScript", "React", "Tailwind CSS"],
   },
   {
     title: "AI Developer",
     icon: mobile,
+    summary:
+      "Building applied intelligence systems combining deterministic scheduling engines, semantic embeddings, and grounded RAG workflows.",
+    stack: ["FastAPI", "NLP / RAG", "Python"],
   },
   {
     title: "Programmer",
     icon: backend,
+    summary:
+      "Shipping reliable end-to-end software with clean architecture, predictable state machines, and pragmatic systems tooling.",
+    stack: ["Java", "Node.js", "Docker"],
   },
   {
     title: "DSA Enthusiast",
     icon: creator,
+    summary:
+      "Applying algorithmic problem solving, graph traversal, and complexity optimization across scheduling and real-time UI engines.",
+    stack: ["Graphs", "Dynamic Prog", "C++ / Java"],
   },
 ];
 

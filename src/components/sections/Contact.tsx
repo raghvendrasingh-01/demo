@@ -6,19 +6,27 @@ import { SectionWrapper } from "../../hoc";
 import { fadeIn } from "../../utils/motion";
 import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
-import { playClickChime } from "../../utils/sound";
+import { SpotlightCard } from "../atoms/SpotlightCard";
+import { useExperienceControls } from "../../context/ExperienceContext";
+import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const INITIAL_STATE = Object.fromEntries(
   Object.keys(config.contact.form).map((input) => [input, ""])
 );
 
-// Get your free access key from https://web3forms.com/
 const WEB3FORMS_ACCESS_KEY = "1021e0a2-2d4b-480d-97c6-999ccbe6b40e";
+
+const tileBaseClass =
+  "cursor-target group flex items-center justify-between gap-3 rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-4 py-3 text-left transition-colors duration-200 hover:border-[#FF7A1A]/65";
 
 const Contact = () => {
   const formRef = useRef<HTMLFormElement>(null);
+  const { classicView, prefersReducedMotion, jumpToStage } =
+    useExperienceControls();
   const [form, setForm] = useState(INITIAL_STATE);
   const [loading, setLoading] = useState(false);
+
+  const disableMotionEffects = classicView || prefersReducedMotion;
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | undefined
@@ -72,53 +80,168 @@ const Contact = () => {
     <div className="flex flex-col-reverse gap-10 xl:mt-4 xl:flex-row">
       <motion.div
         variants={fadeIn("up", "tween", 0.08, 0.45)}
-        className="flex-[0.75] rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 p-6 transition-colors hover:border-[#FF7A1A]/60 sm:p-8"
+        className="flex flex-[0.75] flex-col gap-4"
       >
-        <Header useMotion={false} {...config.contact} />
-
-        <form
-          ref={formRef}
-          onSubmit={handleSubmit}
-          className="mt-10 flex flex-col gap-6"
+        <SpotlightCard
+          disabled={disableMotionEffects}
+          className="p-6 sm:p-8"
         >
-          {Object.keys(config.contact.form).map((input) => {
-            const { span, placeholder } =
-              config.contact.form[input as keyof typeof config.contact.form];
-            const Component = input === "message" ? "textarea" : "input";
+          <Header useMotion={false} {...config.contact} />
 
-            return (
-              <label key={input} className="flex flex-col">
-                <span className="mb-3 font-medium text-[#F5F0E6]">{span}</span>
-                <Component
-                  type={input === "email" ? "email" : "text"}
-                  name={input}
-                  value={form[`${input}`]}
-                  onChange={handleChange}
-                  placeholder={placeholder}
-                  className="rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-6 py-4 font-medium text-[#F5F0E6] outline-none transition placeholder:text-[#B8B0A4]/60 focus:border-[#FF7A1A]"
-                  {...(input === "message" && { rows: 6 })}
-                />
-              </label>
-            );
-          })}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <button
-              type="submit"
-              data-cursor-label="Send"
-              className="cursor-target shadow-primary w-fit rounded-xl bg-[#FF7A1A] px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition hover:bg-[#ff8f3d]"
-            >
-              {loading ? "Sending..." : "Send"}
-            </button>
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            className="mt-8 flex flex-col gap-5"
+          >
+            {Object.keys(config.contact.form).map((input) => {
+              const { span, placeholder } =
+                config.contact.form[input as keyof typeof config.contact.form];
+              const Component = input === "message" ? "textarea" : "input";
 
-            <a
-              href={`mailto:${config.html.email}`}
-              data-cursor-label="Email"
-              className="cursor-target font-mono text-xs font-medium text-[#E8B86D] underline decoration-[#E8B86D]/30 underline-offset-4 hover:text-[#FF7A1A]"
-            >
-              {config.html.email}
-            </a>
-          </div>
-        </form>
+              return (
+                <label key={input} className="flex flex-col">
+                  <span className="mb-2.5 font-medium text-[#F5F0E6]">
+                    {span}
+                  </span>
+                  <Component
+                    type={input === "email" ? "email" : "text"}
+                    name={input}
+                    value={form[`${input}`]}
+                    onChange={handleChange}
+                    placeholder={placeholder}
+                    className="rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-5 py-3.5 font-medium text-[#F5F0E6] outline-none transition placeholder:text-[#B8B0A4]/60 focus:border-[#FF7A1A]"
+                    {...(input === "message" && { rows: 5 })}
+                  />
+                </label>
+              );
+            })}
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+              <button
+                type="submit"
+                data-cursor-label="Send"
+                onMouseEnter={() => playHoverTick()}
+                className="cursor-target shadow-primary w-fit rounded-xl bg-[#FF7A1A] px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition hover:bg-[#ff8f3d]"
+              >
+                {loading ? "Sending..." : "Send"}
+              </button>
+
+              <span className="font-mono text-[11px] text-[#B8B0A4]">
+                Direct Dispatch • Web3Forms
+              </span>
+            </div>
+          </form>
+        </SpotlightCard>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <a
+            href={`mailto:${config.html.email}`}
+            data-cursor-label="Email"
+            onMouseEnter={() => playHoverTick()}
+            onClick={() => playClickChime()}
+            className={tileBaseClass}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                {!disableMotionEffects && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF7A1A] opacity-60" />
+                )}
+                <span className="relative h-2 w-2 rounded-full bg-[#FF7A1A]" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6]">
+                  Email
+                </p>
+                <p className="truncate font-mono text-[11px] text-[#B8B0A4]">
+                  {config.html.email}
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-sm text-[#E8B86D] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#FF7A1A]">
+              →
+            </span>
+          </a>
+
+          <a
+            href="https://github.com/raghvendrasingh-01"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label="GitHub"
+            onMouseEnter={() => playHoverTick()}
+            onClick={() => playClickChime()}
+            className={tileBaseClass}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#00CEA8]" />
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6]">
+                  GitHub
+                </p>
+                <p className="truncate font-mono text-[11px] text-[#B8B0A4]">
+                  @raghvendrasingh-01
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-sm text-[#E8B86D] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#FF7A1A]">
+              →
+            </span>
+          </a>
+
+          <a
+            href="https://www.linkedin.com/in/raghvendra-singh-480ab536b/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label="LinkedIn"
+            onMouseEnter={() => playHoverTick()}
+            onClick={() => playClickChime()}
+            className={tileBaseClass}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#00CEA8]" />
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6]">
+                  LinkedIn
+                </p>
+                <p className="truncate font-mono text-[11px] text-[#B8B0A4]">
+                  Raghvendra Singh
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-sm text-[#E8B86D] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#FF7A1A]">
+              →
+            </span>
+          </a>
+
+          <button
+            type="button"
+            data-cursor-label="Arcade"
+            onMouseEnter={() => playHoverTick()}
+            onClick={() => {
+              playClickChime();
+              jumpToStage("projects");
+            }}
+            className={tileBaseClass}
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                {!disableMotionEffects && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF7A1A] opacity-60" />
+                )}
+                <span className="relative h-2 w-2 rounded-full bg-[#FF7A1A]" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6]">
+                  Live Arcade
+                </p>
+                <p className="truncate font-mono text-[11px] text-[#B8B0A4]">
+                  6 Interactive Apps
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 font-mono text-sm text-[#E8B86D] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#FF7A1A]">
+              →
+            </span>
+          </button>
+        </div>
       </motion.div>
 
       <motion.div

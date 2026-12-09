@@ -1,8 +1,10 @@
 export const HANDOFF_EDGE = 0.022;
 
 export interface StageZoneBounds {
+  entryStart: number;
   entryEnd: number;
   exitStart: number;
+  exitEnd: number;
 }
 
 export interface ZoneState {
@@ -21,33 +23,40 @@ export function computeStageZones(
   const vh = Math.max(1, viewportH);
   const span = vh + h;
 
-  const flatShiftPx = Math.min(180, Math.max(40, (vh - h) * 0.5 + 140));
-  const rawEntry = (vh - flatShiftPx) / span;
-  const entryEnd = Math.max(0.25, Math.min(0.35, rawEntry));
+  const entryStart = Math.max(0.02, Math.min(0.2, (0.2 * vh) / span));
+  const exitEnd = Math.max(0.76, Math.min(0.98, 1 - (0.28 * vh) / span));
 
-  const rawExit = (h + flatShiftPx) / span;
-  const minExit = Math.max(0.65, entryEnd + 0.16);
-  const maxExit = disableExit ? 0.76 : 0.75;
+  const flatShiftPx = Math.min(180, Math.max(40, (vh - h) * 0.5 + 120));
+  const rawEntry = (vh - flatShiftPx) / span;
+  const entryEnd = Math.max(entryStart + 0.14, Math.min(0.4, rawEntry));
+
+  const rawExit = (h + flatShiftPx * 0.7) / span;
+  const minExit = Math.max(entryEnd + 0.12, 0.56);
+  const maxExit = disableExit
+    ? Math.max(minExit, exitEnd - 0.08)
+    : Math.max(minExit, exitEnd - 0.15);
   const exitStart = Math.max(minExit, Math.min(maxExit, rawExit));
 
-  return { entryEnd, exitStart };
+  return { entryStart, entryEnd, exitStart, exitEnd };
 }
 
 export function getZoneState(
   v: number,
   disableExit: boolean,
   entryEnd: number,
-  exitStart: number
+  exitStart: number,
+  entryStart = 0,
+  exitEnd = 1
 ): ZoneState {
   if (v < entryEnd) {
     return {
-      edge: clamp01((entryEnd - v) / entryEnd),
+      edge: clamp01((entryEnd - v) / Math.max(0.01, entryEnd - entryStart)),
       dir: -1,
     };
   }
   if (!disableExit && v > exitStart) {
     return {
-      edge: clamp01((v - exitStart) / (1 - exitStart)),
+      edge: clamp01((v - exitStart) / Math.max(0.01, exitEnd - exitStart)),
       dir: 1,
     };
   }

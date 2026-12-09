@@ -355,6 +355,8 @@ const ConstellationScene = ({
   const labelGroupRef = useRef<THREE.Group>(null);
   const labelTextRef = useRef<HTMLSpanElement>(null);
   const labelDotRef = useRef<HTMLSpanElement>(null);
+  const paintFramesRef = useRef(0);
+  const paintedRef = useRef(false);
 
   const selectedNameRef = useRef(selectedTechName);
   const activeCategoryRef = useRef(activeCategory);
@@ -416,6 +418,19 @@ const ConstellationScene = ({
   }, [lineGeometry, lineMaterial]);
 
   useFrame((state, delta) => {
+    if (!paintedRef.current && state.gl?.domElement && state.size.width > 120) {
+      paintFramesRef.current += 1;
+      if (paintFramesRef.current < 2) {
+        state.invalidate();
+      } else {
+        paintedRef.current = true;
+        const domEl = state.gl.domElement;
+        window.requestAnimationFrame(() => {
+          domEl.dataset.sceneReady = "true";
+          window.dispatchEvent(new CustomEvent("raghav:webgl-painted", { detail: domEl }));
+        });
+      }
+    }
     const t = state.clock.getElapsedTime();
     const reduced = reducedMotionRef.current;
     const hoveredName = hoveredTechNameRef.current;

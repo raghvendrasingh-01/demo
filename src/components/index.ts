@@ -8,7 +8,6 @@ import Hero from "./sections/Hero";
 import Navbar from "./layout/Navbar";
 import TargetCursor from "./layout/TargetCursor";
 import Dock from "./layout/Dock";
-import PaperCrumple from "./layout/PaperCrumple";
 import About from "./sections/About";
 import Tech from "./sections/Tech";
 import Works from "./sections/Works";
@@ -20,7 +19,6 @@ export {
   Navbar,
   TargetCursor,
   Dock,
-  PaperCrumple,
   About,
   Tech,
   Works,

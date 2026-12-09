@@ -1,11 +1,39 @@
-/**
- * Captures a live DOM section card (including nested Three.js WebGL canvases,
- * images, SVG icons, form inputs, and Tailwind styles) onto an offscreen
- * HTMLCanvasElement so it can be texture-mapped onto the 3D spherical crumple mesh.
- */
-
 let cachedStyleCss: string | null = null;
 const imageDataUrlCache = new Map<string, string>();
+const snapshotCache = new Map<string, HTMLCanvasElement>();
+const pendingWebglSnapshots = new WeakSet<HTMLCanvasElement>();
+
+interface CanvasBlitRect {
+  canvas: HTMLCanvasElement;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  br: number;
+  pillText: string;
+  pillX: number;
+  pillY: number;
+  pillW: number;
+  pillH: number;
+}
+
+function traceRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
 
 function collectSameOriginCss(): string {
   if (cachedStyleCss !== null) return cachedStyleCss;
@@ -17,12 +45,10 @@ function collectSameOriginCss(): string {
       if (!rules) continue;
       for (let j = 0; j < rules.length; j++) {
         const rule = rules[j];
-        // Skip external @import rules so SVG foreignObject does not stall on external fetches
         if (rule.type === CSSRule.IMPORT_RULE) continue;
         chunks.push(rule.cssText);
       }
     } catch {
-      // Cross-origin stylesheet (e.g., Google Fonts stylesheet); skip safely
     }
   }
   cachedStyleCss = chunks.join("\n");
@@ -52,9 +78,24 @@ function imageElementToDataUrl(img: HTMLImageElement): string | null {
   }
 }
 
+export function getCachedCardSnapshot(
+  cacheKey: string,
+  width: number,
+  height: number
+): HTMLCanvasElement | null {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  return snapshotCache.get(`${cacheKey}:${w}x${h}`) ?? null;
+}
+
+export function isPendingWebglSnapshot(canvas: HTMLCanvasElement): boolean {
+  return pendingWebglSnapshots.has(canvas);
+}
+
 export async function captureCardSnapshot(
   cardEl: HTMLElement,
-  revealHiddenMotion = false
+  revealHiddenMotion = false,
+  cacheKey?: string
 ): Promise<HTMLCanvasElement | null> {
   if (typeof document === "undefined" || typeof XMLSerializer === "undefined") {
     return null;
@@ -63,16 +104,24 @@ export async function captureCardSnapshot(
   const h = Math.max(1, Math.round(cardEl.offsetHeight));
   if (w <= 2 || h <= 2) return null;
 
+  const fullKey = cacheKey ? `${cacheKey}:${w}x${h}` : null;
+  if (fullKey) {
+    const existing = snapshotCache.get(fullKey);
+    if (existing) return existing;
+  }
+
+  const cardRect = cardEl.getBoundingClientRect();
+  const rectScaleX = cardRect.width > 0 ? cardRect.width / w : 1;
+  const rectScaleY = cardRect.height > 0 ? cardRect.height / h : 1;
+
   const clone = cardEl.cloneNode(true) as HTMLElement;
   clone.style.width = `${w}px`;
   clone.style.height = `${h}px`;
   clone.style.margin = "0";
   clone.style.boxSizing = "border-box";
 
-  // Remove any overlay canvas inside clone
   clone.querySelectorAll("[data-crumple-canvas]").forEach((el) => el.remove());
 
-  // Sync live form values into attributes so serialized XHTML retains user text
   const origInputs = cardEl.querySelectorAll("input");
   const cloneInputs = clone.querySelectorAll("input");
   origInputs.forEach((inp, idx) => {
@@ -89,35 +138,90 @@ export async function captureCardSnapshot(
     if (target) target.textContent = ta.value;
   });
 
-  // Replace live WebGL/2D canvases (EarthCanvas, TechConstellationCanvas) with PNG snapshots
+  const blits: CanvasBlitRect[] = [];
+  let hasPendingWebgl = false;
+
   const origCanvases = Array.from(cardEl.querySelectorAll("canvas")).filter(
     (c) => !c.hasAttribute("data-crumple-canvas")
   );
   const cloneCanvases = Array.from(clone.querySelectorAll("canvas"));
   origCanvases.forEach((origCanvas, idx) => {
     const cloneCanvas = cloneCanvases[idx];
-    if (!cloneCanvas || origCanvas.width <= 0 || origCanvas.height <= 0) return;
-    try {
-      const dataUrl = origCanvas.toDataURL("image/png");
-      const img = document.createElement("img");
-      img.setAttribute("data-from-canvas", "1");
-      img.src = dataUrl;
-      img.alt = "";
-      img.className = cloneCanvas.className;
-      const cs = getComputedStyle(origCanvas);
-      img.style.cssText = cloneCanvas.style.cssText;
-      img.style.width = cs.width || `${origCanvas.clientWidth}px`;
-      img.style.height = cs.height || `${origCanvas.clientHeight}px`;
-      img.style.display = "block";
-      cloneCanvas.replaceWith(img);
-    } catch {
-      // Ignore if canvas cannot be read
+    if (!cloneCanvas) return;
+
+    const r = origCanvas.getBoundingClientRect();
+    const cs = getComputedStyle(origCanvas);
+    const rx = (r.left - cardRect.left) / rectScaleX;
+    const ry = (r.top - cardRect.top) / rectScaleY;
+    const rw = r.width / rectScaleX;
+    const rh = r.height / rectScaleY;
+    const parentFrame = origCanvas.closest("#tech > div, #contact > div") || origCanvas.parentElement?.parentElement?.parentElement;
+    const parentCs = parentFrame ? getComputedStyle(parentFrame) : cs;
+    const br = parseFloat(parentCs.borderRadius) || parseFloat(cs.borderRadius) || 14;
+
+    let pillText = "";
+    let pillX = 0;
+    let pillY = 0;
+    let pillW = 0;
+    let pillH = 0;
+    const overlayPill = parentFrame?.querySelector<HTMLElement>(":scope > div.pointer-events-none");
+    if (overlayPill && overlayPill.textContent?.trim()) {
+      const pr = overlayPill.getBoundingClientRect();
+      pillText = overlayPill.textContent.trim();
+      pillX = (pr.left - cardRect.left) / rectScaleX;
+      pillY = (pr.top - cardRect.top) / rectScaleY;
+      pillW = pr.width / rectScaleX;
+      pillH = pr.height / rectScaleY;
     }
+
+    if (origCanvas.dataset.sceneReady !== "true") {
+      hasPendingWebgl = true;
+    } else if (origCanvas.width > 0 && origCanvas.height > 0 && rw > 2 && rh > 2) {
+      blits.push({
+        canvas: origCanvas,
+        x: rx,
+        y: ry,
+        w: rw,
+        h: rh,
+        br,
+        pillText,
+        pillX,
+        pillY,
+        pillW,
+        pillH,
+      });
+    }
+
+    const r3fWrap = cloneCanvas.parentElement?.parentElement;
+    if (r3fWrap) {
+      Array.from(r3fWrap.children).forEach((child) => {
+        if (!child.contains(cloneCanvas)) child.remove();
+      });
+    }
+
+    const placeholder = document.createElement("div");
+    placeholder.className = cloneCanvas.className;
+    placeholder.style.cssText = cloneCanvas.style.cssText;
+    placeholder.style.width =
+      cs.width && cs.width !== "auto"
+        ? cs.width
+        : `${Math.max(1, origCanvas.clientWidth)}px`;
+    placeholder.style.height =
+      cs.height && cs.height !== "auto"
+        ? cs.height
+        : `${Math.max(1, origCanvas.clientHeight)}px`;
+    placeholder.style.display = "block";
+    placeholder.style.boxSizing = "border-box";
+    placeholder.style.borderRadius = cs.borderRadius || "16px";
+    placeholder.style.backgroundColor = "#121110";
+    placeholder.style.backgroundImage =
+      "radial-gradient(circle at 50% 45%, rgba(255, 122, 26, 0.12) 0%, rgba(18, 17, 16, 0.96) 72%)";
+    placeholder.style.border = "1px solid rgba(255, 122, 26, 0.35)";
+    cloneCanvas.replaceWith(placeholder);
   });
 
-  // Inline same-origin <img> sources so SVG foreignObject stays self-contained & untainted
   const origImgs = Array.from(cardEl.querySelectorAll("img"));
-  const cloneImgs = Array.from(clone.querySelectorAll<HTMLImageElement>("img:not([data-from-canvas])"));
+  const cloneImgs = Array.from(clone.querySelectorAll<HTMLImageElement>("img"));
   cloneImgs.forEach((cloneImg, idx) => {
     const origImg = origImgs[idx];
     if (!origImg) return;
@@ -128,8 +232,6 @@ export async function captureCardSnapshot(
     }
   });
 
-  // When pre-capturing an offscreen section before Framer whileInView fires,
-  // un-hide motion wrappers inside the clone so entry uncrumpling reveals real content.
   if (revealHiddenMotion) {
     const allCloneEls = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
     allCloneEls.forEach((el) => {
@@ -205,6 +307,61 @@ export async function captureCardSnapshot(
         }
         ctx.clearRect(0, 0, outW, outH);
         ctx.drawImage(img, 0, 0, w, h, 0, 0, outW, outH);
+
+        for (const item of blits) {
+          try {
+            ctx.save();
+            traceRoundedRect(
+              ctx,
+              item.x * scale,
+              item.y * scale,
+              item.w * scale,
+              item.h * scale,
+              item.br * scale
+            );
+            ctx.clip();
+            ctx.drawImage(
+              item.canvas,
+              item.x * scale,
+              item.y * scale,
+              item.w * scale,
+              item.h * scale
+            );
+            ctx.restore();
+
+            if (item.pillText && item.pillW > 10 && item.pillH > 10) {
+              ctx.save();
+              const px = item.pillX * scale;
+              const py = item.pillY * scale;
+              const pw = item.pillW * scale;
+              const ph = item.pillH * scale;
+              traceRoundedRect(ctx, px, py, pw, ph, ph * 0.5);
+              ctx.fillStyle = "rgba(18, 17, 16, 0.92)";
+              ctx.fill();
+              ctx.lineWidth = Math.max(1, scale);
+              ctx.strokeStyle = "rgba(232, 184, 109, 0.25)";
+              ctx.stroke();
+              ctx.fillStyle = "#F5F0E6";
+              ctx.font = `${Math.round(11 * scale)}px "JetBrains Mono", monospace`;
+              ctx.textBaseline = "middle";
+              ctx.textAlign = "center";
+              ctx.fillText(item.pillText, px + pw * 0.5, py + ph * 0.5);
+              ctx.restore();
+            }
+          } catch {
+          }
+        }
+
+        if (hasPendingWebgl) {
+          pendingWebglSnapshots.add(out);
+        } else if (fullKey) {
+          for (const key of Array.from(snapshotCache.keys())) {
+            if (key.startsWith(`${cacheKey}:`) && key !== fullKey) {
+              snapshotCache.delete(key);
+            }
+          }
+          snapshotCache.set(fullKey, out);
+        }
         resolve(out);
       } catch {
         resolve(null);
