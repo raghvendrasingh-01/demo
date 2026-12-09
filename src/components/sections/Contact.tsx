@@ -104,14 +104,16 @@ const Contact = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <button
               type="submit"
-              className="shadow-primary w-fit rounded-xl bg-[#FF7A1A] px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition hover:bg-[#ff8f3d]"
+              data-cursor-label="Send"
+              className="cursor-target shadow-primary w-fit rounded-xl bg-[#FF7A1A] px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition hover:bg-[#ff8f3d]"
             >
               {loading ? "Sending..." : "Send"}
             </button>
 
             <a
               href={`mailto:${config.html.email}`}
-              className="font-mono text-xs font-medium text-[#E8B86D] underline decoration-[#E8B86D]/30 underline-offset-4 hover:text-[#FF7A1A]"
+              data-cursor-label="Email"
+              className="cursor-target font-mono text-xs font-medium text-[#E8B86D] underline decoration-[#E8B86D]/30 underline-offset-4 hover:text-[#FF7A1A]"
             >
               {config.html.email}
             </a>

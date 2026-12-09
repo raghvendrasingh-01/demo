@@ -98,15 +98,17 @@ const Hero = () => {
               >
                 <button
                   type="button"
+                  data-cursor-label="Arcade"
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => jumpToStage("projects")}
-                  className="rounded-full bg-[#FF7A1A] text-[#09090B] font-semibold px-4 py-1.5 text-xs shadow-[0_0_24px_rgba(255,122,26,0.35)] transition hover:bg-[#ff8f3d]"
+                  className="cursor-target rounded-full bg-[#FF7A1A] text-[#09090B] font-semibold px-4 py-1.5 text-xs shadow-[0_0_24px_rgba(255,122,26,0.35)] transition hover:bg-[#ff8f3d]"
                 >
                   Explore 6 Live Apps →
                 </button>
 
                 <button
                   type="button"
+                  data-cursor-label={screenFocused ? "Reset" : "Terminal"}
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => {
                     playClickChime();
@@ -116,7 +118,7 @@ const Hero = () => {
                       requestOpenTerminal();
                     }
                   }}
-                  className="hidden rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-4 py-1.5 font-mono text-xs font-semibold text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A] sm:inline-flex"
+                  className="cursor-target hidden rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-4 py-1.5 font-mono text-xs font-semibold text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A] sm:inline-flex"
                 >
                   {screenFocused
                     ? "Release 3D Monitor"
@@ -125,12 +127,13 @@ const Hero = () => {
 
                 <button
                   type="button"
+                  data-cursor-label={classicView ? "3D Mode" : "Classic"}
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => {
                     playClickChime();
                     toggleClassicView();
                   }}
-                  className="rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-xs font-medium text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A]"
+                  className="cursor-target rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-xs font-medium text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A]"
                 >
                   {classicView ? "Switch to 3D Journey" : "Skip to Classic View"}
                 </button>
@@ -150,8 +153,9 @@ const Hero = () => {
           <button
             type="button"
             aria-label="Scroll to Overview"
+            data-cursor-label="Scroll"
             onClick={() => jumpToStage("about")}
-            className={`bg-transparent ${
+            className={`cursor-target rounded-3xl bg-transparent ${
               screenFocused
                 ? "pointer-events-none"
                 : "pointer-events-auto cursor-pointer"

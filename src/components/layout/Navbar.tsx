@@ -68,7 +68,7 @@ const Navbar = () => {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
         <Link
           to="/"
-          className="flex items-center gap-2.5"
+          className="cursor-target flex items-center gap-2.5"
           onClick={() => {
             playClickChime();
             jumpToStage("hero");
@@ -95,6 +95,7 @@ const Navbar = () => {
                   href={`#${nav.id}`}
                   aria-keyshortcuts={nav.id.charAt(0)}
                   title={`${nav.title} (${nav.id.charAt(0).toUpperCase()})`}
+                  className="cursor-target inline-block"
                   onMouseEnter={() => playHoverTick()}
                   onClick={(e) => {
                     e.preventDefault();
@@ -117,7 +118,7 @@ const Navbar = () => {
                 setAppsOpen((prev) => !prev);
               }}
               aria-expanded={appsOpen}
-              className="flex items-center gap-2 rounded-full border border-[#FF7A1A]/50 bg-[#FF7A1A]/15 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/25"
+              className="cursor-target flex items-center gap-2 rounded-full border border-[#FF7A1A]/50 bg-[#FF7A1A]/15 px-3.5 py-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/25"
             >
               <span className="h-2 w-2 rounded-full bg-[#FF7A1A] shadow-[0_0_8px_#FF7A1A]" />
               <span>Live Apps</span>
@@ -142,7 +143,7 @@ const Navbar = () => {
                         setAppsOpen(false);
                         navigate(app.route);
                       }}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#FF7A1A]/10"
+                      className="cursor-target flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#FF7A1A]/10"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-xs font-semibold text-[#F5F0E6]">
@@ -175,7 +176,7 @@ const Navbar = () => {
               onClick={toggleSound}
               aria-label={soundEnabled ? "Mute UI sounds" : "Enable UI sounds"}
               title={soundEnabled ? "Sound Effects: On" : "Sound Effects: Muted"}
-              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium uppercase tracking-wider transition ${
+              className={`cursor-target flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium uppercase tracking-wider transition ${
                 soundEnabled
                   ? "border-[#FF7A1A]/60 bg-[#FF7A1A]/15 text-[#FF7A1A]"
                   : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#A8A29E] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
@@ -227,7 +228,7 @@ const Navbar = () => {
             type="button"
             onClick={toggleSound}
             aria-label={soundEnabled ? "Mute UI sounds" : "Enable UI sounds"}
-            className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider ${
+            className={`cursor-target rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wider ${
               soundEnabled
                 ? "border-[#FF7A1A]/60 bg-[#FF7A1A]/15 text-[#FF7A1A]"
                 : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#A8A29E]"
@@ -239,7 +240,7 @@ const Navbar = () => {
           <img
             src={toggle ? close : menu}
             alt="menu"
-            className="h-[26px] w-[26px] cursor-pointer object-contain"
+            className="cursor-target h-[26px] w-[26px] cursor-pointer object-contain"
             onClick={() => setToggle(!toggle)}
           />
 
@@ -258,6 +259,7 @@ const Navbar = () => {
                 >
                   <a
                     href={`#${nav.id}`}
+                    className="cursor-target inline-block"
                     onClick={(e) => {
                       e.preventDefault();
                       setToggle(false);
@@ -284,7 +286,7 @@ const Navbar = () => {
                       setToggle(false);
                       navigate(app.route);
                     }}
-                    className="rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1.5 text-left font-mono text-[11px] font-medium text-[#F5F0E6] transition hover:border-[#FF7A1A]"
+                    className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1.5 text-left font-mono text-[11px] font-medium text-[#F5F0E6] transition hover:border-[#FF7A1A]"
                   >
                     {app.command}
                   </button>

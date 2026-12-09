@@ -88,7 +88,7 @@ const Tech = () => {
                 }
               }}
               onMouseEnter={() => playHoverTick()}
-              className={`rounded-full border px-4 py-1.5 font-mono text-xs font-semibold tracking-wide transition-all ${
+              className={`cursor-target rounded-full border px-4 py-1.5 font-mono text-xs font-semibold tracking-wide transition-all ${
                 active
                   ? "border-[#FF7A1A] bg-[#FF7A1A]/15 text-[#F5F0E6] shadow-[0_0_20px_rgba(255,122,26,0.3)]"
                   : "border-[#E8B86D]/20 bg-[#121110]/90 text-[#B8B0A4] hover:border-[#FF7A1A]/60 hover:text-[#F5F0E6]"
@@ -159,8 +159,9 @@ const Tech = () => {
                 {matchingProjects.length > 0 && (
                   <button
                     type="button"
+                    data-cursor-label="Arcade"
                     onClick={() => jumpToStage("projects")}
-                    className="font-mono text-xs font-medium text-[#FF7A1A] hover:underline"
+                    className="cursor-target font-mono text-xs font-medium text-[#FF7A1A] hover:underline"
                   >
                     View in Arcade →
                   </button>
@@ -191,11 +192,12 @@ const Tech = () => {
                       </div>
                       <button
                         type="button"
+                        data-cursor-label="Open"
                         onClick={() => {
                           playClickChime();
                           navigate(project.sourceCodeLink);
                         }}
-                        className="shrink-0 rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1 font-mono text-xs font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A] hover:text-[#09090B]"
+                        className="cursor-target shrink-0 rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1 font-mono text-xs font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A] hover:text-[#09090B]"
                       >
                         Launch
                       </button>
@@ -214,7 +216,7 @@ const Tech = () => {
                       );
                       if (three) setSelectedTech(three);
                     }}
-                    className="font-mono font-semibold text-[#FF7A1A] underline"
+                    className="cursor-target font-mono font-semibold text-[#FF7A1A] underline"
                   >
                     Three JS
                   </button>{" "}
@@ -227,7 +229,7 @@ const Tech = () => {
                       );
                       if (react) setSelectedTech(react);
                     }}
-                    className="font-mono font-semibold text-[#E8B86D] underline"
+                    className="cursor-target font-mono font-semibold text-[#E8B86D] underline"
                   >
                     React JS
                   </button>{" "}
@@ -256,7 +258,7 @@ const Tech = () => {
                     onMouseEnter={() => {
                       playHoverTick();
                     }}
-                    className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-medium transition-all ${
+                    className={`cursor-target rounded-lg border px-2.5 py-1 font-mono text-[11px] font-medium transition-all ${
                       selected
                         ? "border-[#FF7A1A] bg-[#FF7A1A]/20 text-[#F5F0E6]"
                         : "border-[#E8B86D]/20 bg-[#1A1816] text-[#E8B86D] hover:border-[#FF7A1A]/60 hover:text-[#F5F0E6]"

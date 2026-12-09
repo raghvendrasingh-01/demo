@@ -1,7 +1,12 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 import { styles } from "../constants/styles";
 import { useExperienceControls } from "../context/ExperienceContext";
+import {
+  getCreasedPaperTextures,
+  type CreasedPaperTextures,
+} from "../utils/creasedPaperOverlay";
 
 interface Props {
   Component: React.ElementType;
@@ -13,8 +18,35 @@ const SectionWrapper = (
   idName: Props["idName"]
 ) =>
   function HOC() {
+    const cardRef = useRef<HTMLDivElement>(null);
     const { classicView, prefersReducedMotion } = useExperienceControls();
     const spatialActive = !classicView && !prefersReducedMotion;
+    const [paperMarks, setPaperMarks] = useState<CreasedPaperTextures | null>(
+      null
+    );
+
+    useLayoutEffect(() => {
+      if (!spatialActive || !cardRef.current) {
+        setPaperMarks(null);
+        return;
+      }
+      const el = cardRef.current;
+      const update = () => {
+        const w = el.offsetWidth || 1152;
+        const h = el.offsetHeight || 860;
+        const next = getCreasedPaperTextures(idName, w, h);
+        if (next) {
+          setPaperMarks((prev) =>
+            prev && prev.baseUrl === next.baseUrl ? prev : next
+          );
+        }
+      };
+      update();
+      const ro =
+        typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+      ro?.observe(el);
+      return () => ro?.disconnect();
+    }, [spatialActive]);
 
     return (
       <motion.section
@@ -27,8 +59,30 @@ const SectionWrapper = (
         <span className="hash-span">&nbsp;</span>
 
         {spatialActive ? (
-          <div className="rounded-3xl border border-white/10 bg-[#09080c]/82 p-5 shadow-[0_0_80px_rgba(145,94,255,0.12)] sm:p-8 lg:p-10">
-            <Component />
+          <div
+            ref={cardRef}
+            data-spatial-card="true"
+            className="spatial-paper-sheet relative overflow-hidden rounded-3xl p-5 sm:p-8 lg:p-10"
+          >
+            {paperMarks && (
+              <img
+                aria-hidden="true"
+                src={paperMarks.baseUrl}
+                alt=""
+                className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover opacity-95"
+              />
+            )}
+            <div className="relative z-10">
+              <Component />
+            </div>
+            {paperMarks && (
+              <img
+                aria-hidden="true"
+                src={paperMarks.highlightUrl}
+                alt=""
+                className="pointer-events-none absolute inset-0 z-20 h-full w-full select-none object-cover opacity-65"
+              />
+            )}
           </div>
         ) : (
           <Component />

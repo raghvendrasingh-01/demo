@@ -6,6 +6,7 @@ import {
   Contact,
   Hero,
   Navbar,
+  TargetCursor,
   Tech,
   Works,
   StarsCanvas,
@@ -56,6 +57,7 @@ const findScrollableAncestor = (
 
 const HomeExperience = () => {
   const {
+    classicView,
     prefersReducedMotion,
     screenFocused,
     setScreenFocused,
@@ -225,7 +227,7 @@ const HomeExperience = () => {
         return;
       }
 
-      const step = diff * (1 - Math.exp(-16 * dt));
+      const step = diff * (1 - Math.exp(-8.5 * dt));
       currentY += step;
       const nextInt = Math.round(currentY);
       if (nextInt !== lastAppliedY) {
@@ -260,7 +262,7 @@ const HomeExperience = () => {
         lastAppliedY = Math.round(currentY);
       }
 
-      targetY = Math.min(maxScroll, Math.max(0, targetY + rawDy * 0.8));
+      targetY = Math.min(maxScroll, Math.max(0, targetY + rawDy * 2.3));
 
       if (!active) {
         active = true;
@@ -293,6 +295,14 @@ const HomeExperience = () => {
 
   return (
     <div className="bg-primary relative z-0 min-h-screen overflow-clip">
+      <TargetCursor
+        spinDuration={classicView ? 0 : 2}
+        hideDefaultCursor
+        parallaxOn={!classicView && !prefersReducedMotion}
+        cursorColor="#F5F0E6"
+        cursorColorOnTarget="#FF7A1A"
+        blendMode="difference"
+      />
       <StarsCanvas
         mode="tunnel"
         className="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
@@ -302,18 +312,37 @@ const HomeExperience = () => {
 
       <div className="relative z-10">
         <Hero />
+        {!classicView && !prefersReducedMotion && (
+          <div className="pointer-events-none h-[100vh] w-full" aria-hidden="true" />
+        )}
         <SpatialStage>
           <About />
         </SpatialStage>
+        {!classicView && !prefersReducedMotion && (
+          <div className="pointer-events-none h-[104vh] w-full" aria-hidden="true" />
+        )}
         <SpatialStage>
           <Tech />
         </SpatialStage>
+        {!classicView && !prefersReducedMotion && (
+          <div className="pointer-events-none h-[104vh] w-full" aria-hidden="true" />
+        )}
         <SpatialStage>
           <Works />
         </SpatialStage>
-        <SpatialStage disableExit>
+        {!classicView && !prefersReducedMotion && (
+          <div className="pointer-events-none h-[104vh] w-full" aria-hidden="true" />
+        )}
+        <SpatialStage>
           <Contact />
         </SpatialStage>
+        {!classicView && !prefersReducedMotion && (
+          <section
+            id="singularity"
+            aria-label="Full Black Hole Horizon"
+            className="pointer-events-none relative h-[110vh] w-full"
+          />
+        )}
       </div>
     </div>
   );

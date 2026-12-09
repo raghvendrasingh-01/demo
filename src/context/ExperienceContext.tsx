@@ -12,6 +12,7 @@ import {
   type SetStateAction,
 } from "react";
 import { playPortalTransition, setSoundEnabled } from "../utils/sound";
+import { computeStageFlatTargetY } from "../utils/spatialZones";
 
 export interface StageMeta {
   index: number;
@@ -221,7 +222,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       }
 
       // Determine active stage from section positions
-      const probeY = window.innerHeight * 0.42;
+      const probeY = window.innerHeight * 0.78;
       let nextStage = 0;
       const orderedIds = ["about", "tech", "projects", "contact"];
       for (let i = 0; i < orderedIds.length; i++) {
@@ -298,26 +299,15 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
 
         if (isInstant) {
           targetY = Math.min(maxScroll, Math.max(0, Math.round(docTop - 16)));
-        } else if (wrapper.dataset.spatialDisableExit === "true") {
-          const bottomRestV = height / (vh + height);
-          const entryEnd = Math.max(
-            0.28,
-            Math.min(0.4, bottomRestV - 0.04)
-          );
-          const minFlatY = docTop - vh + (entryEnd + 0.02) * (vh + height);
-          const idealY =
-            height < vh ? docTop - (vh - height) * 0.5 : docTop - 16;
-          targetY = Math.min(
-            maxScroll,
-            Math.max(0, Math.round(Math.max(minFlatY, idealY)))
-          );
         } else {
-          const idealY =
-            height < vh ? docTop - (vh - height) * 0.5 : docTop - 16;
-          const minFlatY = docTop - vh + 0.29 * (vh + height);
-          const maxFlatY = docTop - vh + 0.56 * (vh + height);
-          const clampedY = Math.min(maxFlatY, Math.max(minFlatY, idealY));
-          targetY = Math.min(maxScroll, Math.max(0, Math.round(clampedY)));
+          const disableExit = wrapper.dataset.spatialDisableExit === "true";
+          const computed = computeStageFlatTargetY(
+            docTop,
+            height,
+            vh,
+            disableExit
+          );
+          targetY = Math.min(maxScroll, Math.max(0, Math.round(computed)));
         }
       }
 
@@ -340,7 +330,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       const duration =
         distance < 4
           ? 0
-          : Math.min(880, Math.max(460, 380 + distance * 0.085));
+          : Math.min(1250, Math.max(600, 450 + distance * 0.095));
       const startTime = performance.now();
 
       const cleanup = () => {

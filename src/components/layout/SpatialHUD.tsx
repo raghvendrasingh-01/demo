@@ -117,7 +117,7 @@ const SpatialHUD = () => {
                   aria-label={`Jump to ${stage.label}`}
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => jumpToStage(stage.id)}
-                  className={`flex items-center justify-end gap-2 rounded-lg px-1.5 py-1 text-right transition-all ${
+                  className={`cursor-target flex items-center justify-end gap-2 rounded-lg px-1.5 py-1 text-right transition-all ${
                     active
                       ? "bg-[#FF7A1A]/15 text-[#F5F0E6]"
                       : "text-[#A8A29E] hover:bg-white/5 hover:text-[#F5F0E6]"
@@ -151,7 +151,7 @@ const SpatialHUD = () => {
                 ? "Enable 3D Spatial Journey (V)"
                 : "Skip to Classic View (V)"
             }
-            className="mt-1 rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/20"
+            className="cursor-target mt-1 rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/20"
           >
             <span className="group-hover/hud:hidden">
               {classicView ? "3D" : "Flat"}
@@ -170,7 +170,7 @@ const SpatialHUD = () => {
               playClickChime();
               setShortcutsOpen((prev) => !prev);
             }}
-            className="rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+            className="cursor-target rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
           >
             <span className="group-hover/hud:hidden">?</span>
             <span className="hidden whitespace-nowrap group-hover/hud:inline">
@@ -199,7 +199,7 @@ const SpatialHUD = () => {
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
-                className="rounded border border-[#E8B86D]/25 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] text-[#E8B86D] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+                className="cursor-target rounded border border-[#E8B86D]/25 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] text-[#E8B86D] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
               >
                 ESC
               </button>
@@ -266,7 +266,7 @@ const SpatialHUD = () => {
                 type="button"
                 aria-label={`Jump to ${stage.label}`}
                 onClick={() => jumpToStage(stage.id)}
-                className={`h-2.5 rounded-full transition-all ${
+                className={`cursor-target h-2.5 rounded-full transition-all ${
                   active
                     ? isWhiteHole
                       ? "w-6 bg-[#00cea8]"
@@ -280,7 +280,7 @@ const SpatialHUD = () => {
         <button
           type="button"
           onClick={toggleClassicView}
-          className="ml-1 rounded-full border border-[#E8B86D]/25 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#F5F0E6]"
+          className="cursor-target ml-1 rounded-full border border-[#E8B86D]/25 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#F5F0E6]"
         >
           {classicView ? "3D" : "Classic"}
         </button>

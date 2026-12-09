@@ -339,11 +339,12 @@ const ProjectCard: React.FC<{
           <div className="mt-5 flex items-center gap-2.5 border-t border-[#E8B86D]/20 pt-4">
             <button
               type="button"
+              data-cursor-label="Open"
               onClick={() => {
                 playClickChime();
                 onLaunch(project.sourceCodeLink);
               }}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FF7A1A] px-4 py-2.5 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition-all hover:bg-[#ff8f3d] active:scale-[0.98]"
+              className="cursor-target flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FF7A1A] px-4 py-2.5 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition-all hover:bg-[#ff8f3d] active:scale-[0.98]"
             >
               <span>Launch Live App</span>
               <svg
@@ -363,11 +364,12 @@ const ProjectCard: React.FC<{
 
             <button
               type="button"
+              data-cursor-label="Specs"
               onClick={() => {
                 playClickChime();
                 onInspect(project);
               }}
-              className="rounded-xl border border-[#E8B86D]/25 bg-[#1A1816] px-3.5 py-2.5 font-mono text-xs font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
+              className="cursor-target rounded-xl border border-[#E8B86D]/25 bg-[#1A1816] px-3.5 py-2.5 font-mono text-xs font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
             >
               Architecture
             </button>
@@ -439,7 +441,7 @@ const ArchitectureModal = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close architecture modal"
-                className="rounded-lg border border-[#E8B86D]/25 bg-[#1A1816] px-3 py-1.5 font-mono text-xs font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+                className="cursor-target rounded-lg border border-[#E8B86D]/25 bg-[#1A1816] px-3 py-1.5 font-mono text-xs font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
               >
                 ESC
               </button>
@@ -502,18 +504,19 @@ const ArchitectureModal = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-[#E8B86D]/25 px-4 py-2 font-mono text-xs font-semibold text-[#A8A29E] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+                className="cursor-target rounded-xl border border-[#E8B86D]/25 px-4 py-2 font-mono text-xs font-semibold text-[#A8A29E] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
               >
                 Close
               </button>
               <button
                 type="button"
+                data-cursor-label="Open"
                 onClick={() => {
                   playClickChime();
                   onClose();
                   onLaunch(project.sourceCodeLink);
                 }}
-                className="rounded-xl bg-[#FF7A1A] px-5 py-2 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
+                className="cursor-target rounded-xl bg-[#FF7A1A] px-5 py-2 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
               >
                 Launch Live App →
               </button>
@@ -566,7 +569,7 @@ const Works = () => {
                   playClickChime();
                   setSelectedCategory(category);
                 }}
-                className={`rounded-full border px-4 py-1.5 font-mono text-xs font-semibold transition-all ${
+                className={`cursor-target rounded-full border px-4 py-1.5 font-mono text-xs font-semibold transition-all ${
                   active
                     ? "border-[#FF7A1A] bg-[#FF7A1A]/20 text-[#F5F0E6] shadow-[0_0_20px_rgba(255,122,26,0.3)]"
                     : "border-[#E8B86D]/20 bg-[#121110]/90 text-[#B8B0A4] hover:border-[#FF7A1A]/60 hover:text-[#F5F0E6]"

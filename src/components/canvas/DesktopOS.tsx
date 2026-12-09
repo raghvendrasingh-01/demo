@@ -16,6 +16,7 @@ import {
   playCommandBeep,
   playHoverTick,
 } from "../../utils/sound";
+import Dock, { type DockItemData } from "../layout/Dock";
 
 type WindowId =
   | "pulse"
@@ -102,7 +103,7 @@ const ShortcutSvg = ({
   size = 32,
 }: {
   id: WindowId | "contact";
-  size?: number;
+  size?: number | string;
 }) => {
   const common = {
     width: size,
@@ -208,6 +209,7 @@ const DesktopOS = React.memo(
     const [clock, setClock] = useState(() => formatClock(new Date()));
     const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
     const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
+    const [contactUnread, setContactUnread] = useState(true);
     const [windowPos, setWindowPos] = useState<{ x: number; y: number }>({
       x: 388,
       y: 24,
@@ -626,6 +628,188 @@ const DesktopOS = React.memo(
       );
     };
 
+    const dockTileIcon = (id: WindowId | "contact", accent: string) => (
+      <span
+        className="flex h-full w-full items-center justify-center"
+        style={{
+          background: `linear-gradient(145deg, ${accent}48, rgba(20, 18, 16, 0.72))`,
+          color: "#F5F0E6",
+        }}
+      >
+        <ShortcutSvg id={id} size="1em" />
+      </span>
+    );
+
+    const dockItems: DockItemData[] = [
+      {
+        icon: dockTileIcon("apps", "#E8B86D"),
+        label: "Finder / Apps",
+        active: openWindows.includes("apps"),
+        onClick: () => toggleDockItem("apps"),
+        menu: [
+          {
+            label: activeWindow === "apps" ? "Minimize Apps" : "Open Apps Drawer",
+            onClick: () => toggleDockItem("apps"),
+          },
+          { separator: true },
+          {
+            label: "Quick Launch",
+            items: liveApps.map((app) => ({
+              label: app.title,
+              shortcut: app.badge,
+              onClick: () => {
+                playClickChime();
+                onNavigate(app.route);
+              },
+            })),
+          },
+          { separator: true },
+          {
+            label: "Zoom Desk View",
+            checked: screenFocused,
+            shortcut: "F",
+            onClick: () => {
+              playClickChime();
+              onToggleFocus();
+            },
+          },
+        ],
+      },
+      {
+        icon: dockTileIcon("terminal", "#FF7A1A"),
+        label: "Terminal.sh",
+        active: openWindows.includes("terminal"),
+        onClick: () => toggleDockItem("terminal"),
+        menu: [
+          {
+            label:
+              activeWindow === "terminal"
+                ? "Minimize Terminal"
+                : "Open Terminal",
+            shortcut: "`",
+            onClick: () => toggleDockItem("terminal"),
+          },
+          {
+            label: "List Apps",
+            onClick: () => {
+              openItem("terminal");
+              runCommand("apps");
+            },
+          },
+          {
+            label: "Clear Console",
+            onClick: () => {
+              openItem("terminal");
+              runCommand("clear");
+            },
+          },
+          { separator: true },
+          {
+            label: "Close Window",
+            disabled: !openWindows.includes("terminal"),
+            onClick: () => closeWindow("terminal"),
+          },
+        ],
+      },
+      { separator: true },
+      ...(
+        [
+          { id: "speed", label: "SpeedType", accent: "#38bdf8" },
+          { id: "resume", label: "Resume AI", accent: "#00cea8" },
+          { id: "pulse", label: "Pulse", accent: "#FF7A1A" },
+        ] as const
+      ).map((item) => {
+        const app = liveApps.find((a) => a.id === item.id);
+        return {
+          icon: dockTileIcon(item.id, item.accent),
+          label: item.label,
+          active: openWindows.includes(item.id),
+          onClick: () => toggleDockItem(item.id),
+          menu: [
+            {
+              label:
+                activeWindow === item.id
+                  ? "Minimize Preview"
+                  : "Preview Window",
+              onClick: () => toggleDockItem(item.id),
+            },
+            ...(app
+              ? [
+                  {
+                    label: "Launch Fullscreen",
+                    onClick: () => {
+                      playClickChime();
+                      onNavigate(app.route);
+                    },
+                  },
+                ]
+              : []),
+            { separator: true as const },
+            {
+              label: "Close Window",
+              disabled: !openWindows.includes(item.id),
+              onClick: () => closeWindow(item.id),
+            },
+          ],
+        };
+      }),
+      { separator: true },
+      {
+        icon: dockTileIcon("about", "#E8B86D"),
+        label: "About.md",
+        active: openWindows.includes("about"),
+        onClick: () => toggleDockItem("about"),
+        menu: [
+          {
+            label:
+              activeWindow === "about" ? "Minimize About.md" : "Open About.md",
+            onClick: () => toggleDockItem("about"),
+          },
+          {
+            label: "Jump to Overview",
+            shortcut: "1",
+            onClick: () => {
+              playClickChime();
+              onFocusScreen(false);
+              onJumpStage("about");
+            },
+          },
+          { separator: true },
+          {
+            label: "Close Window",
+            disabled: !openWindows.includes("about"),
+            onClick: () => closeWindow("about"),
+          },
+        ],
+      },
+      {
+        icon: dockTileIcon("contact", "#38bdf8"),
+        label: "Contact.mail",
+        badge: contactUnread ? 1 : false,
+        onClick: () => {
+          setContactUnread(false);
+          toggleDockItem("contact");
+        },
+        menu: [
+          {
+            label: "Open Contact Beacon",
+            shortcut: "4",
+            onClick: () => {
+              setContactUnread(false);
+              openItem("contact");
+            },
+          },
+          {
+            label: "Copy Email",
+            onClick: () => {
+              playClickChime();
+              void navigator.clipboard?.writeText(config.html.email);
+            },
+          },
+        ],
+      },
+    ];
+
     return (
       <div
         ref={rootRef}
@@ -957,50 +1141,39 @@ const DesktopOS = React.memo(
             </div>
           )}
 
-          {/* Minimal macOS-Style Floating Dock (6 Core Icons, opaque surface) */}
-          <div className="pointer-events-auto absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
-            <div className="flex items-end gap-4 rounded-[28px] border-2 border-[#E8B86D]/25 bg-[#121110] px-6 py-3 shadow-[0_16px_48px_rgba(0,0,0,0.75)]">
-              {DOCK_ITEMS.map((item) => {
-                const isOpen =
-                  item.id !== "contact" &&
-                  openWindows.includes(item.id as WindowId);
-                const isActive = activeWindow === item.id;
-                return (
-                  <button
-                    key={`dock-${item.id}`}
-                    type="button"
-                    title={item.label}
-                    aria-label={item.label}
-                    onMouseEnter={() => playHoverTick()}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleDockItem(item.id);
-                    }}
-                    className="group relative flex origin-bottom flex-col items-center transition-transform duration-150 hover:-translate-y-2 hover:scale-125"
-                  >
-                    <div
-                      className={`flex h-14 w-14 items-center justify-center rounded-2xl border-2 text-[#F5F0E6] ${
-                        isActive
-                          ? "border-[#FF7A1A] shadow-[0_0_24px_rgba(255,122,26,0.5)]"
-                          : "border-[#E8B86D]/25"
-                      }`}
-                      style={{
-                        background: `linear-gradient(145deg, ${item.accent}48, #141210)`,
-                      }}
-                    >
-                      <ShortcutSvg id={item.id} size={28} />
-                    </div>
-                    {isOpen && (
-                      <span
-                        className="mt-1 h-2 w-2 rounded-full"
-                        style={{ backgroundColor: item.accent }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Interactive React Bits Dock (Magnification, Bounce & Context Menu) */}
+          <Dock
+            items={dockItems}
+            position="bottom"
+            theme="dark"
+            baseItemSize={54}
+            magnification={76}
+            distance={180}
+            panelHeight={74}
+            gap={10}
+            roundness={0.55}
+            bounce
+            showLabels
+            showIndicators
+            showBadges
+            badgeColor="#FF7A1A"
+            accentColor="#FF7A1A"
+            className="desktop-os-dock"
+            style={{
+              zIndex: 30,
+              bottom: 16,
+              ["--dock-panel" as string]: "rgba(18, 17, 16, 0.88)",
+              ["--dock-panel-edge" as string]: "rgba(232, 184, 109, 0.28)",
+              ["--dock-panel-highlight" as string]: "rgba(245, 240, 230, 0.1)",
+              ["--dock-tile" as string]:
+                "linear-gradient(180deg, #1E1B18 0%, #141210 100%)",
+              ["--dock-tile-edge" as string]: "rgba(232, 184, 109, 0.25)",
+              ["--dock-label" as string]: "#121110",
+              ["--dock-label-ink" as string]: "#F5F0E6",
+              ["--dock-dot" as string]: "#FF7A1A",
+              ["--dock-separator" as string]: "rgba(232, 184, 109, 0.24)",
+            }}
+          />
         </div>
       </div>
     );

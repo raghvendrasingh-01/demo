@@ -431,13 +431,14 @@ const ComputersCanvas = () => {
           <button
             type="button"
             aria-keyshortcuts="f"
+            data-cursor-label={screenFocused ? "Reset" : "Focus"}
             title="Focus 3D Desktop (F)"
             onMouseEnter={() => playHoverTick()}
             onClick={() => {
               playClickChime();
               handleToggleFocus();
             }}
-            className={`rounded-full border px-4 py-1.5 font-mono text-xs font-semibold backdrop-blur-md transition-all ${
+            className={`cursor-target rounded-full border px-4 py-1.5 font-mono text-xs font-semibold backdrop-blur-md transition-all ${
               screenFocused
                 ? "border-[#FF7A1A] bg-[#FF7A1A]/20 text-[#F5F0E6] shadow-[0_0_24px_rgba(255,122,26,0.35)]"
                 : "border-[#E8B86D]/25 bg-[#121110]/85 text-[#F5F0E6] hover:border-[#FF7A1A]"
@@ -469,7 +470,7 @@ const ComputersCanvas = () => {
                   playClickChime();
                   navigate(app.route);
                 }}
-                className="rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1.5 text-left transition hover:border-[#FF7A1A] active:scale-95"
+                className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1.5 text-left transition hover:border-[#FF7A1A] active:scale-95"
               >
                 <div className="truncate font-mono text-[11px] font-semibold text-[#F5F0E6]">
                   {app.command}
