@@ -221,10 +221,16 @@ const HomeExperience = () => {
     let targetY = window.scrollY;
     let lastAppliedY = Math.round(window.scrollY);
     let lastTime = 0;
+    let lastSnappedAt = 0;
+    let lastSnappedTarget = 0;
+    let lastSnappedDir: -1 | 0 | 1 = 0;
 
     const stop = (finishedNaturally = false) => {
       active = false;
       wheelAnimatingRef.current = false;
+      if (!finishedNaturally) {
+        lastSnappedAt = 0;
+      }
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
@@ -288,45 +294,66 @@ const HomeExperience = () => {
         lastAppliedY = Math.round(currentY);
       }
 
-      const rawTarget = Math.min(
-        maxScroll,
-        Math.max(0, targetY + rawDy * 1.15)
-      );
-      let nextTarget = rawTarget;
+      const now = performance.now();
+      const rawDir: -1 | 0 | 1 = rawDy > 0 ? 1 : rawDy < 0 ? -1 : 0;
 
       if (
-        !classicViewRef.current &&
-        !screenFocusedRef.current &&
-        window.innerWidth >= 768
+        lastSnappedAt > 0 &&
+        now - lastSnappedAt <= 220 &&
+        rawDir === lastSnappedDir
       ) {
-        const isFastGesture =
-          Math.abs(rawDy) >= 85 ||
-          Math.abs(rawTarget - window.scrollY) > 220;
-        if (isFastGesture) {
-          const targets = getStageSnapTargets();
-          const landsOnStage =
-            rawTarget >= maxScroll - 24 ||
-            targets.some(
-              (t) =>
-                rawTarget >= t.minFlatY - 80 && rawTarget <= t.maxFlatY + 80
-            );
-          if (!landsOnStage && targets.length > 0) {
-            if (rawDy > 0) {
-              const ahead =
-                targets.find((t) => t.y > rawTarget) ??
-                targets.find((t) => t.y > window.scrollY);
-              if (ahead) nextTarget = ahead.y;
-            } else if (rawDy < 0) {
-              const behind =
-                [...targets].reverse().find((t) => t.y < rawTarget) ??
-                [...targets].reverse().find((t) => t.y < window.scrollY);
-              if (behind) nextTarget = behind.y;
+        targetY = lastSnappedTarget;
+      } else {
+        const rawTarget = Math.min(
+          maxScroll,
+          Math.max(0, targetY + rawDy * 1.15)
+        );
+        let nextTarget = rawTarget;
+
+        if (
+          !classicViewRef.current &&
+          !screenFocusedRef.current &&
+          window.innerWidth >= 768
+        ) {
+          const isFastGesture =
+            Math.abs(rawDy) >= 85 ||
+            Math.abs(rawTarget - window.scrollY) > 220;
+          if (isFastGesture) {
+            const targets = getStageSnapTargets();
+            const landsOnStage =
+              rawTarget >= maxScroll - 24 ||
+              targets.some(
+                (t) =>
+                  rawTarget >= t.minFlatY - 80 && rawTarget <= t.maxFlatY + 80
+              );
+            if (!landsOnStage && targets.length > 0) {
+              if (rawDy > 0) {
+                const ahead =
+                  targets.find((t) => t.y > rawTarget) ??
+                  targets.find((t) => t.y > window.scrollY);
+                if (ahead) {
+                  nextTarget = ahead.y;
+                  lastSnappedAt = now;
+                  lastSnappedTarget = ahead.y;
+                  lastSnappedDir = 1;
+                }
+              } else if (rawDy < 0) {
+                const behind =
+                  [...targets].reverse().find((t) => t.y < rawTarget) ??
+                  [...targets].reverse().find((t) => t.y < window.scrollY);
+                if (behind) {
+                  nextTarget = behind.y;
+                  lastSnappedAt = now;
+                  lastSnappedTarget = behind.y;
+                  lastSnappedDir = -1;
+                }
+              }
             }
           }
         }
-      }
 
-      targetY = nextTarget;
+        targetY = nextTarget;
+      }
 
       if (!active) {
         active = true;
@@ -372,6 +399,7 @@ const HomeExperience = () => {
     let settleTimer = 0;
     let snapRaf = 0;
     let snapping = false;
+    let snapDir: -1 | 0 | 1 = 0;
     let spatialJumping = false;
     let ignoreProgrammaticUntil = 0;
     let fastScroll = false;
@@ -379,6 +407,8 @@ const HomeExperience = () => {
     let lastFastPeakAt = 0;
     let slowSinceAfterPause = 0;
     let lastDir: -1 | 0 | 1 = 0;
+    let burstDy = 0;
+    let burstStartAt = 0;
     let samples: Array<{ t: number; y: number }> = [
       { t: performance.now(), y: window.scrollY },
     ];
@@ -395,6 +425,7 @@ const HomeExperience = () => {
         window.cancelAnimationFrame(snapRaf);
         snapRaf = 0;
       }
+      snapDir = 0;
       if (snapping) {
         snapping = false;
         ignoreProgrammaticUntil = performance.now() + 80;
@@ -457,6 +488,7 @@ const HomeExperience = () => {
       const startY = window.scrollY;
       if (Math.abs(targetY - startY) <= 2) return;
       snapping = true;
+      snapDir = targetY > startY ? 1 : -1;
       const startTime = performance.now();
       const duration = 380;
 
@@ -470,6 +502,7 @@ const HomeExperience = () => {
         });
         if (p >= 1) {
           snapping = false;
+          snapDir = 0;
           snapRaf = 0;
           ignoreProgrammaticUntil = performance.now() + 80;
           samples = [{ t: performance.now(), y: targetY }];
@@ -560,7 +593,6 @@ const HomeExperience = () => {
 
     const onWheelVelocity = (e: WheelEvent) => {
       if (document.querySelector('[aria-modal="true"]')) return;
-      cancelSnapGlide();
       if (e.ctrlKey || e.metaKey) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
 
@@ -572,13 +604,29 @@ const HomeExperience = () => {
             : e.deltaY;
 
       if (Math.abs(rawDy) === 0) return;
+
+      if (snapping) {
+        if (Math.sign(rawDy) !== snapDir || Math.abs(rawDy) >= 25) {
+          cancelSnapGlide();
+        } else {
+          return;
+        }
+      }
+
       if (findScrollableAncestor(e.target, rawDy)) return;
+
+      const now = performance.now();
+      if (now - burstStartAt > 180 || Math.sign(rawDy) !== Math.sign(burstDy)) {
+        burstDy = 0;
+        burstStartAt = now;
+      }
+      burstDy += rawDy;
 
       lastDir = rawDy > 0 ? 1 : -1;
 
-      if (Math.abs(rawDy) >= 85) {
+      if (Math.abs(rawDy) >= 85 || Math.abs(burstDy) >= 240) {
         fastScroll = true;
-        lastFastPeakAt = performance.now();
+        lastFastPeakAt = now;
         slowSinceAfterPause = 0;
       }
     };
@@ -594,7 +642,7 @@ const HomeExperience = () => {
         fastScroll &&
         !wheelAnimatingRef.current &&
         recentSpeed !== null &&
-        recentSpeed < 180 &&
+        recentSpeed < 240 &&
         now - lastFastPeakAt >= 60
       ) {
         const maxScroll = Math.max(
