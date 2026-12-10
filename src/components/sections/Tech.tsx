@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
 
 import { TechConstellationCanvas } from "../canvas";
 import { SectionWrapper } from "../../hoc";
@@ -35,7 +34,6 @@ const CATEGORY_ROLES: Record<TTechCategory, string> = {
 };
 
 const Tech = () => {
-  const navigate = useNavigate();
   const { classicView, prefersReducedMotion, jumpToStage } =
     useExperienceControls();
   const [selectedTech, setSelectedTech] = useState<TTechnology>(
@@ -339,17 +337,26 @@ const Tech = () => {
                                 {project.category} • {project.badge}
                               </p>
                             </div>
-                            <button
-                              type="button"
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               data-cursor-label="Open"
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.preventDefault();
                                 playClickChime();
-                                navigate(project.sourceCodeLink);
+                                if (/^https?:\/\//i.test(project.liveUrl)) {
+                                  window.open(
+                                    project.liveUrl,
+                                    "_blank",
+                                    "noopener,noreferrer"
+                                  );
+                                }
                               }}
                               className="cursor-target shrink-0 rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1 font-mono text-xs font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A] hover:text-[#09090B]"
                             >
                               Launch
-                            </button>
+                            </a>
                           </div>
                         ))}
                       </div>

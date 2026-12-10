@@ -26,6 +26,7 @@ export type TProject = {
   accentColor: string;
   badge: string;
   image?: string;
+  liveUrl: string;
   sourceCodeLink: string;
   architecture: TProjectArchitecture;
 } & Required<Pick<TCommonProps, "name">>;
@@ -51,6 +52,7 @@ export type TLiveAppLink = {
   title: string;
   subtitle: string;
   route: string;
+  liveUrl: string;
   badge: string;
   command: string;
   accent: string;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { styles } from "../../constants/styles";
 import { liveApps, navLinks } from "../../constants";
@@ -12,7 +12,6 @@ import {
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 const Navbar = () => {
-  const navigate = useNavigate();
   const [toggle, setToggle] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -138,14 +137,23 @@ const Navbar = () => {
                 </div>
                 <div className="mt-1 space-y-1">
                   {liveApps.map((app) => (
-                    <button
+                    <a
                       key={app.id}
-                      type="button"
+                      href={app.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       onMouseEnter={() => playHoverTick()}
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
                         playClickChime();
                         setAppsOpen(false);
-                        navigate(app.route);
+                        if (/^https?:\/\//i.test(app.liveUrl)) {
+                          window.open(
+                            app.liveUrl,
+                            "_blank",
+                            "noopener,noreferrer"
+                          );
+                        }
                       }}
                       className="cursor-target flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-[#FF7A1A]/10"
                     >
@@ -166,7 +174,7 @@ const Navbar = () => {
                       >
                         {app.badge}
                       </span>
-                    </button>
+                    </a>
                   ))}
                 </div>
               </div>
@@ -325,18 +333,27 @@ const Navbar = () => {
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {liveApps.map((app) => (
-                  <button
+                  <a
                     key={app.id}
-                    type="button"
-                    onClick={() => {
+                    href={app.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
                       playClickChime();
                       setToggle(false);
-                      navigate(app.route);
+                      if (/^https?:\/\//i.test(app.liveUrl)) {
+                        window.open(
+                          app.liveUrl,
+                          "_blank",
+                          "noopener,noreferrer"
+                        );
+                      }
                     }}
                     className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-1.5 text-left font-mono text-[11px] font-medium text-[#F5F0E6] transition hover:border-[#FF7A1A]"
                   >
                     {app.command}
-                  </button>
+                  </a>
                 ))}
               </div>
             </div>

@@ -365,6 +365,17 @@ const ComputersCanvas = () => {
     setScreenFocused((prev) => !prev);
   }, [setScreenFocused]);
 
+  const handleLaunchTarget = useCallback(
+    (target: string) => {
+      if (/^https?:\/\//i.test(target)) {
+        window.open(target, "_blank", "noopener,noreferrer");
+        return;
+      }
+      navigate(target);
+    },
+    [navigate]
+  );
+
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 500px)");
     setIsMobile(mediaQuery.matches);
@@ -428,7 +439,7 @@ const ComputersCanvas = () => {
         <Suspense fallback={<CanvasLoader />}>
           <ComputersScene
             isMobile={isMobile}
-            onNavigate={navigate}
+            onNavigate={handleLaunchTarget}
             onJumpStage={jumpToStage}
             scrollRef={scrollRef}
             screenFocused={screenFocused}
@@ -484,7 +495,7 @@ const ComputersCanvas = () => {
                 type="button"
                 onClick={() => {
                   playClickChime();
-                  navigate(app.route);
+                  handleLaunchTarget(app.liveUrl);
                 }}
                 className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1.5 text-left transition hover:border-[#FF7A1A] active:scale-95"
               >

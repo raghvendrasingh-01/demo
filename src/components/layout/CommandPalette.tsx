@@ -206,10 +206,16 @@ const CommandPalette = () => {
       id: `app-${app.id}`,
       group: "Launch Live Apps",
       title: app.title,
-      subtitle: app.route,
+      subtitle: app.liveUrl,
       badge: app.badge,
-      keywords: `app launch ${app.id} ${app.command} ${app.subtitle} ${app.route}`,
-      onExecute: () => navigate(app.route),
+      keywords: `app launch ${app.id} ${app.command} ${app.subtitle} ${app.route} ${app.liveUrl}`,
+      onExecute: () => {
+        if (/^https?:\/\//i.test(app.liveUrl)) {
+          window.open(app.liveUrl, "_blank", "noopener,noreferrer");
+        } else {
+          navigate(app.route);
+        }
+      },
     }));
 
     const quickActions: CommandItem[] = [

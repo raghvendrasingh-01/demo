@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
 
 import { SectionWrapper } from "../../hoc";
 import { projects } from "../../constants";
@@ -280,16 +279,20 @@ const ProjectActions = ({
   onLaunch: (route: string) => void;
   onInspect: (project: TProject) => void;
 }) => {
-  const repoHref = project.architecture.repoLink || GITHUB_BASE_URL;
+  const repoHref =
+    project.architecture.repoLink || project.liveUrl || GITHUB_BASE_URL;
 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-[#E8B86D]/20 pt-4">
-      <button
-        type="button"
+      <a
+        href={project.liveUrl}
+        target="_blank"
+        rel="noopener noreferrer"
         data-cursor-label="Open"
-        onClick={() => {
+        onClick={(e) => {
+          e.preventDefault();
           playClickChime();
-          onLaunch(project.sourceCodeLink);
+          onLaunch(project.liveUrl);
         }}
         className={`cursor-target flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#FF7A1A] font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition-all hover:bg-[#ff8f3d] active:scale-[0.98] ${
           compact ? "flex-1 px-2.5 py-2 text-[11px]" : "flex-1 px-3 py-2 text-[11px]"
@@ -309,7 +312,7 @@ const ProjectActions = ({
             d="M13 7l5 5m0 0l-5 5m5-5H6"
           />
         </svg>
-      </button>
+      </a>
 
       <button
         type="button"
@@ -577,7 +580,7 @@ const ArchitectureModal = ({
 
   const handleCopyUrl = () => {
     if (!project) return;
-    const url = `${window.location.origin}${project.sourceCodeLink}`;
+    const url = project.liveUrl;
     navigator.clipboard?.writeText(url).catch(() => {});
     playClickChime();
     setCopiedUrl(true);
@@ -617,8 +620,8 @@ const ArchitectureModal = ({
                   <span className="rounded-full border border-[#E8B86D]/20 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#E8B86D]">
                     {project.category}
                   </span>
-                  <span className="font-mono text-[11px] text-[#A8A29E]">
-                    Route: {project.sourceCodeLink}
+                  <span className="truncate font-mono text-[11px] text-[#A8A29E]">
+                    {project.liveUrl}
                   </span>
                 </div>
                 <h3
@@ -771,7 +774,7 @@ const ArchitectureModal = ({
                   onClick={() => {
                     playClickChime();
                     onClose();
-                    onLaunch(project.sourceCodeLink);
+                    onLaunch(project.liveUrl);
                   }}
                   className="cursor-target rounded-xl bg-[#FF7A1A] px-5 py-2 text-xs font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
                 >
@@ -787,7 +790,6 @@ const ArchitectureModal = ({
 };
 
 const Works = () => {
-  const navigate = useNavigate();
   const { classicView, prefersReducedMotion } = useExperienceControls();
   const [selectedCategory, setSelectedCategory] = useState<
     TProjectCategory | "All"
@@ -795,6 +797,12 @@ const Works = () => {
   const [inspectedProject, setInspectedProject] = useState<TProject | null>(
     null
   );
+
+  const launchExternal = (url: string) => {
+    if (/^https?:\/\//i.test(url)) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
 
   const visibleProjects = useMemo(() => {
     if (selectedCategory === "All") return projects;
@@ -875,7 +883,7 @@ const Works = () => {
               isSplit={isFlagship}
               spanClass={getSpanClass(project)}
               disableMotionEffects={disableMotionEffects}
-              onLaunch={(route) => navigate(route)}
+              onLaunch={launchExternal}
               onInspect={setInspectedProject}
             />
           );
@@ -889,7 +897,7 @@ const Works = () => {
             index={index}
             total={visibleProjects.length}
             project={project}
-            onLaunch={(route) => navigate(route)}
+            onLaunch={launchExternal}
             onInspect={setInspectedProject}
           />
         ))}
@@ -898,7 +906,7 @@ const Works = () => {
       <ArchitectureModal
         project={inspectedProject}
         onClose={() => setInspectedProject(null)}
-        onLaunch={(route) => navigate(route)}
+        onLaunch={launchExternal}
       />
     </>
   );

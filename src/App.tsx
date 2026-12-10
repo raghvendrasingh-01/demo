@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { useEffect, useRef } from "react";
 
 import {
   About,
@@ -17,22 +17,11 @@ import CommandPalette from "./components/layout/CommandPalette";
 import SingularityPreloader from "./components/layout/SingularityPreloader";
 import PerformanceGuard from "./components/layout/PerformanceGuard";
 import { config } from "./constants/config";
-import { AuthProvider } from "./context/AuthContext";
 import {
   ExperienceProvider,
   useExperienceControls,
 } from "./context/ExperienceContext";
 import { playClickChime } from "./utils/sound";
-import ProtectedRoute from "./components/ProtectedRoute";
-
-const TaxCalculator = lazy(() => import("./pages/TaxCalculator"));
-const Speed = lazy(() => import("./pages/Speed"));
-const StudyPlanner = lazy(() => import("./pages/StudyPlanner"));
-const GradeFlow = lazy(() => import("./pages/GradeFlow"));
-const ResumeScreener = lazy(() => import("./pages/ResumeScreener"));
-const Pulse = lazy(() => import("./pages/Pulse"));
-const Login = lazy(() => import("./pages/Login"));
-const Dashboard = lazy(() => import("./pages/Dashboard"));
 
 const findScrollableAncestor = (
   target: EventTarget | null,
@@ -376,45 +365,13 @@ const App = () => {
 
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ExperienceProvider>
-          <CommandPalette />
-          <Suspense
-            fallback={
-              <div className="flex min-h-screen items-center justify-center gap-3 bg-[#09090B] font-mono text-xs uppercase tracking-widest text-[#E8B86D]">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF7A1A]" />
-                <span>Initializing Stage...</span>
-              </div>
-            }
-          >
-            <Routes>
-              <Route path="/" element={<HomeExperience />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/tax-calculator" element={<TaxCalculator />} />
-              <Route path="/speed" element={<Speed />} />
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/study-planner"
-                element={
-                  <ProtectedRoute>
-                    <StudyPlanner />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/grade-flow" element={<GradeFlow />} />
-              <Route path="/resume-screener" element={<ResumeScreener />} />
-              <Route path="/pulse" element={<Pulse />} />
-            </Routes>
-          </Suspense>
-        </ExperienceProvider>
-      </AuthProvider>
+      <ExperienceProvider>
+        <CommandPalette />
+        <Routes>
+          <Route path="/" element={<HomeExperience />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </ExperienceProvider>
     </BrowserRouter>
   );
 };

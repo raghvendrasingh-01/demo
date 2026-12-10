@@ -571,6 +571,17 @@ const DesktopOS = React.memo(
       []
     );
 
+    const launchAppTarget = useCallback(
+      (target: string) => {
+        if (/^https?:\/\//i.test(target)) {
+          window.open(target, "_blank", "noopener,noreferrer");
+          return;
+        }
+        onNavigate(target);
+      },
+      [onNavigate]
+    );
+
     const runCommand = (raw: string) => {
       const trimmed = raw.trim();
       const cmd = trimmed.toLowerCase();
@@ -945,7 +956,12 @@ const DesktopOS = React.memo(
           { type: "accent", text: `Launching ${matchedApp.title}...` },
         ]);
         playClickChime();
-        setTimeout(() => onNavigate(matchedApp.route), 180);
+        const target = matchedApp.liveUrl || matchedApp.route;
+        if (/^https?:\/\//i.test(target)) {
+          window.open(target, "_blank", "noopener,noreferrer");
+        } else {
+          setTimeout(() => launchAppTarget(target), 180);
+        }
         return;
       }
 
@@ -1151,7 +1167,7 @@ const DesktopOS = React.memo(
               shortcut: app.badge,
               onClick: () => {
                 playClickChime();
-                onNavigate(app.route);
+                launchAppTarget(app.liveUrl || app.route);
               },
             })),
           },
@@ -1231,7 +1247,7 @@ const DesktopOS = React.memo(
                     label: "Launch Fullscreen",
                     onClick: () => {
                       playClickChime();
-                      onNavigate(app.route);
+                      launchAppTarget(app.liveUrl || app.route);
                     },
                   },
                 ]
@@ -1406,7 +1422,7 @@ const DesktopOS = React.memo(
                       type="button"
                       onClick={() => {
                         playClickChime();
-                        onNavigate(activeApp.route);
+                        launchAppTarget(activeApp.liveUrl || activeApp.route);
                       }}
                       className="rounded-md border border-[#E8B86D]/40 bg-[#1A1816] px-3 py-1 font-mono text-[17px] font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A] hover:text-[#09090B]"
                     >
@@ -1469,13 +1485,13 @@ const DesktopOS = React.memo(
 
                   <div className="flex items-center justify-between border-t-2 border-[#E8B86D]/20 pt-4">
                     <span className="font-mono text-[18px] text-[#A8A29E]">
-                      Live embedded portfolio route
+                      External live project link
                     </span>
                     <button
                       type="button"
                       onClick={() => {
                         playClickChime();
-                        onNavigate(activeApp.route);
+                        launchAppTarget(activeApp.liveUrl || activeApp.route);
                       }}
                       className="rounded-xl bg-[#FF7A1A] px-7 py-2 text-[22px] font-bold text-[#09090B] transition hover:bg-[#ff8f3d]"
                     >

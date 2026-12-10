@@ -45,12 +45,22 @@ export const navLinks: TNavLink[] = [
   },
 ];
 
+export const PROJECT_LIVE_URLS = {
+  pulse: "https://github.com/raghvendrasingh-01/pulse",
+  resume: "https://github.com/raghvendrasingh-01/resume-screening-system",
+  speed: "https://github.com/raghvendrasingh-01/typing-speed-test",
+  grade: "https://github.com/raghvendrasingh-01/grade-flow",
+  study: "https://github.com/raghvendrasingh-01/ai-study-planner",
+  tax: "https://github.com/raghvendrasingh-01/tax-calculator",
+} as const;
+
 export const liveApps: TLiveAppLink[] = [
   {
     id: "pulse",
     title: "Pulse — AI Chief of Staff",
     subtitle: "Deadline radar & smart scheduler",
     route: "/pulse",
+    liveUrl: PROJECT_LIVE_URLS.pulse,
     badge: "AI",
     command: "pulse",
     accent: "#915EFF",
@@ -60,6 +70,7 @@ export const liveApps: TLiveAppLink[] = [
     title: "AI Resume Screener",
     subtitle: "FastAPI + semantic NLP matching",
     route: "/resume-screener",
+    liveUrl: PROJECT_LIVE_URLS.resume,
     badge: "NLP",
     command: "resume",
     accent: "#00cea8",
@@ -69,6 +80,7 @@ export const liveApps: TLiveAppLink[] = [
     title: "Adaptive Typing Trainer",
     subtitle: "3D mechanical keyboard + WPM",
     route: "/speed",
+    liveUrl: PROJECT_LIVE_URLS.speed,
     badge: "3D",
     command: "speed",
     accent: "#38bdf8",
@@ -78,6 +90,7 @@ export const liveApps: TLiveAppLink[] = [
     title: "GradeFlow",
     subtitle: "CGPA calculator & predictor",
     route: "/grade-flow",
+    liveUrl: PROJECT_LIVE_URLS.grade,
     badge: "UI",
     command: "grade",
     accent: "#f472b6",
@@ -87,6 +100,7 @@ export const liveApps: TLiveAppLink[] = [
     title: "AI Study Planner",
     subtitle: "Adaptive exam scheduling",
     route: "/study-planner",
+    liveUrl: PROJECT_LIVE_URLS.study,
     badge: "Auth",
     command: "study",
     accent: "#f59e0b",
@@ -96,6 +110,7 @@ export const liveApps: TLiveAppLink[] = [
     title: "Tax Calculator",
     subtitle: "FY 25-26 Old vs New regime",
     route: "/tax-calculator",
+    liveUrl: PROJECT_LIVE_URLS.tax,
     badge: "FinTech",
     command: "tax",
     accent: "#34d399",
@@ -257,7 +272,8 @@ const projects: TProject[] = [
       { name: "Supabase", color: "pink-text-gradient" },
     ],
     techStack: ["TypeScript", "React JS", "Tailwind CSS", "Node JS", "docker", "git"],
-    sourceCodeLink: "/pulse",
+    liveUrl: PROJECT_LIVE_URLS.pulse,
+    sourceCodeLink: PROJECT_LIVE_URLS.pulse,
     architecture: {
       problem:
         "Traditional to-do apps passively store tasks until deadlines are missed without accounting for free calendar bandwidth.",
@@ -290,7 +306,8 @@ const projects: TProject[] = [
       { name: "Embeddings", color: "orange-text-gradient" },
     ],
     techStack: ["React JS", "TypeScript", "CSS 3", "HTML 5", "docker", "git"],
-    sourceCodeLink: "/resume-screener",
+    liveUrl: PROJECT_LIVE_URLS.resume,
+    sourceCodeLink: PROJECT_LIVE_URLS.resume,
     architecture: {
       problem:
         "Keyword-only ATS filters miss semantically equivalent experience and give candidates zero actionable guidance on bridging missing skills.",
@@ -323,7 +340,8 @@ const projects: TProject[] = [
       { name: "Web Audio", color: "pink-text-gradient" },
     ],
     techStack: ["Three JS", "React JS", "TypeScript", "Tailwind CSS", "HTML 5"],
-    sourceCodeLink: "/speed",
+    liveUrl: PROJECT_LIVE_URLS.speed,
+    sourceCodeLink: PROJECT_LIVE_URLS.speed,
     architecture: {
       problem:
         "Static typing drills waste time on already-mastered keys instead of isolating weak keystrokes and finger transitions.",
@@ -356,7 +374,8 @@ const projects: TProject[] = [
       { name: "Tailwind", color: "green-text-gradient" },
     ],
     techStack: ["React JS", "TypeScript", "Tailwind CSS", "JavaScript", "figma"],
-    sourceCodeLink: "/grade-flow",
+    liveUrl: PROJECT_LIVE_URLS.grade,
+    sourceCodeLink: PROJECT_LIVE_URLS.grade,
     architecture: {
       problem:
         "Standard GPA tools round to discrete letter steps and cannot model continuous intra-slab grade points or future semester recovery targets.",
@@ -389,7 +408,8 @@ const projects: TProject[] = [
       { name: "Framer Motion", color: "pink-text-gradient" },
     ],
     techStack: ["React JS", "TypeScript", "Tailwind CSS", "Node JS", "figma"],
-    sourceCodeLink: "/study-planner",
+    liveUrl: PROJECT_LIVE_URLS.study,
+    sourceCodeLink: PROJECT_LIVE_URLS.study,
     architecture: {
       problem:
         "Students cram unevenly before exams because manual timetables ignore subject difficulty multipliers and spaced revision intervals.",
@@ -422,7 +442,8 @@ const projects: TProject[] = [
       { name: "Tailwind", color: "green-text-gradient" },
     ],
     techStack: ["React JS", "TypeScript", "Three JS", "Tailwind CSS", "JavaScript"],
-    sourceCodeLink: "/tax-calculator",
+    liveUrl: PROJECT_LIVE_URLS.tax,
+    sourceCodeLink: PROJECT_LIVE_URLS.tax,
     architecture: {
       problem:
         "Evaluating FY 25-26 slab thresholds, updated standard deductions, and Section 87A zero-tax eligibility across regimes is error-prone manually.",
