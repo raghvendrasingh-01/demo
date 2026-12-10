@@ -8,7 +8,6 @@ import {
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Points, PointMaterial, Preload } from "@react-three/drei";
-import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import { random } from "maath";
 import * as THREE from "three";
 import {
@@ -128,6 +127,8 @@ const HORIZON_FRAGMENT = `
 
   void main() {
     float ndotv = clamp(dot(normalize(vNormalDir), normalize(vViewDir)), 0.0, 1.0);
+    float r = 0.228 + ndotv * 0.52;
+    float opticalGlow = exp(-max(0.0, r - 0.228) * 4.6);
     vec3 raw = vec3(0.0);
 
     if (uPolarity < 0.99) {
@@ -155,15 +156,19 @@ const HORIZON_FRAGMENT = `
       vec3 creamGoldHot = vec3(1.45, 1.25, 0.92);
       vec3 copperEmber = vec3(0.55, 0.16, 0.03);
       vec3 goldMid = vec3(1.05, 0.58, 0.16);
+      vec3 moltenAmber = vec3(1.0, 0.48, 0.10);
       vec3 dopplerTone = mix(copperEmber, creamGoldHot, dopplerAsym);
       vec3 heroDustCol = mix(copperEmber, mix(goldMid, creamGoldHot, wisps * dopplerAsym * 0.8), clamp(wisps * 0.9, 0.0, 1.0)) * dustField * 0.78;
+      float bhRimGlow = opticalGlow * pow(1.0 - ndotv, 2.4);
+      vec3 bhOpticalTint = mix(moltenAmber, creamGoldHot, clamp(photonRing * 0.65 + (1.0 - ndotv) * 0.35, 0.0, 1.0));
       vec3 blackHoleCol = blackCore
         + mix(goldMid, creamGoldHot, 0.4 + 0.6 * dopplerAsym) * photonRing * (1.55 + uSpeed * 0.6) * heroRingGain * dustAbsorption
         + dopplerTone * coronaRim * (0.85 + uSpeed * 0.35) * dustAbsorption * heroRingGain
+        + bhOpticalTint * bhRimGlow * (0.42 + uSpeed * 0.18) * dustAbsorption * heroRingGain
         + heroDustCol;
 
       if (uPolarity < 0.01) {
-        gl_FragColor = vec4(blackHoleCol, 1.0);
+        gl_FragColor = vec4(acesFilm(blackHoleCol), 1.0);
         return;
       }
       raw = blackHoleCol;
@@ -175,11 +180,14 @@ const HORIZON_FRAGMENT = `
     float filamentMask = pow(smoothstep(0.25, 0.94, coreFilaments), 1.5) * (1.0 - ndotv * 0.45);
     vec3 whCoreWhite = vec3(1.5, 1.6, 1.65);
     vec3 whElectricCyan = vec3(0.18, 0.92, 0.88);
+    vec3 whTealGlow = vec3(0.0, 0.81, 0.66);
+    vec3 whOpticalTint = mix(whTealGlow, whCoreWhite, smoothstep(0.08, 0.72, ndotv));
     vec3 whiteHoleCol = mix(whElectricCyan, whCoreWhite, smoothstep(0.05, 0.78, ndotv) * (0.72 + 0.28 * filamentMask))
-      + mix(whElectricCyan, whCoreWhite, 0.5) * filamentMask * 0.48;
+      + mix(whElectricCyan, whCoreWhite, 0.5) * filamentMask * 0.48
+      + whOpticalTint * opticalGlow * (0.48 + uSpeed * 0.18);
 
     raw = uPolarity > 0.99 ? whiteHoleCol : mix(raw, whiteHoleCol, uPolarity);
-    gl_FragColor = vec4(raw, 1.0);
+    gl_FragColor = vec4(acesFilm(raw), 1.0);
   }
 `;
 
@@ -210,6 +218,7 @@ const LENSING_HALO_FRAGMENT = `
 
     float angle = atan(p.y, p.x);
     float photonRing = exp(-pow((r - 0.228) / 0.0042, 2.0)) * mix(1.0, 0.88, uHeroBlend);
+    float opticalGlow = exp(-max(0.0, r - 0.228) * 4.6);
     float edgeFade = 1.0 - smoothstep(0.48, 0.90, r);
     vec3 rawCol = vec3(0.0);
     float rawLum = 0.0;
@@ -240,6 +249,7 @@ const LENSING_HALO_FRAGMENT = `
       vec3 bhCopper = vec3(0.55, 0.16, 0.03);
       vec3 bhGold = vec3(1.05, 0.58, 0.16);
       vec3 bhCream = vec3(1.45, 1.25, 0.92);
+      vec3 bhAmberGlow = mix(vec3(1.0, 0.48, 0.10), bhCream, exp(-max(0.0, r - 0.228) * 10.0));
       vec3 bhSideCol = mix(bhCopper, bhCream, pow(dopplerMix, 1.25));
       vec3 bhCol = mix(bhSideCol, bhGold, clamp(fineStreaks * 0.65, 0.0, 1.0));
       bhCol = mix(bhCol, bhCream, clamp(photonRing * 0.95 + coronaHalo * 0.42 + pow(archRingLines * fineStreaks, 2.0) * 0.46, 0.0, 1.0));
@@ -250,13 +260,16 @@ const LENSING_HALO_FRAGMENT = `
         archBand * (0.36 + 0.92 * archRingLines * (0.35 + 0.65 * fineStreaks)) +
         subtleGlow * mix(0.32, 1.12, uHeroBlend)
       ) * doppler * (1.0 + uSpeed * 0.28);
+      float bhOpticalLum = opticalGlow * 0.42 * doppler * (1.0 + uSpeed * 0.24);
+      vec3 bhComposite = bhCol * bhLum + bhAmberGlow * bhOpticalLum;
+      float bhTotalLum = bhLum + bhOpticalLum;
 
       if (uPolarity < 0.01) {
-        gl_FragColor = vec4(bhCol * bhLum * edgeFade, clamp(bhLum * edgeFade, 0.0, 1.0));
+        gl_FragColor = vec4(acesFilm(bhComposite * edgeFade), clamp(bhTotalLum * edgeFade, 0.0, 1.0));
         return;
       }
-      rawCol = bhCol * bhLum;
-      rawLum = bhLum;
+      rawCol = bhComposite;
+      rawLum = bhTotalLum;
     }
 
     float polarFilaments = ridgeFbm3(vec2(angle * 4.5, r * 3.2 - uTime * (1.35 + uSpeed * 1.1)));
@@ -270,6 +283,7 @@ const LENSING_HALO_FRAGMENT = `
     vec3 whCyan = vec3(0.18, 0.92, 0.88);
     vec3 whTeal = vec3(0.0, 0.81, 0.66);
     vec3 whCore = vec3(1.5, 1.6, 1.65);
+    vec3 whOpticalTint = mix(whTeal, whCore, exp(-max(0.0, r - 0.228) * 9.5));
     vec3 whCol = mix(whTeal, whCyan, clamp(ejectionRays * 1.3 + diffractionFlares, 0.0, 1.0));
     whCol = mix(whCol, whCore, clamp(innerGlow * 0.82 + photonRing * 0.95 + diffractionFlares * 0.75, 0.0, 1.0));
     float whLum = (
@@ -278,12 +292,15 @@ const LENSING_HALO_FRAGMENT = `
       ejectionRays * 1.35 +
       diffractionFlares * 0.85
     ) * (1.0 + uSpeed * 0.30);
+    float whOpticalLum = opticalGlow * 0.48 * (1.0 + uSpeed * 0.24);
+    vec3 whComposite = whCol * whLum + whOpticalTint * whOpticalLum;
+    float whTotalLum = whLum + whOpticalLum;
 
-    vec3 finalCol = uPolarity > 0.99 ? (whCol * whLum) : mix(rawCol, whCol * whLum, uPolarity);
-    float finalLum = uPolarity > 0.99 ? whLum : mix(rawLum, whLum, uPolarity);
+    vec3 finalCol = uPolarity > 0.99 ? whComposite : mix(rawCol, whComposite, uPolarity);
+    float finalLum = uPolarity > 0.99 ? whTotalLum : mix(rawLum, whTotalLum, uPolarity);
     float alpha = clamp(finalLum * edgeFade, 0.0, 1.0);
 
-    gl_FragColor = vec4(finalCol * edgeFade, alpha);
+    gl_FragColor = vec4(acesFilm(finalCol * edgeFade), alpha);
   }
 `;
 
@@ -432,6 +449,25 @@ const TunnelScene = ({
   const vortexPhaseRef = useRef(0);
   const timeRef = useRef(0);
   const heroZoomRef = useRef(0);
+  const crumpleActiveRef = useRef(false);
+  const frameSkipRef = useRef(false);
+  const accumDeltaRef = useRef(0);
+
+  useEffect(() => {
+    const onCrumpleActive = (e: Event) => {
+      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+      const active = Boolean(detail?.active);
+      crumpleActiveRef.current = active;
+      if (!active) {
+        frameSkipRef.current = false;
+        accumDeltaRef.current = 0;
+      }
+    };
+    window.addEventListener("raghav:crumple-active", onCrumpleActive);
+    return () => {
+      window.removeEventListener("raghav:crumple-active", onCrumpleActive);
+    };
+  }, []);
 
   const { bgWarmStars, bgCyanStars } = useMemo(() => {
     const buildLayer = (count: number, minR: number, maxR: number) => {
@@ -604,7 +640,20 @@ const TunnelScene = ({
 
     const { progress, heroProgress, velocity, targetPolarity } =
       scrollRef.current;
-    const clampedDelta = Math.min(0.05, delta);
+    let stepDelta = delta;
+    if (crumpleActiveRef.current) {
+      frameSkipRef.current = !frameSkipRef.current;
+      if (frameSkipRef.current) {
+        accumDeltaRef.current += delta;
+        return;
+      }
+      stepDelta = delta + accumDeltaRef.current;
+      accumDeltaRef.current = 0;
+    }
+    const clampedDelta = Math.min(
+      crumpleActiveRef.current ? 0.066 : 0.05,
+      stepDelta
+    );
     const speedFactor = Math.min(1, Math.abs(velocity) * 14);
 
     const zoomOut = THREE.MathUtils.smoothstep(heroProgress, 0.0, 0.95);
@@ -819,18 +868,6 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
           <Suspense fallback={null}>
             <TunnelScene scrollRef={scrollRef} reducedMotion={reducedMotion} />
           </Suspense>
-          {!reducedMotion && (
-            <EffectComposer multisampling={0}>
-              <Bloom
-                mipmapBlur
-                resolutionScale={0.5}
-                luminanceThreshold={0.92}
-                luminanceSmoothing={0.28}
-                intensity={0.72}
-                radius={0.62}
-              />
-            </EffectComposer>
-          )}
           <Preload all />
         </Canvas>
       </div>

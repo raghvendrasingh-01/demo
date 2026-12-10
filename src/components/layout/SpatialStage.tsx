@@ -53,6 +53,24 @@ interface StageBoundsEntry {
 }
 
 const stageRegistry = new Map<string, StageBoundsEntry>();
+const activeCrumpleStages = new Set<string>();
+
+function setStageCrumpleActive(uid: string, active: boolean) {
+  const wasAnyActive = activeCrumpleStages.size > 0;
+  if (active) {
+    activeCrumpleStages.add(uid);
+  } else {
+    activeCrumpleStages.delete(uid);
+  }
+  const isAnyActive = activeCrumpleStages.size > 0;
+  if (wasAnyActive !== isAnyActive && typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("raghav:crumple-active", {
+        detail: { active: isAnyActive },
+      })
+    );
+  }
+}
 
 function shouldYieldStage(
   uid: string,
@@ -206,6 +224,7 @@ const SpatialStage = ({
 
     return () => {
       cancelled = true;
+      setStageCrumpleActive(uid, false);
       if (held) {
         held.listeners.delete(onLost);
         if (!held.engine.lost) {
@@ -232,9 +251,10 @@ const SpatialStage = ({
       (entries) => {
         const entry = entries[entries.length - 1];
         inViewRef.current = entry.isIntersecting;
-        if (entry.isIntersecting) {
-          kickDrawRef.current?.();
+        if (!entry.isIntersecting) {
+          setStageCrumpleActive(uid, false);
         }
+        kickDrawRef.current?.();
       },
       { rootMargin: "220px 0px 220px 0px" }
     );
@@ -243,7 +263,7 @@ const SpatialStage = ({
     return () => {
       activeObs.disconnect();
     };
-  }, [spatialActive]);
+  }, [spatialActive, uid]);
 
   useEffect(() => {
     if (!spatialActive) {
@@ -362,14 +382,28 @@ const SpatialStage = ({
       canvasEl.style.height = `${box.height + box.margin * 2}px`;
     };
 
+    const stopDrawLoop = () => {
+      if (drawRafRef.current) {
+        window.cancelAnimationFrame(drawRafRef.current);
+        drawRafRef.current = 0;
+      }
+      lastDrawTimeRef.current = 0;
+    };
+
     const drawPaperFrame = (now: number) => {
       drawRafRef.current = 0;
-      if (!alive || !inViewRef.current) return;
+      if (!alive || !inViewRef.current) {
+        setStageCrumpleActive(uid, false);
+        stopDrawLoop();
+        return;
+      }
 
       const handle = rendererRef.current;
       const canvasEl = canvasRef.current;
       const box = cardBoxRef.current;
       if (!handle || handle.engine.lost || !canvasEl || box.width <= 1 || box.height <= 1) {
+        setStageCrumpleActive(uid, false);
+        stopDrawLoop();
         return;
       }
 
@@ -378,9 +412,12 @@ const SpatialStage = ({
         snapshotReadyRef.current && edge > HANDOFF_EDGE && edge < 0.985;
       if (!showSphere) {
         canvasEl.style.opacity = "0";
-        lastDrawTimeRef.current = 0;
+        setStageCrumpleActive(uid, false);
+        stopDrawLoop();
         return;
       }
+
+      setStageCrumpleActive(uid, true);
 
       const dt = lastDrawTimeRef.current
         ? Math.min(0.05, (now - lastDrawTimeRef.current) / 1000)
@@ -422,7 +459,7 @@ const SpatialStage = ({
       }
 
       if (dirtyRef.current || busy) {
-        const dpr = typeof window !== "undefined" ? Math.min(1.25, window.devicePixelRatio || 1) : 1;
+        const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 1) : 1;
         const { pw, ph } = engine.render({
           key: uid,
           width: box.width,
@@ -464,27 +501,25 @@ const SpatialStage = ({
       if ((busy || mapPending) && inViewRef.current && showSphere) {
         drawRafRef.current = window.requestAnimationFrame(drawPaperFrame);
       } else {
-        lastDrawTimeRef.current = 0;
+        stopDrawLoop();
       }
-    };
-
-    const stopDrawLoop = () => {
-      if (drawRafRef.current) {
-        window.cancelAnimationFrame(drawRafRef.current);
-        drawRafRef.current = 0;
-      }
-      lastDrawTimeRef.current = 0;
     };
 
     const kickDraw = () => {
       dirtyRef.current = true;
       const { edge } = zoneRef.current;
-      const activeCrumple = snapshotReadyRef.current && edge > HANDOFF_EDGE && edge < 0.985;
+      const activeCrumple =
+        webglReadyRef.current &&
+        snapshotReadyRef.current &&
+        edge > HANDOFF_EDGE &&
+        edge < 0.985;
       if (!activeCrumple || !inViewRef.current) {
         if (canvasRef.current) canvasRef.current.style.opacity = "0";
+        setStageCrumpleActive(uid, false);
         stopDrawLoop();
         return;
       }
+      setStageCrumpleActive(uid, true);
       if (!drawRafRef.current && alive) {
         drawRafRef.current = window.requestAnimationFrame(drawPaperFrame);
       }
@@ -579,6 +614,7 @@ const SpatialStage = ({
         domOpacityMV.set(0);
         if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";
         if (canvasRef.current) canvasRef.current.style.opacity = "0";
+        setStageCrumpleActive(uid, false);
         stopDrawLoop();
         if (Math.abs(v - clamped) > 0.002) {
           smoothProgress.jump(clamped);
@@ -753,6 +789,7 @@ const SpatialStage = ({
 
     return () => {
       alive = false;
+      setStageCrumpleActive(uid, false);
       stageRegistry.delete(uid);
       fontCancelled = true;
       kickDrawRef.current = null;

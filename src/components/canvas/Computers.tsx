@@ -49,6 +49,22 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     reducedMotion,
   }) => {
     const computer = useGLTF("./desktop_pc/scene.gltf");
+
+    useEffect(() => {
+      let raf1 = 0;
+      let raf2 = 0;
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          (window as unknown as { __raghavHeroReady?: boolean }).__raghavHeroReady =
+            true;
+          window.dispatchEvent(new CustomEvent("raghav:hero-desktop-ready"));
+        });
+      });
+      return () => {
+        if (raf1) window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
+    }, [computer]);
     const screenAnchorRef = useRef<THREE.Group>(null);
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const [screenVisible, setScreenVisible] = useState(true);

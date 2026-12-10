@@ -10,13 +10,6 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
           if (
-            id.includes("@react-three/postprocessing") ||
-            id.includes("/postprocessing/") ||
-            id.includes("\\postprocessing\\")
-          ) {
-            return "postprocessing-vendor";
-          }
-          if (
             id.includes("/three/") ||
             id.includes("\\three\\") ||
             id.includes("@react-three/fiber") ||
