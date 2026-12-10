@@ -119,6 +119,7 @@ const SNAP_STAGE_IDS = [
   "projects",
   "arena",
   "contact",
+  "singularity",
 ] as const;
 
 export function getStageSnapTargets(): StageSnapTarget[] {
@@ -132,6 +133,15 @@ export function getStageSnapTargets(): StageSnapTarget[] {
   for (const id of SNAP_STAGE_IDS) {
     if (id === "hero") {
       targets.push({ id, y: 0, minFlatY: 0, maxFlatY: 0 });
+      continue;
+    }
+    if (id === "singularity") {
+      targets.push({
+        id,
+        y: maxScroll,
+        minFlatY: Math.max(0, maxScroll - 120),
+        maxFlatY: maxScroll,
+      });
       continue;
     }
     const el = document.getElementById(id);

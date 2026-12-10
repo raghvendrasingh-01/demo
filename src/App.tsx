@@ -333,9 +333,9 @@ const HomeExperience = () => {
     let spatialJumping = false;
     let ignoreProgrammaticUntil = 0;
     let fastScroll = false;
-    let lastFastAt = 0;
+    let lastScrollAt = 0;
+    let slowSinceAfterPause = 0;
     let lastDir: -1 | 0 | 1 = 0;
-    let lastWheelAt = 0;
     let samples: Array<{ t: number; y: number }> = [
       { t: performance.now(), y: window.scrollY },
     ];
@@ -359,6 +359,12 @@ const HomeExperience = () => {
     };
 
     const recordVelocity = (y: number, now: number) => {
+      const gap = lastScrollAt ? now - lastScrollAt : 0;
+      lastScrollAt = now;
+      if (gap > 450) {
+        slowSinceAfterPause = now;
+      }
+
       const prev = samples[samples.length - 1];
       if (prev) {
         const dy = y - prev.y;
@@ -382,10 +388,12 @@ const HomeExperience = () => {
         }
       }
 
-      if (peakSpeed > 1100) {
+      if (peakSpeed > 750) {
         fastScroll = true;
-        lastFastAt = now;
-      } else if (samples.length >= 2 && now - lastFastAt > 250) {
+        slowSinceAfterPause = 0;
+      } else if (peakSpeed >= 320) {
+        slowSinceAfterPause = 0;
+      } else if (slowSinceAfterPause > 0 && now - slowSinceAfterPause > 200) {
         fastScroll = false;
       }
     };
@@ -434,10 +442,16 @@ const HomeExperience = () => {
       if (!fastScroll) return;
       fastScroll = false;
 
+      const maxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      const currentY = window.scrollY;
+      if (currentY >= maxScroll - 24) return;
+
       const targets = getStageSnapTargets();
       if (targets.length === 0) return;
 
-      const currentY = window.scrollY;
       const alreadyOnStage = targets.some(
         (t) =>
           Math.abs(currentY - t.y) <= 140 ||
@@ -451,22 +465,31 @@ const HomeExperience = () => {
         dir = diff > 0 ? 1 : diff < 0 ? -1 : 0;
       }
 
-      const directional =
-        dir > 0
-          ? targets.filter((t) => t.y > currentY).sort((a, b) => a.y - b.y)
-          : dir < 0
-            ? targets.filter((t) => t.y < currentY).sort((a, b) => b.y - a.y)
-            : [];
+      if (dir > 0) {
+        const directional = targets
+          .filter((t) => t.y > currentY)
+          .sort((a, b) => a.y - b.y);
+        if (directional.length === 0) return;
+        startSnapGlide(directional[0].y);
+        return;
+      }
 
-      const chosen =
-        directional[0] ??
-        targets.reduce((best, candidate) =>
-          Math.abs(candidate.y - currentY) < Math.abs(best.y - currentY)
-            ? candidate
-            : best
-        );
+      if (dir < 0) {
+        const directional = targets
+          .filter((t) => t.y < currentY)
+          .sort((a, b) => b.y - a.y);
+        if (directional.length === 0) return;
+        startSnapGlide(directional[0].y);
+        return;
+      }
 
-      startSnapGlide(chosen.y);
+      const closest = targets.reduce((best, candidate) =>
+        Math.abs(candidate.y - currentY) < Math.abs(best.y - currentY)
+          ? candidate
+          : best
+      );
+
+      startSnapGlide(closest.y);
     };
 
     const scheduleSettle = () => {
@@ -496,20 +519,12 @@ const HomeExperience = () => {
       if (Math.abs(rawDy) === 0) return;
       if (findScrollableAncestor(e.target, rawDy)) return;
 
-      const now = performance.now();
       lastDir = rawDy > 0 ? 1 : -1;
 
-      if (Math.abs(rawDy) >= 120) {
+      if (Math.abs(rawDy) >= 85) {
         fastScroll = true;
-        lastFastAt = now;
-      } else if (
-        fastScroll &&
-        now - lastWheelAt < 250 &&
-        now - lastFastAt > 250
-      ) {
-        fastScroll = false;
+        slowSinceAfterPause = 0;
       }
-      lastWheelAt = now;
     };
 
     const onScrollSnap = () => {
