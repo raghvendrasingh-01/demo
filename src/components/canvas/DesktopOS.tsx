@@ -6,7 +6,7 @@ import React, {
   useState,
   type MutableRefObject,
 } from "react";
-import { liveApps, projects } from "../../constants";
+import { liveApps, projects, technologies } from "../../constants";
 import { config } from "../../constants/config";
 import type { ScrollMetrics } from "../../context/ExperienceContext";
 import desktopWallpaper from "../../assets/desktop-wallpaper.jpg";
@@ -222,8 +222,8 @@ const DesktopOS = React.memo(
       scale: number;
     } | null>(null);
 
-    // Terminal state isolated cleanly inside DesktopOS
     const [input, setInput] = useState("");
+    const [cwd, setCwd] = useState("/home/raghav/portfolio");
     const [history, setHistory] = useState<TerminalEntry[]>([
       {
         id: 1,
@@ -233,12 +233,17 @@ const DesktopOS = React.memo(
       {
         id: 2,
         type: "out",
-        text: "Type 'help', 'apps', or 'open speed'",
+        text: "Type 'help', 'whoami', 'neofetch', or 'apps'",
       },
     ]);
     const inputRef = useRef<HTMLInputElement>(null);
     const scrollBoxRef = useRef<HTMLDivElement>(null);
     const nextEntryId = useRef(3);
+    const bootTimeRef = useRef<number>(Date.now());
+    const cwdRef = useRef("/home/raghav/portfolio");
+    const cmdHistoryRef = useRef<string[]>([]);
+    const historyCursorRef = useRef(-1);
+    const draftInputRef = useRef("");
     const lastTerminalRequestRef = useRef(0);
     const contactFocusTimerRef = useRef<number | null>(null);
 
@@ -459,7 +464,7 @@ const DesktopOS = React.memo(
       entries: Array<{ type: TerminalEntry["type"]; text: string }>
     ) => {
       setHistory((prev) => [
-        ...prev.slice(-14),
+        ...prev.slice(-80),
         ...entries.map((entry) => ({
           id: nextEntryId.current++,
           ...entry,
@@ -467,9 +472,113 @@ const DesktopOS = React.memo(
       ]);
     };
 
+    const virtualDirChildren = useMemo<
+      Record<string, { dirs: string[]; files: string[] }>
+    >(
+      () => ({
+        "/": { dirs: ["bin", "etc", "home"], files: [] },
+        "/bin": { dirs: [], files: ["sh", "cat", "ls", "ping"] },
+        "/etc": { dirs: [], files: ["raghav-os.conf"] },
+        "/home": { dirs: ["raghav"], files: [] },
+        "/home/raghav": { dirs: ["portfolio"], files: [] },
+        "/home/raghav/portfolio": {
+          dirs: ["projects"],
+          files: ["about.md", "skills.txt", "resume.pdf", "contact.sh"],
+        },
+        "/home/raghav/portfolio/projects": {
+          dirs: liveApps.map((a) => a.command),
+          files: [],
+        },
+        ...Object.fromEntries(
+          liveApps.map((a) => [
+            `/home/raghav/portfolio/projects/${a.command}`,
+            { dirs: [], files: ["README.md"] },
+          ])
+        ),
+      }),
+      []
+    );
+
+    const resolveVirtualPath = useCallback(
+      (current: string, targetArg: string): string | null => {
+        const cleanTarget = targetArg.trim();
+        if (!cleanTarget || cleanTarget === "~") {
+          return "/home/raghav/portfolio";
+        }
+        const baseParts = cleanTarget.startsWith("/")
+          ? []
+          : cleanTarget.startsWith("~/")
+          ? ["home", "raghav", "portfolio"]
+          : current.split("/").filter(Boolean);
+        const segments = (
+          cleanTarget.startsWith("~/") ? cleanTarget.slice(2) : cleanTarget
+        )
+          .split("/")
+          .filter(Boolean);
+        for (const seg of segments) {
+          if (seg === ".") continue;
+          if (seg === "..") {
+            if (baseParts.length > 0) baseParts.pop();
+          } else {
+            baseParts.push(seg.toLowerCase());
+          }
+        }
+        const resolved = "/" + baseParts.join("/");
+        return resolved in virtualDirChildren ? resolved : null;
+      },
+      [virtualDirChildren]
+    );
+
+    const commandSuggestions = useMemo(
+      () =>
+        Array.from(
+          new Set([
+            "help",
+            "apps",
+            "about",
+            "tech",
+            "projects",
+            "contact",
+            "clear",
+            "cls",
+            "whoami",
+            "neofetch",
+            "skills",
+            "cat skills.txt",
+            "cat about.md",
+            "cat resume.pdf",
+            "cv",
+            "download cv",
+            "socials",
+            "links",
+            "github",
+            "linkedin",
+            "email",
+            "copy email",
+            "pwd",
+            "ls",
+            "ls -la",
+            "cd",
+            "date",
+            "ping",
+            "echo",
+            "sudo hire raghav",
+            "exit",
+            "quit",
+            ...liveApps.map((a) => `open ${a.command}`),
+          ])
+        ),
+      []
+    );
+
     const runCommand = (raw: string) => {
-      const cmd = raw.trim().toLowerCase();
+      const trimmed = raw.trim();
+      const cmd = trimmed.toLowerCase();
       if (!cmd) return;
+
+      cmdHistoryRef.current = [...cmdHistoryRef.current.slice(-49), trimmed];
+      historyCursorRef.current = -1;
+      draftInputRef.current = "";
 
       playCommandBeep();
 
@@ -484,24 +593,291 @@ const DesktopOS = React.memo(
         return;
       }
 
+      if (cmd === "exit" || cmd === "quit") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "Closing terminal session..." },
+        ]);
+        closeWindow("terminal");
+        onFocusScreen(false);
+        return;
+      }
+
       if (cmd === "help") {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
+          {
+            type: "accent",
+            text: "Identity: whoami | neofetch | skills | cv | socials",
+          },
           {
             type: "out",
-            text: "apps | open <app> | about | tech | projects | contact | clear",
+            text: "Files: pwd | ls | ls -la | cd <dir> | cat about.md | cat skills.txt | cat resume.pdf",
+          },
+          {
+            type: "out",
+            text: "Nav: apps | open <app> | about | tech | projects | contact",
+          },
+          {
+            type: "out",
+            text: "Utils: github | linkedin | copy email | ping | date | echo <text> | sudo hire raghav | clear | exit",
           },
           {
             type: "accent",
-            text: "Apps: pulse, resume, speed, grade, study, tax",
+            text: "Apps: pulse, resume, speed, grade, study, tax (Tab = autocomplete, ↑/↓ = history, Ctrl+L = clear)",
           },
         ]);
         return;
       }
 
-      if (cmd === "apps" || cmd === "ls") {
+      if (cmd === "whoami") {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
+          {
+            type: "accent",
+            text: "Raghvendra Singh — Full-Stack & AI Engineer",
+          },
+          { type: "out", text: "Institution: IIIT Bhubaneswar" },
+          {
+            type: "out",
+            text: "Focus: 3D WebGL, React/TypeScript, FastAPI, AI Agents",
+          },
+          {
+            type: "out",
+            text: "Status: Open to Internships & Full-Stack/AI Roles",
+          },
+        ]);
+        return;
+      }
+
+      if (cmd === "neofetch") {
+        const uptimeSec = Math.max(
+          0,
+          Math.floor((Date.now() - bootTimeRef.current) / 1000)
+        );
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "OS: RAGHAV-OS v2.6" },
+          { type: "out", text: "USER: raghav@singularity" },
+          { type: "out", text: "INSTITUTION: IIIT Bhubaneswar" },
+          {
+            type: "out",
+            text: "STACK: React • TS • Three.js • FastAPI • Python",
+          },
+          { type: "out", text: "SHIPPED: 6 Live Interactive Apps" },
+          {
+            type: "out",
+            text: "THEME: Solar Editorial // Obsidian + Amber",
+          },
+          { type: "accent", text: `UPTIME: ${uptimeSec}s` },
+        ]);
+        return;
+      }
+
+      if (cmd === "skills" || cmd === "cat skills.txt") {
+        const categories = [
+          "Frontend",
+          "3D & Motion",
+          "Backend & Data",
+          "Tooling",
+        ] as const;
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          ...categories.map((cat) => ({
+            type: "out" as const,
+            text: `${cat}: ${technologies
+              .filter((t) => t.category === cat)
+              .map((t) => t.name)
+              .join(", ")}`,
+          })),
+        ]);
+        return;
+      }
+
+      if (cmd === "cv" || cmd === "download cv" || cmd === "cat resume.pdf") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "Opening Resume PDF..." },
+        ]);
+        playClickChime();
+        window.open(config.html.resumeUrl, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      if (cmd === "socials" || cmd === "links") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "GitHub: github.com/raghvendrasingh-01" },
+          {
+            type: "out",
+            text: "LinkedIn: linkedin.com/in/raghvendra-singh-480ab536b",
+          },
+          { type: "out", text: `Email: ${config.html.email}` },
+        ]);
+        return;
+      }
+
+      if (cmd === "github") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "Opening GitHub profile..." },
+        ]);
+        playClickChime();
+        window.open(
+          "https://github.com/raghvendrasingh-01",
+          "_blank",
+          "noopener,noreferrer"
+        );
+        return;
+      }
+
+      if (cmd === "linkedin") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "Opening LinkedIn profile..." },
+        ]);
+        playClickChime();
+        window.open(
+          "https://www.linkedin.com/in/raghvendra-singh-480ab536b",
+          "_blank",
+          "noopener,noreferrer"
+        );
+        return;
+      }
+
+      if (cmd === "email" || cmd === "copy email") {
+        void navigator.clipboard?.writeText(config.html.email);
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          {
+            type: "accent",
+            text: `Copied ${config.html.email} to clipboard.`,
+          },
+        ]);
+        playClickChime();
+        return;
+      }
+
+      if (cmd === "pwd") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "out", text: cwdRef.current },
+        ]);
+        return;
+      }
+
+      if (cmd === "cd" || cmd.startsWith("cd ")) {
+        const targetArg = trimmed.slice(2).trim();
+        const resolved = resolveVirtualPath(cwdRef.current, targetArg);
+        if (resolved) {
+          cwdRef.current = resolved;
+          setCwd(resolved);
+          appendLines([
+            { type: "cmd", text: `> ${trimmed}` },
+            { type: "out", text: resolved },
+          ]);
+        } else {
+          const curEntry = virtualDirChildren[cwdRef.current];
+          const isKnownFile = Boolean(
+            curEntry?.files.includes(targetArg.toLowerCase())
+          );
+          const msg = isKnownFile
+            ? `cd: ${targetArg}: Not a directory`
+            : `cd: ${targetArg}: No such file or directory`;
+          appendLines([
+            { type: "cmd", text: `> ${trimmed}` },
+            { type: "out", text: msg },
+          ]);
+        }
+        return;
+      }
+
+      if (cmd === "ls" || cmd === "ls -la") {
+        const cur = cwdRef.current;
+        const node = virtualDirChildren[cur];
+        const listingParts = [
+          ...(node?.dirs.map((d) => `${d}/`) ?? []),
+          ...(node?.files ?? []),
+        ];
+        const dirListing =
+          listingParts.length > 0 ? listingParts.join("  ") : "(empty)";
+        const entries: Array<{ type: TerminalEntry["type"]; text: string }> = [
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: dirListing },
+        ];
+        if (
+          cur === "/home/raghav/portfolio" ||
+          cur === "/home/raghav/portfolio/projects"
+        ) {
+          entries.push({
+            type: "out",
+            text: `apps: ${liveApps.map((a) => `${a.command} (${a.route})`).join(" • ")}`,
+          });
+        }
+        appendLines(entries);
+        return;
+      }
+
+      if (cmd === "cat about.md") {
+        const aboutLines = config.sections.about.content
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean);
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          ...aboutLines.map((text) => ({ type: "out" as const, text })),
+        ]);
+        return;
+      }
+
+      if (cmd === "date") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "out", text: new Date().toLocaleString() },
+        ]);
+        return;
+      }
+
+      if (cmd === "ping") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "PONG // 0.4ms — Singularity Core online" },
+        ]);
+        return;
+      }
+
+      if (cmd === "echo" || cmd.startsWith("echo ")) {
+        const echoed = trimmed.slice(4).trim();
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "out", text: echoed },
+        ]);
+        return;
+      }
+
+      if (cmd === "sudo" || cmd.startsWith("sudo ")) {
+        void navigator.clipboard?.writeText(config.html.email);
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          {
+            type: "accent",
+            text: "[sudo] privilege granted — opening priority contact channel...",
+          },
+          {
+            type: "out",
+            text: `Copied ${config.html.email} to clipboard.`,
+          },
+        ]);
+        playClickChime();
+        onFocusScreen(false);
+        onJumpStage("contact");
+        focusContactAfterJump();
+        return;
+      }
+
+      if (cmd === "apps") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
           {
             type: "accent",
             text: liveApps.map((a) => `${a.command} (${a.route})`).join(" • "),
@@ -512,7 +888,7 @@ const DesktopOS = React.memo(
 
       if (cmd === "about" || cmd === "overview") {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
           { type: "accent", text: "Warping to Stage 01 // Overview..." },
         ]);
         onFocusScreen(false);
@@ -522,7 +898,7 @@ const DesktopOS = React.memo(
 
       if (cmd === "tech" || cmd === "stack") {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
           {
             type: "accent",
             text: "Warping to Stage 02 // Tech Constellation...",
@@ -535,7 +911,7 @@ const DesktopOS = React.memo(
 
       if (cmd === "projects" || cmd === "arcade") {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
           { type: "accent", text: "Warping to Stage 03 // Live App Arcade..." },
         ]);
         onFocusScreen(false);
@@ -545,7 +921,7 @@ const DesktopOS = React.memo(
 
       if (cmd === "contact" || cmd === "earth") {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
           { type: "accent", text: "Warping to Stage 04 // Orbital Beacon..." },
         ]);
         onFocusScreen(false);
@@ -565,7 +941,7 @@ const DesktopOS = React.memo(
 
       if (matchedApp) {
         appendLines([
-          { type: "cmd", text: `> ${raw}` },
+          { type: "cmd", text: `> ${trimmed}` },
           { type: "accent", text: `Launching ${matchedApp.title}...` },
         ]);
         playClickChime();
@@ -574,12 +950,128 @@ const DesktopOS = React.memo(
       }
 
       appendLines([
-        { type: "cmd", text: `> ${raw}` },
+        { type: "cmd", text: `> ${trimmed}` },
         {
           type: "out",
           text: `Unknown command '${cmd}'. Try 'help' or 'apps'.`,
         },
       ]);
+    };
+
+    const handleTerminalKeyDown = (
+      e: React.KeyboardEvent<HTMLInputElement>
+    ) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        runCommand("clear");
+        return;
+      }
+
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const cmds = cmdHistoryRef.current;
+        if (cmds.length === 0) return;
+        if (historyCursorRef.current === -1) {
+          draftInputRef.current = input;
+          historyCursorRef.current = cmds.length - 1;
+        } else {
+          historyCursorRef.current = Math.max(0, historyCursorRef.current - 1);
+        }
+        setInput(cmds[historyCursorRef.current]);
+        return;
+      }
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const cmds = cmdHistoryRef.current;
+        if (historyCursorRef.current === -1) return;
+        if (historyCursorRef.current < cmds.length - 1) {
+          historyCursorRef.current += 1;
+          setInput(cmds[historyCursorRef.current]);
+        } else {
+          historyCursorRef.current = -1;
+          setInput(draftInputRef.current);
+        }
+        return;
+      }
+
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const trimmedStart = input.trimStart();
+        const typed = trimmedStart.toLowerCase();
+        if (!typed) {
+          appendLines([
+            { type: "cmd", text: ">" },
+            {
+              type: "out",
+              text: "whoami  neofetch  skills  cv  socials  apps  open <app>  cd <dir>  help",
+            },
+          ]);
+          playCommandBeep();
+          return;
+        }
+        if (typed.startsWith("cd ")) {
+          const rawArg = trimmedStart.slice(3);
+          const lastSlash = rawArg.lastIndexOf("/");
+          const dirPrefix = lastSlash >= 0 ? rawArg.slice(0, lastSlash + 1) : "";
+          const partial = (
+            lastSlash >= 0 ? rawArg.slice(lastSlash + 1) : rawArg
+          ).toLowerCase();
+          const targetBase = dirPrefix
+            ? resolveVirtualPath(cwdRef.current, dirPrefix)
+            : cwdRef.current;
+          if (!targetBase) return;
+          const dirs = virtualDirChildren[targetBase]?.dirs ?? [];
+          const dirMatches = dirs.filter((d) => d.startsWith(partial));
+          if (dirMatches.length === 1) {
+            setInput(`cd ${dirPrefix}${dirMatches[0]}`);
+            playHoverTick();
+          } else if (dirMatches.length > 1) {
+            let prefix = dirMatches[0];
+            for (let i = 1; i < dirMatches.length; i++) {
+              while (!dirMatches[i].startsWith(prefix) && prefix.length > 0) {
+                prefix = prefix.slice(0, -1);
+              }
+            }
+            if (prefix.length > partial.length) {
+              setInput(`cd ${dirPrefix}${prefix}`);
+            }
+            appendLines([
+              { type: "cmd", text: `> ${input}` },
+              {
+                type: "out",
+                text: dirMatches.map((d) => `${d}/`).join("  "),
+              },
+            ]);
+            playCommandBeep();
+          }
+          return;
+        }
+        const matches = commandSuggestions.filter((c) => c.startsWith(typed));
+        if (matches.length === 1) {
+          const completed =
+            matches[0] === "echo" || matches[0] === "cd"
+              ? `${matches[0]} `
+              : matches[0];
+          setInput(completed);
+          playHoverTick();
+        } else if (matches.length > 1) {
+          let prefix = matches[0];
+          for (let i = 1; i < matches.length; i++) {
+            while (!matches[i].startsWith(prefix) && prefix.length > 0) {
+              prefix = prefix.slice(0, -1);
+            }
+          }
+          if (prefix.length > typed.length) {
+            setInput(prefix);
+          }
+          appendLines([
+            { type: "cmd", text: `> ${input}` },
+            { type: "out", text: matches.join("  ") },
+          ]);
+          playCommandBeep();
+        }
+      }
     };
 
     const activeApp: TLiveAppLink | undefined = activeWindow
@@ -1091,14 +1583,13 @@ const DesktopOS = React.memo(
                   </div>
                 </div>
               ) : (
-                /* Terminal.sh Window */
                 <div
                   onClick={() => inputRef.current?.focus()}
-                  className="flex flex-1 flex-col justify-between bg-[#0E0D0C] p-5"
+                  className="flex min-h-0 flex-1 flex-col justify-between bg-[#0E0D0C] p-5"
                 >
                   <div
                     ref={scrollBoxRef}
-                    className="flex-1 overflow-y-auto rounded-lg border border-[#E8B86D]/20 bg-[#09090B] p-4 font-mono text-[20px] leading-relaxed"
+                    className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-[#E8B86D]/20 bg-[#09090B] p-4 font-mono text-[20px] leading-relaxed"
                   >
                     {history.map((item) => (
                       <div
@@ -1124,14 +1615,26 @@ const DesktopOS = React.memo(
                     }}
                     className="mt-4 flex items-center gap-4 rounded-lg border border-[#E8B86D]/25 bg-[#141210] px-5 py-2 font-mono text-[20px]"
                   >
-                    <span className="text-[#FF7A1A]">raghav@pc:~$</span>
+                    <span className="shrink-0 text-[#FF7A1A]">
+                      raghav@pc:
+                      {cwd === "/home/raghav/portfolio"
+                        ? "~"
+                        : cwd.startsWith("/home/raghav/portfolio/")
+                        ? `~/${cwd.slice("/home/raghav/portfolio/".length)}`
+                        : cwd}
+                      $
+                    </span>
                     <input
                       ref={inputRef}
                       type="text"
                       autoFocus
                       value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      placeholder="open speed | apps | help"
+                      onChange={(e) => {
+                        historyCursorRef.current = -1;
+                        setInput(e.target.value);
+                      }}
+                      onKeyDown={handleTerminalKeyDown}
+                      placeholder="whoami | neofetch | apps | help"
                       aria-label="3D Desktop Terminal Command"
                       className="w-full bg-transparent text-[#F5F0E6] placeholder-[#A8A29E]/50 outline-none"
                     />
