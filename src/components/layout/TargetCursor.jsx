@@ -33,6 +33,7 @@ const TargetCursor = ({
   blendMode = 'difference',
   showLabel = true,
   clickEffect = true,
+  disabled = false,
   container
 }) => {
   const [host, setHost] = useState(null);
@@ -67,7 +68,10 @@ const TargetCursor = ({
     const coarsePointer = window.matchMedia('(pointer: coarse)');
     const update = () => {
       const disableCursor =
-        coarsePointer.matches || window.innerWidth < 768 || !finePointer.matches;
+        disabled ||
+        coarsePointer.matches ||
+        window.innerWidth < 768 ||
+        !finePointer.matches;
       setHost(disableCursor ? null : document.body);
     };
     update();
@@ -79,7 +83,7 @@ const TargetCursor = ({
       coarsePointer.removeEventListener('change', update);
       window.removeEventListener('resize', update);
     };
-  }, []);
+  }, [disabled]);
 
   useEffect(() => {
     const root = rootRef.current;

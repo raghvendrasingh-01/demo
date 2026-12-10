@@ -415,6 +415,8 @@ const SingularityPreloader = () => {
   );
   const [splitting, setSplitting] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [showSkip, setShowSkip] = useState(false);
+  const finishRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (prefersReducedMotion || classicView || isMobileViewport()) {
@@ -443,6 +445,7 @@ const SingularityPreloader = () => {
       if (!active) return;
       active = false;
       hasShownPreloader = true;
+      setShowSkip(false);
       if (rafId) window.cancelAnimationFrame(rafId);
       maxShown = 100;
       setProgress(100);
@@ -453,6 +456,21 @@ const SingularityPreloader = () => {
         }, 620);
       }, 220);
     };
+
+    finishRef.current = finish;
+
+    const skipRevealTimer = window.setTimeout(() => {
+      if (active) setShowSkip(true);
+    }, 1500);
+
+    const onEscapeKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        finish();
+      }
+    };
+
+    window.addEventListener("keydown", onEscapeKey);
 
     const onDesktopReady = () => {
       if (!active) return;
@@ -529,10 +547,13 @@ const SingularityPreloader = () => {
 
     return () => {
       active = false;
+      finishRef.current = null;
       if (rafId) window.cancelAnimationFrame(rafId);
+      window.clearTimeout(skipRevealTimer);
       window.clearTimeout(hardCapTimer);
       window.clearTimeout(exitBeatTimer);
       window.clearTimeout(unmountTimer);
+      window.removeEventListener("keydown", onEscapeKey);
       window.removeEventListener("raghav:hero-desktop-ready", onDesktopReady);
     };
   }, [visible]);
@@ -543,7 +564,8 @@ const SingularityPreloader = () => {
 
   return (
     <div
-      aria-hidden="true"
+      role="status"
+      aria-label="Loading portfolio"
       className="fixed inset-0 z-[70] overflow-hidden"
       style={{ pointerEvents: splitting ? "none" : "auto" }}
     >
@@ -591,7 +613,16 @@ const SingularityPreloader = () => {
           </span>
         </div>
 
-        <div className="absolute bottom-6 right-6 flex items-end">
+        <div className="absolute bottom-6 right-6 flex items-end gap-3">
+          {showSkip && !splitting && (
+            <button
+              type="button"
+              onClick={() => finishRef.current?.()}
+              className="pointer-events-auto border border-[#E8B86D]/25 bg-[#121110]/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8B0A4] transition-colors hover:border-[#FF7A1A] hover:text-[#FF7A1A]"
+            >
+              SKIP INTRO [ESC]
+            </button>
+          )}
           <span className="h-3.5 w-3.5 border-b border-r border-[#E8B86D]/50" />
         </div>
       </motion.div>
@@ -603,7 +634,7 @@ const SingularityPreloader = () => {
           scale: splitting ? 1.06 : 1,
         }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6"
+        className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-center px-6"
       >
         <div className="relative flex h-[140px] w-[140px] items-center justify-center rounded-full border border-[#E8B86D]/20 bg-[#121110]/70">
           <motion.svg

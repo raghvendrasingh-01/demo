@@ -140,11 +140,12 @@ const Contact = () => {
   };
 
   return (
-    <div className="flex flex-col-reverse gap-10 xl:mt-4 xl:flex-row">
-      <motion.div
-        variants={fadeIn("up", "tween", 0.08, 0.45)}
-        className="flex flex-[0.75] flex-col gap-4"
-      >
+    <>
+      <div className="flex flex-col-reverse gap-10 xl:mt-4 xl:flex-row">
+        <motion.div
+          variants={fadeIn("up", "tween", 0.08, 0.45)}
+          className="flex flex-[0.75] flex-col gap-4"
+        >
         <SpotlightCard
           disabled={disableMotionEffects}
           className="p-6 sm:p-8"
@@ -388,13 +389,38 @@ const Contact = () => {
         </div>
       </motion.div>
 
-      <motion.div
-        variants={fadeIn("up", "tween", 0.16, 0.45)}
-        className="h-[460px] min-w-0 overflow-hidden rounded-2xl md:h-[600px] xl:min-h-[640px] xl:flex-1"
-      >
-        <EarthCanvas />
-      </motion.div>
-    </div>
+        <motion.div
+          variants={fadeIn("up", "tween", 0.16, 0.45)}
+          className="h-[460px] min-w-0 overflow-hidden rounded-2xl md:h-[600px] xl:min-h-[640px] xl:flex-1"
+        >
+          <EarthCanvas />
+        </motion.div>
+      </div>
+
+      <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#E8B86D]/15 pt-6 font-mono text-xs text-[#B8B0A4]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="text-[#F5F0E6]">
+            © {new Date().getFullYear()} Raghvendra Singh
+          </span>
+          <span aria-hidden="true" className="text-[#E8B86D]/40">
+            •
+          </span>
+          <span>IIIT Bhubaneswar</span>
+        </div>
+        <button
+          type="button"
+          data-cursor-label="Top"
+          onMouseEnter={() => playHoverTick()}
+          onClick={() => {
+            playClickChime();
+            jumpToStage("hero");
+          }}
+          className="cursor-target font-mono text-xs text-[#B8B0A4] transition-colors hover:text-[#FF7A1A]"
+        >
+          Back to Top ↑
+        </button>
+      </footer>
+    </>
   );
 };
 

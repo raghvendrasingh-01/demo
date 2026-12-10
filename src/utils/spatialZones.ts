@@ -63,12 +63,19 @@ export function getZoneState(
   return { edge: 0, dir: 0 };
 }
 
-export function computeStageFlatTargetY(
+export interface StageSnapTarget {
+  id: string;
+  y: number;
+  minFlatY: number;
+  maxFlatY: number;
+}
+
+export function computeStageFlatZone(
   docTop: number,
   stageHeight: number,
   viewportH: number,
   disableExit = false
-): number {
+): { targetY: number; minFlatY: number; maxFlatY: number } {
   const { entryEnd, exitStart } = computeStageZones(
     stageHeight,
     viewportH,
@@ -85,7 +92,64 @@ export function computeStageFlatTargetY(
       : docTop - 96;
 
   if (maxFlatY < minFlatY) {
-    return (minFlatY + maxFlatY) * 0.5;
+    const mid = (minFlatY + maxFlatY) * 0.5;
+    return { targetY: mid, minFlatY: mid, maxFlatY: mid };
   }
-  return Math.min(maxFlatY, Math.max(minFlatY, idealY));
+  return {
+    targetY: Math.min(maxFlatY, Math.max(minFlatY, idealY)),
+    minFlatY,
+    maxFlatY,
+  };
+}
+
+export function computeStageFlatTargetY(
+  docTop: number,
+  stageHeight: number,
+  viewportH: number,
+  disableExit = false
+): number {
+  return computeStageFlatZone(docTop, stageHeight, viewportH, disableExit)
+    .targetY;
+}
+
+const SNAP_STAGE_IDS = [
+  "hero",
+  "about",
+  "tech",
+  "projects",
+  "arena",
+  "contact",
+] as const;
+
+export function getStageSnapTargets(): StageSnapTarget[] {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return [];
+  }
+  const vh = window.innerHeight;
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+  const targets: StageSnapTarget[] = [];
+
+  for (const id of SNAP_STAGE_IDS) {
+    if (id === "hero") {
+      targets.push({ id, y: 0, minFlatY: 0, maxFlatY: 0 });
+      continue;
+    }
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const wrapper =
+      el.closest<HTMLElement>("[data-spatial-wrapper]") ?? el;
+    const rect = wrapper.getBoundingClientRect();
+    const docTop = rect.top + window.scrollY;
+    const height = wrapper.offsetHeight || rect.height;
+    const disableExit = wrapper.dataset.spatialDisableExit === "true";
+    const zone = computeStageFlatZone(docTop, height, vh, disableExit);
+    targets.push({
+      id,
+      y: Math.min(maxScroll, Math.max(0, Math.round(zone.targetY))),
+      minFlatY: Math.min(maxScroll, Math.max(0, Math.round(zone.minFlatY))),
+      maxFlatY: Math.min(maxScroll, Math.max(0, Math.round(zone.maxFlatY))),
+    });
+  }
+
+  return targets;
 }

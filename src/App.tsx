@@ -24,6 +24,7 @@ import {
   useExperienceControls,
 } from "./context/ExperienceContext";
 import { playClickChime } from "./utils/sound";
+import { getStageSnapTargets } from "./utils/spatialZones";
 
 const findScrollableAncestor = (
   target: EventTarget | null,
@@ -64,6 +65,8 @@ const HomeExperience = () => {
   } = useExperienceControls();
   const spatialEnabled = !classicView && !prefersReducedMotion && !isMobile;
   const pendingHeroActionRef = useRef<"focus" | "terminal" | null>(null);
+  const wheelAnimatingRef = useRef(false);
+  const onWheelSettledRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const onSpatialJump = (e: Event) => {
@@ -215,11 +218,15 @@ const HomeExperience = () => {
     let lastAppliedY = Math.round(window.scrollY);
     let lastTime = 0;
 
-    const stop = () => {
+    const stop = (finishedNaturally = false) => {
       active = false;
+      wheelAnimatingRef.current = false;
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
+      }
+      if (finishedNaturally) {
+        onWheelSettledRef.current?.();
       }
     };
 
@@ -234,7 +241,7 @@ const HomeExperience = () => {
         const snapped = Math.round(targetY);
         lastAppliedY = snapped;
         window.scrollTo({ top: snapped, behavior: "auto" });
-        stop();
+        stop(true);
         return;
       }
 
@@ -249,6 +256,7 @@ const HomeExperience = () => {
     };
 
     const onWheel = (e: WheelEvent) => {
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (e.ctrlKey || e.metaKey || e.defaultPrevented) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       if (e.deltaMode === 0 && (Math.abs(e.deltaY) < 48 || !Number.isInteger(e.deltaY))) {
@@ -280,6 +288,7 @@ const HomeExperience = () => {
 
       if (!active) {
         active = true;
+        wheelAnimatingRef.current = true;
         lastTime = performance.now();
         rafId = window.requestAnimationFrame(tick);
       }
@@ -288,28 +297,272 @@ const HomeExperience = () => {
     const onSpatialJump = (e: Event) => {
       const detail = (e as CustomEvent<{ active?: boolean }>).detail;
       if (detail?.active) {
-        stop();
+        stop(false);
       }
     };
 
     const onTouchInterrupt = () => {
-      stop();
+      stop(false);
     };
 
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("raghav:spatial-jump", onSpatialJump);
     window.addEventListener("touchstart", onTouchInterrupt, { passive: true });
     return () => {
-      stop();
+      stop(false);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("raghav:spatial-jump", onSpatialJump);
       window.removeEventListener("touchstart", onTouchInterrupt);
     };
   }, [prefersReducedMotion, isMobile]);
 
+  useEffect(() => {
+    if (
+      classicView ||
+      prefersReducedMotion ||
+      isMobile ||
+      screenFocused ||
+      window.innerWidth < 768
+    ) {
+      return;
+    }
+
+    let settleTimer = 0;
+    let snapRaf = 0;
+    let snapping = false;
+    let spatialJumping = false;
+    let ignoreProgrammaticUntil = 0;
+    let fastScroll = false;
+    let lastFastAt = 0;
+    let lastDir: -1 | 0 | 1 = 0;
+    let lastWheelAt = 0;
+    let samples: Array<{ t: number; y: number }> = [
+      { t: performance.now(), y: window.scrollY },
+    ];
+
+    const clearSettleTimer = () => {
+      if (settleTimer) {
+        window.clearTimeout(settleTimer);
+        settleTimer = 0;
+      }
+    };
+
+    const cancelSnapGlide = () => {
+      if (snapRaf) {
+        window.cancelAnimationFrame(snapRaf);
+        snapRaf = 0;
+      }
+      if (snapping) {
+        snapping = false;
+        ignoreProgrammaticUntil = performance.now() + 80;
+      }
+    };
+
+    const recordVelocity = (y: number, now: number) => {
+      const prev = samples[samples.length - 1];
+      if (prev) {
+        const dy = y - prev.y;
+        if (dy > 0) lastDir = 1;
+        else if (dy < 0) lastDir = -1;
+      }
+      if (!prev || y !== prev.y || now - prev.t > 32) {
+        samples.push({ t: now, y });
+      }
+      samples = samples.filter((s) => now - s.t <= 250);
+
+      let peakSpeed = 0;
+      for (let i = 0; i < samples.length; i++) {
+        for (let j = i + 1; j < samples.length; j++) {
+          const dtMs = samples[j].t - samples[i].t;
+          if (dtMs >= 16) {
+            const speed =
+              (Math.abs(samples[j].y - samples[i].y) * 1000) / dtMs;
+            if (speed > peakSpeed) peakSpeed = speed;
+          }
+        }
+      }
+
+      if (peakSpeed > 1100) {
+        fastScroll = true;
+        lastFastAt = now;
+      } else if (samples.length >= 2 && now - lastFastAt > 250) {
+        fastScroll = false;
+      }
+    };
+
+    const startSnapGlide = (targetY: number) => {
+      cancelSnapGlide();
+      const startY = window.scrollY;
+      if (Math.abs(targetY - startY) <= 2) return;
+      snapping = true;
+      const startTime = performance.now();
+      const duration = 380;
+
+      const glide = (now: number) => {
+        if (!snapping) return;
+        const p = Math.min(1, Math.max(0, (now - startTime) / duration));
+        const eased = 1 - Math.pow(1 - p, 3);
+        window.scrollTo({
+          top: Math.round(startY + (targetY - startY) * eased),
+          behavior: "auto",
+        });
+        if (p >= 1) {
+          snapping = false;
+          snapRaf = 0;
+          ignoreProgrammaticUntil = performance.now() + 80;
+          samples = [{ t: performance.now(), y: targetY }];
+          return;
+        }
+        snapRaf = window.requestAnimationFrame(glide);
+      };
+
+      snapRaf = window.requestAnimationFrame(glide);
+    };
+
+    const runSettle = () => {
+      settleTimer = 0;
+      if (
+        window.innerWidth < 768 ||
+        spatialJumping ||
+        snapping ||
+        wheelAnimatingRef.current ||
+        Boolean(document.querySelector('[aria-modal="true"]'))
+      ) {
+        return;
+      }
+
+      if (!fastScroll) return;
+      fastScroll = false;
+
+      const targets = getStageSnapTargets();
+      if (targets.length === 0) return;
+
+      const currentY = window.scrollY;
+      const alreadyOnStage = targets.some(
+        (t) =>
+          Math.abs(currentY - t.y) <= 140 ||
+          (currentY >= t.minFlatY && currentY <= t.maxFlatY)
+      );
+      if (alreadyOnStage) return;
+
+      let dir = lastDir;
+      if (dir === 0 && samples.length >= 2) {
+        const diff = samples[samples.length - 1].y - samples[0].y;
+        dir = diff > 0 ? 1 : diff < 0 ? -1 : 0;
+      }
+
+      const directional =
+        dir > 0
+          ? targets.filter((t) => t.y > currentY).sort((a, b) => a.y - b.y)
+          : dir < 0
+            ? targets.filter((t) => t.y < currentY).sort((a, b) => b.y - a.y)
+            : [];
+
+      const chosen =
+        directional[0] ??
+        targets.reduce((best, candidate) =>
+          Math.abs(candidate.y - currentY) < Math.abs(best.y - currentY)
+            ? candidate
+            : best
+        );
+
+      startSnapGlide(chosen.y);
+    };
+
+    const scheduleSettle = () => {
+      clearSettleTimer();
+      settleTimer = window.setTimeout(runSettle, 160);
+    };
+
+    onWheelSettledRef.current = () => {
+      if (fastScroll) {
+        scheduleSettle();
+      }
+    };
+
+    const onWheelVelocity = (e: WheelEvent) => {
+      if (document.querySelector('[aria-modal="true"]')) return;
+      cancelSnapGlide();
+      if (e.ctrlKey || e.metaKey) return;
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+
+      const rawDy =
+        e.deltaMode === 1
+          ? e.deltaY * 32
+          : e.deltaMode === 2
+            ? e.deltaY * window.innerHeight
+            : e.deltaY;
+
+      if (Math.abs(rawDy) === 0) return;
+      if (findScrollableAncestor(e.target, rawDy)) return;
+
+      const now = performance.now();
+      lastDir = rawDy > 0 ? 1 : -1;
+
+      if (Math.abs(rawDy) >= 120) {
+        fastScroll = true;
+        lastFastAt = now;
+      } else if (
+        fastScroll &&
+        now - lastWheelAt < 250 &&
+        now - lastFastAt > 250
+      ) {
+        fastScroll = false;
+      }
+      lastWheelAt = now;
+    };
+
+    const onScrollSnap = () => {
+      const now = performance.now();
+      if (spatialJumping || snapping || now < ignoreProgrammaticUntil) {
+        samples = [{ t: now, y: window.scrollY }];
+        return;
+      }
+      recordVelocity(window.scrollY, now);
+      scheduleSettle();
+    };
+
+    const onUserInterrupt = () => {
+      cancelSnapGlide();
+      clearSettleTimer();
+    };
+
+    const onSpatialJump = (e: Event) => {
+      const detail = (e as CustomEvent<{ active?: boolean }>).detail;
+      if (detail?.active) {
+        spatialJumping = true;
+        fastScroll = false;
+        cancelSnapGlide();
+        clearSettleTimer();
+      } else {
+        spatialJumping = false;
+        ignoreProgrammaticUntil = performance.now() + 80;
+        samples = [{ t: performance.now(), y: window.scrollY }];
+      }
+    };
+
+    window.addEventListener("wheel", onWheelVelocity, { passive: true });
+    window.addEventListener("scroll", onScrollSnap, { passive: true });
+    window.addEventListener("touchstart", onUserInterrupt, { passive: true });
+    window.addEventListener("keydown", onUserInterrupt, { passive: true });
+    window.addEventListener("raghav:spatial-jump", onSpatialJump);
+
+    return () => {
+      onWheelSettledRef.current = null;
+      clearSettleTimer();
+      cancelSnapGlide();
+      window.removeEventListener("wheel", onWheelVelocity);
+      window.removeEventListener("scroll", onScrollSnap);
+      window.removeEventListener("touchstart", onUserInterrupt);
+      window.removeEventListener("keydown", onUserInterrupt);
+      window.removeEventListener("raghav:spatial-jump", onSpatialJump);
+    };
+  }, [classicView, prefersReducedMotion, isMobile, screenFocused]);
+
   return (
     <div className="bg-primary relative z-0 min-h-screen overflow-clip pb-24 md:pb-0">
       <TargetCursor
+        disabled={screenFocused}
         spinDuration={classicView ? 0 : 2}
         hideDefaultCursor
         parallaxOn={spatialEnabled}
@@ -327,7 +580,7 @@ const HomeExperience = () => {
       <SingularityPreloader />
       <PerformanceGuard />
 
-      <div className="relative z-10">
+      <main className="relative z-10">
         <Hero />
         {spatialEnabled && (
           <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
@@ -366,7 +619,7 @@ const HomeExperience = () => {
             className="pointer-events-none relative h-[78vh] w-full"
           />
         )}
-      </div>
+      </main>
     </div>
   );
 };

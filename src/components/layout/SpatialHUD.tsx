@@ -68,7 +68,7 @@ const SpatialHUD = () => {
 
       <aside
         aria-label="Spatial Journey Progress"
-        className="group/hud fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end xl:flex"
+        className="group/hud fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end lg:flex"
       >
         <div
           className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#121110]/95 p-2.5 shadow-2xl transition-all duration-300 ${
@@ -147,6 +147,11 @@ const SpatialHUD = () => {
           <button
             type="button"
             onClick={toggleClassicView}
+            aria-label={
+              classicView
+                ? "Enable 3D Spatial Journey"
+                : "Skip to Classic View"
+            }
             title={
               classicView
                 ? "Enable 3D Spatial Journey (V)"
@@ -199,6 +204,7 @@ const SpatialHUD = () => {
               </span>
               <button
                 type="button"
+                aria-label="Close Keyboard Shortcuts"
                 onClick={() => setShortcutsOpen(false)}
                 className="cursor-target rounded border border-[#E8B86D]/25 bg-[#1A1816] px-2 py-0.5 font-mono text-[10px] text-[#E8B86D] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
               >
@@ -243,7 +249,7 @@ const SpatialHUD = () => {
         </div>
       )}
 
-      <div className="fixed bottom-3 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3 py-1.5 shadow-xl md:flex xl:hidden">
+      <div className="fixed bottom-3 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3 py-1.5 shadow-xl md:flex lg:hidden">
         <span
           className={`h-2 w-2 rounded-full ${
             isWhiteHole ? "bg-[#00cea8]" : "bg-[#FF7A1A]"
@@ -278,6 +284,11 @@ const SpatialHUD = () => {
         </div>
         <button
           type="button"
+          aria-label={
+            classicView
+              ? "Enable 3D Spatial Journey"
+              : "Skip to Classic View"
+          }
           onClick={toggleClassicView}
           className="cursor-target ml-1 rounded-full border border-[#E8B86D]/25 bg-[#1A1816] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#F5F0E6]"
         >

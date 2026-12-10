@@ -298,12 +298,19 @@ const Navbar = () => {
             {soundEnabled ? "SFX On" : "Muted"}
           </button>
 
-          <img
-            src={toggle ? close : menu}
-            alt="menu"
-            className="cursor-target h-[26px] w-[26px] cursor-pointer object-contain"
+          <button
+            type="button"
+            aria-label={toggle ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={toggle}
             onClick={() => setToggle(!toggle)}
-          />
+            className="cursor-target flex h-[26px] w-[26px] shrink-0 cursor-pointer items-center justify-center"
+          >
+            <img
+              src={toggle ? close : menu}
+              alt=""
+              className="h-[26px] w-[26px] object-contain"
+            />
+          </button>
 
           <div
             className={`${

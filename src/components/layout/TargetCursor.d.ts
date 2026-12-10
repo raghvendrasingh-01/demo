@@ -33,6 +33,7 @@ export interface TargetCursorProps {
   showLabel?: boolean;
   /** Squeezes the brackets and dot while the mouse button is held. */
   clickEffect?: boolean;
+  disabled?: boolean;
   /** Limits the cursor to one element. */
   container?: RefObject<HTMLElement | null> | HTMLElement | null;
 }

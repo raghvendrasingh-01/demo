@@ -269,6 +269,7 @@ const About = () => {
           href="https://github.com/raghvendrasingh-01"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="GitHub profile"
           data-cursor-label="GitHub"
           className="cursor-target flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 text-[#F5F0E6] transition-colors hover:border-[#FF7A1A]/60 hover:bg-[#FF7A1A]/15"
         >
@@ -280,6 +281,7 @@ const About = () => {
           href="https://www.linkedin.com/in/raghvendra-singh-480ab536b/"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="LinkedIn profile"
           data-cursor-label="LinkedIn"
           className="cursor-target flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 text-[#F5F0E6] transition-colors hover:border-[#FF7A1A]/60 hover:bg-[#FF7A1A]/15"
         >
@@ -291,6 +293,7 @@ const About = () => {
           href="https://www.instagram.com/raghvendrasingh_01/"
           target="_blank"
           rel="noopener noreferrer"
+          aria-label="Instagram profile"
           data-cursor-label="Instagram"
           className="cursor-target flex h-12 w-12 items-center justify-center rounded-xl border border-[#E8B86D]/20 bg-[#121110]/90 text-[#F5F0E6] transition-colors hover:border-[#FF7A1A]/60 hover:bg-[#FF7A1A]/15"
         >
