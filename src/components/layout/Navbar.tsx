@@ -62,10 +62,10 @@ const Navbar = () => {
     <nav
       className={`${
         styles.paddingX
-      } fixed top-0 z-40 flex w-full items-center py-4 transition-colors duration-300 ${
+      } fixed top-0 z-40 flex w-full items-center pt-4 transition-colors duration-300 ${
         scrolled
-          ? "border-b border-[#E8B86D]/15 bg-[#09090B]/95"
-          : "bg-transparent"
+          ? "bg-gradient-to-b from-[#09090B] via-[#09090B]/80 to-transparent pb-6"
+          : "bg-transparent pb-4"
       }`}
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
@@ -84,7 +84,13 @@ const Navbar = () => {
         </Link>
 
         {/* Desktop Nav */}
-        <ul className="hidden list-none flex-row items-center gap-7 md:flex">
+        <ul
+          className={`hidden list-none flex-row items-center gap-7 transition-all duration-300 md:flex ${
+            scrolled
+              ? "rounded-full border border-[#E8B86D]/15 bg-[#121110]/90 px-4 py-1.5"
+              : ""
+          }`}
+        >
           {navLinks.map((nav) => {
             const isActive = activeNavId === nav.id;
             return (

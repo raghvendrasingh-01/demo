@@ -82,7 +82,7 @@ export function computeStageFlatTargetY(
   const idealY =
     stageHeight < viewportH
       ? docTop - (viewportH - stageHeight) * 0.5
-      : docTop - 76;
+      : docTop - 96;
 
   if (maxFlatY < minFlatY) {
     return (minFlatY + maxFlatY) * 0.5;
