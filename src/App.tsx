@@ -225,6 +225,7 @@ const HomeExperience = () => {
 
     let burstDy = 0;
     let burstStart = 0;
+    let lastWheelAt = 0;
     let fastFlick = false;
     let fastFlickAt = 0;
     let lastDir: -1 | 0 | 1 = 0;
@@ -386,14 +387,22 @@ const HomeExperience = () => {
 
       if (findScrollableAncestor(e.target, rawDy)) return;
 
-      if (now - burstStart > 220 || (burstDy !== 0 && Math.sign(burstDy) !== dir)) {
+      if (
+        now - lastWheelAt > 95 ||
+        now - burstStart > 200 ||
+        (burstDy !== 0 && Math.sign(burstDy) !== dir)
+      ) {
         burstDy = 0;
         burstStart = now;
+        fastFlick = false;
       }
+      lastWheelAt = now;
       burstDy += rawDy;
       lastDir = dir;
 
-      const isFastBurst = Math.abs(burstDy) >= 380;
+      const isFastBurst =
+        Math.abs(burstDy) >= 520 &&
+        (Math.abs(burstDy) * 1000) / Math.max(40, now - burstStart) >= 2600;
       if (isFastBurst) {
         fastFlick = true;
         fastFlickAt = now;
@@ -461,19 +470,32 @@ const HomeExperience = () => {
       samples.push({ t: now, y });
       samples = samples.filter((s) => now - s.t <= 160);
 
-      if (samples.length >= 2) {
+      let currentSpeed = 0;
+      if (samples.length >= 3) {
         const first = samples[0];
         const dt = now - first.t;
-        if (dt >= 32) {
-          const speed = (Math.abs(y - first.y) * 1000) / dt;
-          if (speed >= 1800) {
+        if (dt >= 64) {
+          const dist = Math.abs(y - first.y);
+          currentSpeed = (dist * 1000) / dt;
+          if (dist >= 180 && currentSpeed >= 2400) {
             fastFlick = true;
             fastFlickAt = now;
           }
         }
       }
 
-      if (fastFlick && now - fastFlickAt >= 90 && samples.length >= 2) {
+      if (fastFlick && now - fastFlickAt > 250 && currentSpeed < 2400) {
+        fastFlick = false;
+        clearSettle();
+        return;
+      }
+
+      if (
+        fastFlick &&
+        now - fastFlickAt >= 90 &&
+        now - fastFlickAt <= 250 &&
+        samples.length >= 2
+      ) {
         const recent = samples[samples.length - 2];
         const rdt = now - recent.t;
         if (rdt >= 12) {
