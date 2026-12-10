@@ -12,6 +12,7 @@ const Hero = () => {
   const {
     classicView,
     prefersReducedMotion,
+    isMobile,
     toggleClassicView,
     screenFocused,
     setScreenFocused,
@@ -19,7 +20,7 @@ const Hero = () => {
     jumpToStage,
   } = useExperienceControls();
 
-  const spatialPinned = !classicView && !prefersReducedMotion;
+  const spatialPinned = !classicView && !prefersReducedMotion && !isMobile;
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -42,7 +43,7 @@ const Hero = () => {
       className={
         spatialPinned
           ? "relative mx-auto h-[180vh] w-full"
-          : "relative mx-auto h-screen w-full overflow-hidden"
+          : "relative mx-auto h-[100dvh] w-full overflow-hidden"
       }
     >
       <motion.div
@@ -58,8 +59,8 @@ const Hero = () => {
         }
         className={
           spatialPinned
-            ? "sticky top-0 h-screen w-full overflow-hidden"
-            : "relative h-screen w-full overflow-hidden"
+            ? "sticky top-0 h-[100dvh] w-full overflow-hidden"
+            : "relative h-[100dvh] w-full overflow-hidden"
         }
       >
         <motion.div

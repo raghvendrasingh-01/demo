@@ -9,9 +9,11 @@ import {
   TargetCursor,
   Tech,
   Works,
+  Arena,
   StarsCanvas,
 } from "./components";
 import SpatialHUD from "./components/layout/SpatialHUD";
+import MobileNavBar from "./components/layout/MobileNavBar";
 import SpatialStage from "./components/layout/SpatialStage";
 import CommandPalette from "./components/layout/CommandPalette";
 import SingularityPreloader from "./components/layout/SingularityPreloader";
@@ -52,6 +54,7 @@ const HomeExperience = () => {
   const {
     classicView,
     prefersReducedMotion,
+    isMobile,
     screenFocused,
     setScreenFocused,
     requestOpenTerminal,
@@ -59,6 +62,7 @@ const HomeExperience = () => {
     toggleClassicView,
     toggleSound,
   } = useExperienceControls();
+  const spatialEnabled = !classicView && !prefersReducedMotion && !isMobile;
   const pendingHeroActionRef = useRef<"focus" | "terminal" | null>(null);
 
   useEffect(() => {
@@ -156,7 +160,11 @@ const HomeExperience = () => {
         e.preventDefault();
         pendingHeroActionRef.current = null;
         jumpToStage("projects");
-      } else if (key === "c" || key === "4") {
+      } else if (key === "r" || key === "4") {
+        e.preventDefault();
+        pendingHeroActionRef.current = null;
+        jumpToStage("arena");
+      } else if (key === "c" || key === "5") {
         e.preventDefault();
         pendingHeroActionRef.current = null;
         jumpToStage("contact");
@@ -198,7 +206,7 @@ const HomeExperience = () => {
   ]);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || isMobile) return;
 
     let rafId = 0;
     let active = false;
@@ -297,14 +305,14 @@ const HomeExperience = () => {
       window.removeEventListener("raghav:spatial-jump", onSpatialJump);
       window.removeEventListener("touchstart", onTouchInterrupt);
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isMobile]);
 
   return (
-    <div className="bg-primary relative z-0 min-h-screen overflow-clip">
+    <div className="bg-primary relative z-0 min-h-screen overflow-clip pb-24 md:pb-0">
       <TargetCursor
         spinDuration={classicView ? 0 : 2}
         hideDefaultCursor
-        parallaxOn={!classicView && !prefersReducedMotion}
+        parallaxOn={spatialEnabled}
         cursorColor="#F5F0E6"
         cursorColorOnTarget="#FF7A1A"
         blendMode="difference"
@@ -315,36 +323,43 @@ const HomeExperience = () => {
       />
       <Navbar />
       <SpatialHUD />
+      <MobileNavBar />
       <SingularityPreloader />
       <PerformanceGuard />
 
       <div className="relative z-10">
         <Hero />
-        {!classicView && !prefersReducedMotion && (
+        {spatialEnabled && (
           <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <About />
         </SpatialStage>
-        {!classicView && !prefersReducedMotion && (
+        {spatialEnabled && (
           <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Tech />
         </SpatialStage>
-        {!classicView && !prefersReducedMotion && (
+        {spatialEnabled && (
           <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Works />
         </SpatialStage>
-        {!classicView && !prefersReducedMotion && (
+        {spatialEnabled && (
+          <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
+        )}
+        <SpatialStage>
+          <Arena />
+        </SpatialStage>
+        {spatialEnabled && (
           <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Contact />
         </SpatialStage>
-        {!classicView && !prefersReducedMotion && (
+        {spatialEnabled && (
           <section
             id="singularity"
             aria-label="Full Black Hole Horizon"

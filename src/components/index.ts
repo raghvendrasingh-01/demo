@@ -11,6 +11,7 @@ import Dock from "./layout/Dock";
 import About from "./sections/About";
 import Tech from "./sections/Tech";
 import Works from "./sections/Works";
+import Arena from "./sections/Arena";
 import Contact from "./sections/Contact";
 import CanvasLoader from "./layout/Loader";
 
@@ -22,6 +23,7 @@ export {
   About,
   Tech,
   Works,
+  Arena,
   Contact,
   CanvasLoader,
   EarthCanvas,

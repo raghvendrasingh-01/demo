@@ -14,7 +14,9 @@ const INITIAL_STATE = Object.fromEntries(
   Object.keys(config.contact.form).map((input) => [input, ""])
 );
 
-const WEB3FORMS_ACCESS_KEY = "1021e0a2-2d4b-480d-97c6-999ccbe6b40e";
+const WEB3FORMS_ACCESS_KEY =
+  import.meta.env.VITE_WEB3FORMS_ACCESS_KEY ||
+  "1021e0a2-2d4b-480d-97c6-999ccbe6b40e";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const tileBaseClass =
@@ -83,6 +85,14 @@ const Contact = () => {
     if (resetTimerRef.current !== null) {
       window.clearTimeout(resetTimerRef.current);
       resetTimerRef.current = null;
+    }
+
+    if (!WEB3FORMS_ACCESS_KEY) {
+      setStatus("error");
+      setStatusMessage(
+        `Direct form dispatch is not configured. Please email ${config.html.email} directly.`
+      );
+      return;
     }
 
     setStatus("sending");
@@ -191,7 +201,17 @@ const Contact = () => {
                       status === "success" ? "bg-[#00CEA8]" : "bg-[#FF7A1A]"
                     }`}
                   />
-                  <span>{statusMessage}</span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span>{statusMessage}</span>
+                    {status === "error" && (
+                      <a
+                        href={`mailto:${config.html.email}`}
+                        className="font-semibold text-[#FF7A1A] underline hover:text-[#E8B86D]"
+                      >
+                        {config.html.email}
+                      </a>
+                    )}
+                  </span>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -215,9 +235,18 @@ const Contact = () => {
                   : "Send"}
               </button>
 
-              <span className="font-mono text-[11px] text-[#B8B0A4]">
-                Direct Dispatch • Web3Forms
-              </span>
+              {WEB3FORMS_ACCESS_KEY ? (
+                <span className="font-mono text-[11px] text-[#B8B0A4]">
+                  Direct Dispatch • Web3Forms
+                </span>
+              ) : (
+                <a
+                  href={`mailto:${config.html.email}`}
+                  className="font-mono text-[11px] text-[#FF7A1A] underline hover:text-[#E8B86D]"
+                >
+                  Email directly: {config.html.email}
+                </a>
+              )}
             </div>
           </form>
         </SpotlightCard>

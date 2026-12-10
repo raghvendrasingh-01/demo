@@ -63,6 +63,69 @@ export type TService = {
   stack: string[];
 } & Required<Omit<TCommonProps, "name">>;
 
+export type TArenaPlatformId = "leetcode" | "codeforces" | "github";
+
+export type TArenaLeetCodeRatingPoint = {
+  title: string;
+  rating: number;
+  timestamp: number;
+};
+
+export type TArenaCodeforcesRatingPoint = {
+  contestName: string;
+  rating: number;
+  timestamp: number;
+};
+
+export type TArenaGitHubLanguage = {
+  name: string;
+  count: number;
+  percentage: number;
+};
+
+export type TArenaConfig = {
+  updatedAt?: string;
+  leetcode: {
+    handle: string;
+    profileUrl: string;
+    rankTitle: string;
+    totalSolved: number;
+    easy: number;
+    medium: number;
+    hard: number;
+    contests: number;
+    rating: number;
+    ratingHistory: TArenaLeetCodeRatingPoint[];
+    calendar: Record<string, number>;
+  };
+  codeforces: {
+    handle: string;
+    profileUrl: string;
+    rankTitle: string;
+    rating: number;
+    maxRating: number;
+    totalSolved: number;
+    contests: number;
+    difficultyBuckets: {
+      low: number;
+      mid: number;
+      high: number;
+    };
+    ratingHistory: TArenaCodeforcesRatingPoint[];
+    calendar: Record<string, number>;
+  };
+  github: {
+    handle: string;
+    profileUrl: string;
+    totalContributions: number;
+    publicRepos: number;
+    totalStars: number;
+    followers: number;
+    topLanguages: TArenaGitHubLanguage[];
+    calendar: Record<string, number>;
+  };
+};
+
 export type TMotion = {
   direction: "up" | "down" | "left" | "right" | "";
   type: "tween" | "spring" | "just" | "";

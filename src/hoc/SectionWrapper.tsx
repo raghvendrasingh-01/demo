@@ -19,8 +19,9 @@ const SectionWrapper = (
 ) =>
   function HOC() {
     const cardRef = useRef<HTMLDivElement>(null);
-    const { classicView, prefersReducedMotion } = useExperienceControls();
-    const spatialActive = !classicView && !prefersReducedMotion;
+    const { classicView, prefersReducedMotion, isMobile } =
+      useExperienceControls();
+    const spatialActive = !classicView && !prefersReducedMotion && !isMobile;
     const [paperMarks, setPaperMarks] = useState<CreasedPaperTextures | null>(
       null
     );

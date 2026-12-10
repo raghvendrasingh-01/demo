@@ -26,7 +26,8 @@ export const PORTFOLIO_STAGES: StageMeta[] = [
   { index: 1, code: "01", id: "about", label: "Overview" },
   { index: 2, code: "02", id: "tech", label: "Tech Constellation" },
   { index: 3, code: "03", id: "projects", label: "Live App Arcade" },
-  { index: 4, code: "04", id: "contact", label: "Orbital Beacon" },
+  { index: 4, code: "04", id: "arena", label: "The Arena" },
+  { index: 5, code: "05", id: "contact", label: "Orbital Beacon" },
 ];
 
 export type SingularityMode = "black" | "white";
@@ -43,6 +44,7 @@ interface ExperienceContextValue {
   soundEnabled: boolean;
   toggleSound: () => void;
   prefersReducedMotion: boolean;
+  isMobile: boolean;
   classicView: boolean;
   setClassicView: (classic: boolean) => void;
   toggleClassicView: () => void;
@@ -72,6 +74,7 @@ const ExperienceControlsContext = createContext<
   soundEnabled: true,
   toggleSound: () => {},
   prefersReducedMotion: false,
+  isMobile: false,
   classicView: false,
   setClassicView: () => {},
   toggleClassicView: () => {},
@@ -89,6 +92,7 @@ const ExperienceContext = createContext<ExperienceContextValue>({
   soundEnabled: true,
   toggleSound: () => {},
   prefersReducedMotion: false,
+  isMobile: false,
   classicView: false,
   setClassicView: () => {},
   toggleClassicView: () => {},
@@ -115,6 +119,11 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false
+  );
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 767px)").matches
       : false
   );
   const [classicView, setClassicViewState] = useState(() =>
@@ -158,6 +167,16 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    setIsMobile(mobileMq.matches);
+    const onMobileChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+    };
+    mobileMq.addEventListener("change", onMobileChange);
+    return () => mobileMq.removeEventListener("change", onMobileChange);
   }, []);
 
   useEffect(() => {
@@ -224,7 +243,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       // Determine active stage from section positions
       const probeY = window.innerHeight * 0.78;
       let nextStage = 0;
-      const orderedIds = ["about", "tech", "projects", "contact"];
+      const orderedIds = ["about", "tech", "projects", "arena", "contact"];
       for (let i = 0; i < orderedIds.length; i++) {
         const el = document.getElementById(orderedIds[i]);
         if (el) {
@@ -282,7 +301,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       jumpCleanupRef.current?.();
       jumpCleanupRef.current = null;
 
-      const isInstant = classicView || prefersReducedMotion;
+      const isInstant = classicView || prefersReducedMotion || isMobile;
       const vh = window.innerHeight;
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
       let targetY = 0;
@@ -298,7 +317,10 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
         const height = wrapper.offsetHeight || rect.height;
 
         if (isInstant) {
-          targetY = Math.min(maxScroll, Math.max(0, Math.round(docTop - 16)));
+          targetY = Math.min(
+            maxScroll,
+            Math.max(0, Math.round(docTop - (isMobile ? 64 : 16)))
+          );
         } else {
           const disableExit = wrapper.dataset.spatialDisableExit === "true";
           const computed = computeStageFlatTargetY(
@@ -312,7 +334,10 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (isInstant) {
-        window.scrollTo({ top: targetY, behavior: "auto" });
+        window.scrollTo({
+          top: targetY,
+          behavior: isMobile && !prefersReducedMotion ? "smooth" : "auto",
+        });
         window.requestAnimationFrame(() => {
           window.dispatchEvent(
             new CustomEvent("raghav:spatial-jump", {
@@ -420,7 +445,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
 
       rafId = window.requestAnimationFrame(tick);
     },
-    [classicView, prefersReducedMotion]
+    [classicView, prefersReducedMotion, isMobile]
   );
 
   const controlsValue = useMemo(
@@ -428,6 +453,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       soundEnabled: soundEnabledState,
       toggleSound,
       prefersReducedMotion,
+      isMobile,
       classicView,
       setClassicView,
       toggleClassicView,
@@ -442,6 +468,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       soundEnabledState,
       toggleSound,
       prefersReducedMotion,
+      isMobile,
       classicView,
       setClassicView,
       toggleClassicView,

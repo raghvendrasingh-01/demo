@@ -122,12 +122,13 @@ const SpatialStage = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<PaperRendererHandle | null>(null);
   const [webglReady, setWebglReady] = useState(false);
-  const [snapshotReady, setSnapshotReady] = useState(false);
 
   const webglReadyRef = useRef(false);
   const snapshotReadyRef = useRef(false);
+  const canvasPaintedRef = useRef(false);
   const capturingRef = useRef(false);
   const snapshotDimKeyRef = useRef("");
+  const snapshotVersionRef = useRef(0);
 
   const metricsRef = useRef({
     docTop: 0,
@@ -160,6 +161,7 @@ const SpatialStage = ({
   const dirtyRef = useRef(true);
   const kickDrawRef = useRef<(() => void) | null>(null);
   const drawRafRef = useRef(0);
+  const hideCanvasRafRef = useRef(0);
   const lastDrawTimeRef = useRef(0);
   const prevEdgeRef = useRef(0);
   const jumpingRef = useRef(false);
@@ -167,9 +169,10 @@ const SpatialStage = ({
   const uid = useId();
   const seed = useMemo(() => hashSeed(uid), [uid]);
 
-  const { classicView, prefersReducedMotion } = useExperienceControls();
+  const { classicView, prefersReducedMotion, isMobile } =
+    useExperienceControls();
   const singularityMode = useSingularityMode();
-  const spatialActive = !classicView && !prefersReducedMotion;
+  const spatialActive = !classicView && !prefersReducedMotion && !isMobile;
   const isWhiteHole = singularityMode === "white";
 
   const { scrollYProgress } = useScroll({
@@ -235,9 +238,9 @@ const SpatialStage = ({
       rendererRef.current = null;
       webglReadyRef.current = false;
       snapshotReadyRef.current = false;
+      canvasPaintedRef.current = false;
       snapshotDimKeyRef.current = "";
       setWebglReady(false);
-      setSnapshotReady(false);
     };
   }, [spatialActive, uid]);
 
@@ -288,18 +291,31 @@ const SpatialStage = ({
 
     const refreshDomOpacity = () => {
       const { edge } = zoneRef.current;
-      const showSphere =
-        webglReadyRef.current && snapshotReadyRef.current && edge > HANDOFF_EDGE;
-      if (showSphere) {
+      if (edge <= HANDOFF_EDGE) {
+        if (innerMotionRef.current) innerMotionRef.current.style.visibility = "visible";
+        domOpacityMV.set(1);
+        return;
+      }
+
+      const canHideDom =
+        webglReadyRef.current &&
+        snapshotReadyRef.current &&
+        canvasPaintedRef.current;
+      if (canHideDom) {
         domOpacityMV.set(0);
         if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";
+      } else if (
+        webglReadyRef.current &&
+        snapshotReadyRef.current &&
+        !canvasPaintedRef.current &&
+        edge < 0.985
+      ) {
+        if (innerMotionRef.current) innerMotionRef.current.style.visibility = "visible";
+        domOpacityMV.set(1);
+        kickDraw();
       } else {
         if (innerMotionRef.current) innerMotionRef.current.style.visibility = "visible";
-        if (edge <= HANDOFF_EDGE) {
-          domOpacityMV.set(1);
-        } else {
-          domOpacityMV.set(clamp01((0.92 - edge) / 0.16));
-        }
+        domOpacityMV.set(clamp01((0.92 - edge) / 0.16));
       }
     };
 
@@ -315,14 +331,14 @@ const SpatialStage = ({
       if (w <= 2 || h <= 2) return;
 
       const dimKey = `${w}x${h}`;
-      const cached = getCachedCardSnapshot(uid, w, h);
+      const cacheKey = `${uid}#${snapshotVersionRef.current}`;
+      const cached = getCachedCardSnapshot(cacheKey, w, h);
       if (cached) {
         if (snapshotDimKeyRef.current !== dimKey || !snapshotReadyRef.current) {
           handle.engine.setCardImage(uid, cached);
           snapshotDimKeyRef.current = dimKey;
           if (!snapshotReadyRef.current) {
             snapshotReadyRef.current = true;
-            setSnapshotReady(true);
           }
           refreshDomOpacity();
           kickDraw();
@@ -332,7 +348,7 @@ const SpatialStage = ({
 
       capturingRef.current = true;
       try {
-        const snap = await captureCardSnapshot(cardEl, forceReveal, uid);
+        const snap = await captureCardSnapshot(cardEl, forceReveal, cacheKey);
         if (!alive || !snap || !rendererRef.current || rendererRef.current.engine.lost) {
           return;
         }
@@ -340,7 +356,6 @@ const SpatialStage = ({
         snapshotDimKeyRef.current = isPendingWebglSnapshot(snap) ? "" : dimKey;
         if (!snapshotReadyRef.current) {
           snapshotReadyRef.current = true;
-          setSnapshotReady(true);
         }
         refreshDomOpacity();
         kickDraw();
@@ -382,6 +397,32 @@ const SpatialStage = ({
       canvasEl.style.height = `${box.height + box.margin * 2}px`;
     };
 
+    const cancelHideCanvasRaf = () => {
+      if (hideCanvasRafRef.current) {
+        window.cancelAnimationFrame(hideCanvasRafRef.current);
+        hideCanvasRafRef.current = 0;
+      }
+    };
+
+    const hideCanvasDeferred = (canvasEl: HTMLCanvasElement | null) => {
+      canvasPaintedRef.current = false;
+      if (!canvasEl || canvasEl.style.opacity === "0") return;
+      if (hideCanvasRafRef.current) return;
+      hideCanvasRafRef.current = window.requestAnimationFrame(() => {
+        hideCanvasRafRef.current = 0;
+        if (!alive) return;
+        const { edge } = zoneRef.current;
+        const stillShowing =
+          snapshotReadyRef.current &&
+          inViewRef.current &&
+          edge > HANDOFF_EDGE &&
+          edge < 0.985;
+        if (!stillShowing && canvasEl) {
+          canvasEl.style.opacity = "0";
+        }
+      });
+    };
+
     const stopDrawLoop = () => {
       if (drawRafRef.current) {
         window.cancelAnimationFrame(drawRafRef.current);
@@ -411,12 +452,15 @@ const SpatialStage = ({
       const showSphere =
         snapshotReadyRef.current && edge > HANDOFF_EDGE && edge < 0.985;
       if (!showSphere) {
-        canvasEl.style.opacity = "0";
+        if (innerMotionRef.current) innerMotionRef.current.style.visibility = "visible";
+        domOpacityMV.set(edge <= HANDOFF_EDGE ? 1 : clamp01((0.92 - edge) / 0.16));
+        hideCanvasDeferred(canvasEl);
         setStageCrumpleActive(uid, false);
         stopDrawLoop();
         return;
       }
 
+      cancelHideCanvasRaf();
       setStageCrumpleActive(uid, true);
 
       const dt = lastDrawTimeRef.current
@@ -495,7 +539,14 @@ const SpatialStage = ({
           );
         }
         canvasEl.style.opacity = "1";
+        canvasPaintedRef.current = true;
+        domOpacityMV.set(0);
+        if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";
         dirtyRef.current = false;
+      } else if (canvasEl.style.opacity === "1") {
+        canvasPaintedRef.current = true;
+        domOpacityMV.set(0);
+        if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";
       }
 
       if ((busy || mapPending) && inViewRef.current && showSphere) {
@@ -514,11 +565,16 @@ const SpatialStage = ({
         edge > HANDOFF_EDGE &&
         edge < 0.985;
       if (!activeCrumple || !inViewRef.current) {
-        if (canvasRef.current) canvasRef.current.style.opacity = "0";
+        if (inViewRef.current && edge <= HANDOFF_EDGE) {
+          if (innerMotionRef.current) innerMotionRef.current.style.visibility = "visible";
+          domOpacityMV.set(1);
+        }
+        hideCanvasDeferred(canvasRef.current);
         setStageCrumpleActive(uid, false);
         stopDrawLoop();
         return;
       }
+      cancelHideCanvasRaf();
       setStageCrumpleActive(uid, true);
       if (!drawRafRef.current && alive) {
         drawRafRef.current = window.requestAnimationFrame(drawPaperFrame);
@@ -576,7 +632,8 @@ const SpatialStage = ({
       syncCanvasElementBox();
 
       if (webglReadyRef.current) {
-        const cached = getCachedCardSnapshot(uid, width, height);
+        const cacheKey = `${uid}#${snapshotVersionRef.current}`;
+        const cached = getCachedCardSnapshot(cacheKey, width, height);
         const dimKey = `${Math.round(width)}x${Math.round(height)}`;
         if (cached && rendererRef.current && !rendererRef.current.engine.lost) {
           if (snapshotDimKeyRef.current !== dimKey || !snapshotReadyRef.current) {
@@ -584,7 +641,6 @@ const SpatialStage = ({
             snapshotDimKeyRef.current = dimKey;
             if (!snapshotReadyRef.current) {
               snapshotReadyRef.current = true;
-              setSnapshotReady(true);
             }
             refreshDomOpacity();
           }
@@ -607,6 +663,8 @@ const SpatialStage = ({
         rawV < entryStart - 0.02 ||
         rawV > exitEnd + 0.02
       ) {
+        cancelHideCanvasRaf();
+        canvasPaintedRef.current = false;
         inViewRef.current = false;
         const clamped = clamp01(rawV);
         zoneRef.current = { edge: 1, dir: rawV >= 0.5 ? 1 : -1 };
@@ -676,8 +734,19 @@ const SpatialStage = ({
         }
       }
 
-      refreshDomOpacity();
-      kickDraw();
+      if (
+        webglReadyRef.current &&
+        snapshotReadyRef.current &&
+        edge > HANDOFF_EDGE &&
+        edge < 0.985 &&
+        !canvasPaintedRef.current
+      ) {
+        dirtyRef.current = true;
+        drawPaperFrame(performance.now());
+      } else {
+        refreshDomOpacity();
+        kickDraw();
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -763,10 +832,27 @@ const SpatialStage = ({
       snapshotDimKeyRef.current = "";
       void runSnapshot(true);
     };
+    const onInvalidateStage = (e: Event) => {
+      if (!alive || !stageRef.current) return;
+      const detail = (e as CustomEvent<{ stageId?: string }>).detail;
+      const targetId = detail?.stageId;
+      if (
+        targetId &&
+        stageRef.current.id !== targetId &&
+        !stageRef.current.querySelector(`#${CSS.escape(targetId)}`)
+      ) {
+        return;
+      }
+      snapshotVersionRef.current += 1;
+      snapshotDimKeyRef.current = "";
+      dirtyRef.current = true;
+      scheduleIdlePrewarm();
+    };
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("raghav:spatial-jump", onSpatialJump);
     window.addEventListener("raghav:webgl-painted", onWebglPainted);
+    window.addEventListener("raghav:invalidate-stage", onInvalidateStage);
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && stageRef.current) {
@@ -794,6 +880,8 @@ const SpatialStage = ({
       fontCancelled = true;
       kickDrawRef.current = null;
       cancelIdlePrewarm();
+      cancelHideCanvasRaf();
+      canvasPaintedRef.current = false;
       if (drawRafRef.current) {
         window.cancelAnimationFrame(drawRafRef.current);
         drawRafRef.current = 0;
@@ -805,6 +893,7 @@ const SpatialStage = ({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("raghav:spatial-jump", onSpatialJump);
       window.removeEventListener("raghav:webgl-painted", onWebglPainted);
+      window.removeEventListener("raghav:invalidate-stage", onInvalidateStage);
       resizeObserver?.disconnect();
     };
   }, [
@@ -818,7 +907,6 @@ const SpatialStage = ({
     seed,
     uid,
     webglReady,
-    snapshotReady,
   ]);
 
   const pointerEvents = useTransform(smoothProgress, (v) =>

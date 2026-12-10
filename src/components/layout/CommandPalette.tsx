@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { liveApps } from "../../constants";
+import { ARENA_CONFIG, liveApps } from "../../constants";
 import { config } from "../../constants/config";
 import {
   PORTFOLIO_STAGES,
@@ -34,7 +34,8 @@ const SECTION_SHORTCUTS: Record<string, string> = {
   about: "A / 1",
   tech: "T / 2",
   projects: "P / 3",
-  contact: "C / 4",
+  arena: "R / 4",
+  contact: "C / 5",
 };
 
 const GROUP_ORDER: CommandGroup[] = [
@@ -253,12 +254,12 @@ const CommandPalette = () => {
         id: "action-github",
         group: "Recruiter & Quick Actions",
         title: "Open GitHub",
-        subtitle: "@raghvendrasingh-01",
+        subtitle: `@${ARENA_CONFIG.github.handle}`,
         badge: "External",
-        keywords: "github repo code profile",
+        keywords: "github arena repo code profile contributions",
         onExecute: () => {
           window.open(
-            "https://github.com/raghvendrasingh-01",
+            ARENA_CONFIG.github.profileUrl,
             "_blank",
             "noopener,noreferrer"
           );
@@ -274,6 +275,36 @@ const CommandPalette = () => {
         onExecute: () => {
           window.open(
             "https://www.linkedin.com/in/raghvendra-singh-480ab536b/",
+            "_blank",
+            "noopener,noreferrer"
+          );
+        },
+      },
+      {
+        id: "action-leetcode",
+        group: "Recruiter & Quick Actions",
+        title: "Open LeetCode Profile",
+        subtitle: ARENA_CONFIG.leetcode.handle,
+        badge: "External",
+        keywords: "leetcode arena cp competitive programming profile",
+        onExecute: () => {
+          window.open(
+            ARENA_CONFIG.leetcode.profileUrl,
+            "_blank",
+            "noopener,noreferrer"
+          );
+        },
+      },
+      {
+        id: "action-codeforces",
+        group: "Recruiter & Quick Actions",
+        title: "Open Codeforces Profile",
+        subtitle: ARENA_CONFIG.codeforces.handle,
+        badge: "External",
+        keywords: "codeforces arena cp competitive programming profile",
+        onExecute: () => {
+          window.open(
+            ARENA_CONFIG.codeforces.profileUrl,
             "_blank",
             "noopener,noreferrer"
           );

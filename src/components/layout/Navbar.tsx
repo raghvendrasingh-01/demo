@@ -96,8 +96,8 @@ const Navbar = () => {
               >
                 <a
                   href={`#${nav.id}`}
-                  aria-keyshortcuts={nav.id.charAt(0)}
-                  title={`${nav.title} (${nav.id.charAt(0).toUpperCase()})`}
+                  aria-keyshortcuts={nav.id === "arena" ? "r" : nav.id.charAt(0)}
+                  title={`${nav.title} (${(nav.id === "arena" ? "R" : nav.id.charAt(0)).toUpperCase()})`}
                   className="cursor-target inline-block"
                   onMouseEnter={() => playHoverTick()}
                   onClick={(e) => {

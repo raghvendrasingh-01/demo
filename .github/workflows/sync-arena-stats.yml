@@ -1,0 +1,423 @@
+name: Sync Arena Stats
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch and merge Arena stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const FILE_PATH = path.resolve("public/data/arena-stats.json");
+          const existing = fs.existsSync(FILE_PATH)
+            ? JSON.parse(fs.readFileSync(FILE_PATH, "utf8"))
+            : {};
+
+          const toIsoDate = (unixSec) =>
+            new Date(Number(unixSec) * 1000).toISOString().slice(0, 10);
+
+          const sortCalendar = (cal) =>
+            Object.fromEntries(
+              Object.entries(cal)
+                .filter(([, count]) => Number(count) > 0)
+                .sort(([a], [b]) => a.localeCompare(b))
+            );
+
+          const capitalizeRank = (rank) => {
+            if (!rank) return "Unrated";
+            return String(rank)
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+              .join(" ");
+          };
+
+          async function fetchLeetCode(prev) {
+            try {
+              const query = `
+                query getUserProfile($username: String!) {
+                  matchedUser(username: $username) {
+                    profile { ranking }
+                    activeBadge { displayName }
+                    badges { displayName }
+                    submitStatsGlobal { acSubmissionNum { difficulty count } }
+                    userCalendar { submissionCalendar streak totalActiveDays }
+                  }
+                  userContestRanking(username: $username) {
+                    attendedContestsCount
+                    rating
+                  }
+                  userContestRankingHistory(username: $username) {
+                    attended
+                    rating
+                    contest { title startTime }
+                  }
+                }
+              `;
+              const res = await fetch("https://leetcode.com/graphql", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "User-Agent": "Mozilla/5.0",
+                  Referer: "https://leetcode.com/u/raghvendrasingh-01/",
+                },
+                body: JSON.stringify({
+                  query,
+                  variables: { username: "raghvendrasingh-01" },
+                }),
+              });
+              if (!res.ok) return prev;
+              const json = await res.json();
+              const data = json?.data;
+              if (!data) return prev;
+
+              const matched = data.matchedUser ?? null;
+              const acList = matched?.submitStatsGlobal?.acSubmissionNum ?? [];
+              const acMap = new Map(
+                acList
+                  .filter((item) => item && typeof item.difficulty === "string")
+                  .map((item) => [item.difficulty, Number(item.count) || 0])
+              );
+
+              const badges = (matched?.badges ?? [])
+                .map((b) => b?.displayName)
+                .filter(Boolean);
+              const activeBadge = matched?.activeBadge?.displayName ?? null;
+              const rankTitle = badges.some((b) => b.includes("100 Days"))
+                ? "100 Days Badge"
+                : activeBadge || badges[0] || prev?.rankTitle || "Active";
+
+              let calendar = prev?.calendar ?? {};
+              const rawCal = matched?.userCalendar?.submissionCalendar;
+              if (typeof rawCal === "string" && rawCal.trim()) {
+                const parsedCal = JSON.parse(rawCal);
+                const nextCal = {};
+                for (const [ts, cnt] of Object.entries(parsedCal)) {
+                  const day = toIsoDate(ts);
+                  nextCal[day] = (nextCal[day] || 0) + (Number(cnt) || 0);
+                }
+                if (Object.keys(nextCal).length > 0) {
+                  calendar = sortCalendar(nextCal);
+                }
+              }
+
+              const rawHistory = Array.isArray(data.userContestRankingHistory)
+                ? data.userContestRankingHistory
+                : [];
+              const attendedHistory = rawHistory
+                .filter((item) => item && item.attended)
+                .map((item) => ({
+                  title: item.contest?.title ?? "Contest",
+                  rating: Math.round(Number(item.rating) || 0),
+                  timestamp: Number(item.contest?.startTime) || 0,
+                }));
+
+              const ranking = data.userContestRanking ?? null;
+              const ratingHistory =
+                attendedHistory.length > 0
+                  ? attendedHistory
+                  : prev?.ratingHistory ?? [];
+
+              const contests =
+                typeof ranking?.attendedContestsCount === "number"
+                  ? ranking.attendedContestsCount
+                  : attendedHistory.length > 0
+                  ? attendedHistory.length
+                  : prev?.contests ?? 0;
+
+              const rating =
+                typeof ranking?.rating === "number"
+                  ? Math.round(ranking.rating)
+                  : attendedHistory.length > 0
+                  ? attendedHistory[attendedHistory.length - 1].rating
+                  : prev?.rating ?? 0;
+
+              return {
+                handle: "raghvendrasingh-01",
+                profileUrl: "https://leetcode.com/u/raghvendrasingh-01/",
+                rankTitle,
+                totalSolved: acMap.has("All")
+                  ? acMap.get("All")
+                  : prev?.totalSolved ?? 0,
+                easy: acMap.has("Easy") ? acMap.get("Easy") : prev?.easy ?? 0,
+                medium: acMap.has("Medium")
+                  ? acMap.get("Medium")
+                  : prev?.medium ?? 0,
+                hard: acMap.has("Hard") ? acMap.get("Hard") : prev?.hard ?? 0,
+                contests,
+                rating,
+                ratingHistory,
+                calendar,
+              };
+            } catch {
+              return prev;
+            }
+          }
+
+          async function fetchCodeforces(prev) {
+            try {
+              const handle = "raghvendrasingh_01";
+              const [infoRes, ratingRes, statusRes] = await Promise.all([
+                fetch(`https://codeforces.com/api/user.info?handles=${handle}`),
+                fetch(`https://codeforces.com/api/user.rating?handle=${handle}`),
+                fetch(`https://codeforces.com/api/user.status?handle=${handle}`),
+              ]);
+              if (!infoRes.ok || !ratingRes.ok || !statusRes.ok) return prev;
+
+              const [infoJson, ratingJson, statusJson] = await Promise.all([
+                infoRes.json(),
+                ratingRes.json(),
+                statusRes.json(),
+              ]);
+
+              if (
+                infoJson?.status !== "OK" ||
+                !Array.isArray(infoJson.result) ||
+                infoJson.result.length === 0
+              ) {
+                return prev;
+              }
+
+              const profile = infoJson.result[0];
+              const ratingList =
+                ratingJson?.status === "OK" && Array.isArray(ratingJson.result)
+                  ? ratingJson.result
+                  : [];
+              const ratingHistory =
+                ratingList.length > 0
+                  ? ratingList.map((c) => ({
+                      contestName: c.contestName ?? "Codeforces Round",
+                      rating: Number(c.newRating) || 0,
+                      timestamp: Number(c.ratingUpdateTimeSeconds) || 0,
+                    }))
+                  : prev?.ratingHistory ?? [];
+
+              const solvedMap = new Map();
+              const cal = {};
+              if (
+                statusJson?.status === "OK" &&
+                Array.isArray(statusJson.result)
+              ) {
+                for (const sub of statusJson.result) {
+                  if (sub?.creationTimeSeconds) {
+                    const day = toIsoDate(sub.creationTimeSeconds);
+                    cal[day] = (cal[day] || 0) + 1;
+                  }
+                  if (sub?.verdict === "OK" && sub.problem) {
+                    const key = `${sub.problem.contestId ?? ""}-${sub.problem.index ?? ""}`;
+                    if (!solvedMap.has(key)) {
+                      solvedMap.set(key, sub.problem.rating);
+                    }
+                  }
+                }
+              }
+
+              let low = 0;
+              let mid = 0;
+              let high = 0;
+              solvedMap.forEach((r) => {
+                if (typeof r !== "number" || r <= 1200) low += 1;
+                else if (r <= 1600) mid += 1;
+                else high += 1;
+              });
+
+              return {
+                handle: "raghvendrasingh_01",
+                profileUrl: "https://codeforces.com/profile/raghvendrasingh_01",
+                rankTitle: capitalizeRank(profile.rank),
+                rating:
+                  typeof profile.rating === "number"
+                    ? profile.rating
+                    : prev?.rating ?? 0,
+                maxRating:
+                  typeof profile.maxRating === "number"
+                    ? profile.maxRating
+                    : prev?.maxRating ?? 0,
+                totalSolved:
+                  solvedMap.size > 0 ? solvedMap.size : prev?.totalSolved ?? 0,
+                contests:
+                  ratingList.length > 0
+                    ? ratingList.length
+                    : prev?.contests ?? 0,
+                difficultyBuckets:
+                  solvedMap.size > 0
+                    ? { low, mid, high }
+                    : prev?.difficultyBuckets ?? { low: 0, mid: 0, high: 0 },
+                ratingHistory,
+                calendar:
+                  Object.keys(cal).length > 0
+                    ? sortCalendar(cal)
+                    : prev?.calendar ?? {},
+              };
+            } catch {
+              return prev;
+            }
+          }
+
+          async function fetchGitHub(prev) {
+            try {
+              const query = `
+                query getGitHubArena($login: String!) {
+                  user(login: $login) {
+                    followers { totalCount }
+                    allPublicRepos: repositories(ownerAffiliations: OWNER, privacy: PUBLIC) {
+                      totalCount
+                    }
+                    contributionsCollection {
+                      contributionCalendar {
+                        totalContributions
+                        weeks {
+                          contributionDays {
+                            date
+                            contributionCount
+                          }
+                        }
+                      }
+                    }
+                    repositories(first: 100, ownerAffiliations: OWNER, isFork: false) {
+                      nodes {
+                        isPrivate
+                        stargazerCount
+                        primaryLanguage { name }
+                      }
+                    }
+                  }
+                }
+              `;
+              const res = await fetch("https://api.github.com/graphql", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                  "User-Agent": "raghav-arena-sync",
+                },
+                body: JSON.stringify({
+                  query,
+                  variables: { login: "raghvendrasingh-01" },
+                }),
+              });
+              if (!res.ok) return prev;
+              const json = await res.json();
+              const user = json?.data?.user;
+              if (!user) return prev;
+
+              const calObj =
+                user.contributionsCollection?.contributionCalendar ?? null;
+              const cal = {};
+              for (const week of calObj?.weeks ?? []) {
+                for (const day of week?.contributionDays ?? []) {
+                  if (day?.date && Number(day.contributionCount) > 0) {
+                    cal[day.date] = Number(day.contributionCount);
+                  }
+                }
+              }
+
+              const repos = (user.repositories?.nodes ?? []).filter(
+                (r) => r && !r.isPrivate
+              );
+              const totalStars = repos.reduce(
+                (sum, r) => sum + (Number(r.stargazerCount) || 0),
+                0
+              );
+              const langMap = new Map();
+              for (const r of repos) {
+                const lang = r.primaryLanguage?.name;
+                if (lang) langMap.set(lang, (langMap.get(lang) || 0) + 1);
+              }
+              const langTotal =
+                Array.from(langMap.values()).reduce((s, n) => s + n, 0) || 1;
+              const topLanguages = Array.from(langMap.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 4)
+                .map(([name, count]) => ({
+                  name,
+                  count,
+                  percentage: Math.round((count / langTotal) * 100),
+                }));
+
+              return {
+                handle: "raghvendrasingh-01",
+                profileUrl: "https://github.com/raghvendrasingh-01",
+                totalContributions:
+                  typeof calObj?.totalContributions === "number"
+                    ? calObj.totalContributions
+                    : prev?.totalContributions ?? 0,
+                publicRepos:
+                  typeof user.allPublicRepos?.totalCount === "number"
+                    ? user.allPublicRepos.totalCount
+                    : repos.length > 0
+                    ? repos.length
+                    : prev?.publicRepos ?? 0,
+                totalStars,
+                followers:
+                  typeof user.followers?.totalCount === "number"
+                    ? user.followers.totalCount
+                    : prev?.followers ?? 0,
+                topLanguages:
+                  topLanguages.length > 0
+                    ? topLanguages
+                    : prev?.topLanguages ?? [],
+                calendar:
+                  Object.keys(cal).length > 0
+                    ? sortCalendar(cal)
+                    : prev?.calendar ?? {},
+              };
+            } catch {
+              return prev;
+            }
+          }
+
+          const [leetcode, codeforces, github] = await Promise.all([
+            fetchLeetCode(existing.leetcode),
+            fetchCodeforces(existing.codeforces),
+            fetchGitHub(existing.github),
+          ]);
+
+          const prevCore = JSON.stringify({
+            leetcode: existing.leetcode,
+            codeforces: existing.codeforces,
+            github: existing.github,
+          });
+          const nextCore = JSON.stringify({ leetcode, codeforces, github });
+
+          if (prevCore !== nextCore || !existing.updatedAt) {
+            const output = {
+              updatedAt: new Date().toISOString(),
+              leetcode,
+              codeforces,
+              github,
+            };
+            fs.mkdirSync(path.dirname(FILE_PATH), { recursive: true });
+            fs.writeFileSync(FILE_PATH, JSON.stringify(output, null, 2) + "\n");
+          }
+          EOF
+
+      - name: Commit and push updated stats
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet public/data/arena-stats.json; then
+            git add public/data/arena-stats.json
+            git commit -m "chore(arena): sync daily stats"
+            git push
+          fi

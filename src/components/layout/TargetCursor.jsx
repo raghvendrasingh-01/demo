@@ -64,10 +64,21 @@ const TargetCursor = ({
 
   useEffect(() => {
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const update = () => setHost(finePointer.matches ? document.body : null);
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
+    const update = () => {
+      const disableCursor =
+        coarsePointer.matches || window.innerWidth < 768 || !finePointer.matches;
+      setHost(disableCursor ? null : document.body);
+    };
     update();
     finePointer.addEventListener('change', update);
-    return () => finePointer.removeEventListener('change', update);
+    coarsePointer.addEventListener('change', update);
+    window.addEventListener('resize', update, { passive: true });
+    return () => {
+      finePointer.removeEventListener('change', update);
+      coarsePointer.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   useEffect(() => {

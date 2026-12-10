@@ -13,7 +13,8 @@ const KEYBOARD_SHORTCUTS: ReadonlyArray<{ keys: string; label: string }> = [
   { keys: "A / 1", label: "About Section" },
   { keys: "T / 2", label: "Tech Constellation" },
   { keys: "P / 3", label: "Projects Arcade" },
-  { keys: "C / 4", label: "Contact Beacon" },
+  { keys: "R / 4", label: "The Arena (CP Stats)" },
+  { keys: "C / 5", label: "Contact Beacon" },
   { keys: "V", label: "Toggle 3D / Classic View" },
   { keys: "M", label: "Mute / Unmute SFX" },
   { keys: "Esc", label: "Exit Focus / Close Modal" },
@@ -85,7 +86,7 @@ const SpatialHUD = () => {
                 isWhiteHole ? "text-[#00cea8]" : "text-[#E8B86D]"
               }`}
             >
-              {journeyCode}/04
+              {journeyCode}/05
             </span>
           </div>
 
@@ -242,7 +243,7 @@ const SpatialHUD = () => {
         </div>
       )}
 
-      <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3 py-1.5 shadow-xl xl:hidden">
+      <div className="fixed bottom-3 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3 py-1.5 shadow-xl md:flex xl:hidden">
         <span
           className={`h-2 w-2 rounded-full ${
             isWhiteHole ? "bg-[#00cea8]" : "bg-[#FF7A1A]"
@@ -253,7 +254,7 @@ const SpatialHUD = () => {
             isWhiteHole ? "text-[#7dd3fc]" : "text-[#E8B86D]"
           }`}
         >
-          {journeyCode}→04
+          {journeyCode}→05
         </span>
         <div className="flex items-center gap-1">
           {PORTFOLIO_STAGES.map((stage) => {

@@ -1,4 +1,5 @@
 import type {
+  TArenaConfig,
   TLiveAppLink,
   TNavLink,
   TProject,
@@ -40,10 +41,61 @@ export const navLinks: TNavLink[] = [
     title: "Projects",
   },
   {
+    id: "arena",
+    title: "Arena",
+  },
+  {
     id: "contact",
     title: "Contact",
   },
 ];
+
+export const ARENA_CONFIG: TArenaConfig = {
+  leetcode: {
+    handle: "raghvendrasingh-01",
+    profileUrl: "https://leetcode.com/u/raghvendrasingh-01/",
+    rankTitle: "100 Days Badge",
+    totalSolved: 198,
+    easy: 125,
+    medium: 57,
+    hard: 16,
+    contests: 1,
+    rating: 1560,
+    ratingHistory: [],
+    calendar: {},
+  },
+  codeforces: {
+    handle: "raghvendrasingh_01",
+    profileUrl: "https://codeforces.com/profile/raghvendrasingh_01",
+    rankTitle: "Newbie",
+    rating: 425,
+    maxRating: 425,
+    totalSolved: 90,
+    contests: 1,
+    difficultyBuckets: {
+      low: 89,
+      mid: 1,
+      high: 0,
+    },
+    ratingHistory: [],
+    calendar: {},
+  },
+  github: {
+    handle: "raghvendrasingh-01",
+    profileUrl: "https://github.com/raghvendrasingh-01",
+    totalContributions: 544,
+    publicRepos: 13,
+    totalStars: 55,
+    followers: 8,
+    topLanguages: [
+      { name: "TypeScript", count: 5, percentage: 50 },
+      { name: "C++", count: 2, percentage: 20 },
+      { name: "C", count: 1, percentage: 10 },
+      { name: "Java", count: 1, percentage: 10 },
+    ],
+    calendar: {},
+  },
+};
 
 export const PROJECT_LIVE_URLS = {
   pulse: "https://github.com/raghvendrasingh-01/pulse",

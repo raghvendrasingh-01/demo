@@ -437,9 +437,11 @@ const VORTEX_FRAGMENT = `
 const TunnelScene = ({
   scrollRef,
   reducedMotion,
+  isMobile,
 }: {
   scrollRef: MutableRefObject<ScrollMetrics>;
   reducedMotion: boolean;
+  isMobile: boolean;
 }) => {
   const { camera, gl } = useThree();
   const singularityGroupRef = useRef<THREE.Group>(null);
@@ -483,10 +485,10 @@ const TunnelScene = ({
       return arr;
     };
     return {
-      bgWarmStars: buildLayer(800, 11, 44),
-      bgCyanStars: buildLayer(400, 12, 46),
+      bgWarmStars: buildLayer(isMobile ? 320 : 800, 11, 44),
+      bgCyanStars: buildLayer(isMobile ? 160 : 400, 12, 46),
     };
-  }, []);
+  }, [isMobile]);
 
   const { horizonGeometry, horizonMaterial } = useMemo(() => {
     const geom = new THREE.SphereGeometry(3.85, 64, 64);
@@ -548,15 +550,16 @@ const TunnelScene = ({
   }, []);
 
   const { vortexGeometry, vortexMaterial } = useMemo(() => {
+    const vortexCount = isMobile ? Math.round(VORTEX_COUNT * 0.4) : VORTEX_COUNT;
     const geom = new THREE.BufferGeometry();
-    const positions = new Float32Array(VORTEX_COUNT * 3);
-    const angles = new Float32Array(VORTEX_COUNT);
-    const radii = new Float32Array(VORTEX_COUNT);
-    const depths = new Float32Array(VORTEX_COUNT);
-    const speeds = new Float32Array(VORTEX_COUNT);
-    const sizes = new Float32Array(VORTEX_COUNT);
+    const positions = new Float32Array(vortexCount * 3);
+    const angles = new Float32Array(vortexCount);
+    const radii = new Float32Array(vortexCount);
+    const depths = new Float32Array(vortexCount);
+    const speeds = new Float32Array(vortexCount);
+    const sizes = new Float32Array(vortexCount);
 
-    for (let i = 0; i < VORTEX_COUNT; i++) {
+    for (let i = 0; i < vortexCount; i++) {
       angles[i] = Math.random() * Math.PI * 2;
       radii[i] = 2.8 + Math.pow(Math.random(), 0.78) * 18.5;
       depths[i] = Math.random();
@@ -587,7 +590,7 @@ const TunnelScene = ({
     });
 
     return { vortexGeometry: geom, vortexMaterial: mat };
-  }, [gl]);
+  }, [gl, isMobile]);
 
   useEffect(() => {
     return () => {
@@ -772,7 +775,12 @@ const TunnelScene = ({
     <>
       <fog attach="fog" args={["#09090B", 20, 130]} />
 
-      <Points positions={bgWarmStars} stride={3} frustumCulled={false}>
+      <Points
+        key={isMobile ? "warm-m" : "warm-d"}
+        positions={bgWarmStars}
+        stride={3}
+        frustumCulled={false}
+      >
         <PointMaterial
           transparent
           color="#ffe3b3"
@@ -782,7 +790,12 @@ const TunnelScene = ({
           opacity={0.62}
         />
       </Points>
-      <Points positions={bgCyanStars} stride={3} frustumCulled={false}>
+      <Points
+        key={isMobile ? "cyan-m" : "cyan-d"}
+        positions={bgCyanStars}
+        stride={3}
+        frustumCulled={false}
+      >
         <PointMaterial
           transparent
           color="#7dd3fc"
@@ -832,11 +845,36 @@ interface StarsCanvasProps {
 }
 
 const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
-  const { scrollRef, classicView, prefersReducedMotion, screenFocused } =
-    useExperienceControls();
+  const {
+    scrollRef,
+    classicView,
+    prefersReducedMotion,
+    screenFocused,
+    isMobile,
+  } = useExperienceControls();
   const reducedMotion = classicView || prefersReducedMotion;
+  const [heroVisible, setHeroVisible] = useState(true);
+
+  useEffect(() => {
+    if (!isMobile || typeof IntersectionObserver === "undefined") {
+      setHeroVisible(false);
+      return undefined;
+    }
+    const heroEl = document.getElementById("hero");
+    if (!heroEl) {
+      setHeroVisible(false);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroVisible(entry.isIntersecting),
+      { threshold: 0.1 }
+    );
+    observer.observe(heroEl);
+    return () => observer.disconnect();
+  }, [isMobile]);
 
   if (mode === "tunnel") {
+    const pauseTunnel = reducedMotion || screenFocused || (isMobile && heroVisible);
     return (
       <div
         className={
@@ -845,8 +883,8 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
         }
       >
         <Canvas
-          frameloop={reducedMotion || screenFocused ? "demand" : "always"}
-          dpr={1}
+          frameloop={pauseTunnel ? "demand" : "always"}
+          dpr={isMobile ? 0.75 : 1}
           camera={{ position: [0, 0, 10], fov: 54, near: 0.1, far: 160 }}
           gl={{
             antialias: false,
@@ -866,7 +904,11 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
           }}
         >
           <Suspense fallback={null}>
-            <TunnelScene scrollRef={scrollRef} reducedMotion={reducedMotion} />
+            <TunnelScene
+              scrollRef={scrollRef}
+              reducedMotion={reducedMotion}
+              isMobile={isMobile}
+            />
           </Suspense>
           <Preload all />
         </Canvas>

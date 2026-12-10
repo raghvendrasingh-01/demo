@@ -83,15 +83,13 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     const restTarget = useMemo(
       () =>
         isMobile
-          ? new THREE.Vector3(0, -1.0, 0)
+          ? new THREE.Vector3(0, -0.45, 0)
           : new THREE.Vector3(0, -1.25, 0),
       [isMobile]
     );
     const wasFocusedOrScrolled = useRef(false);
     const resetTimer = useRef(0);
 
-    // Exact rotation aligning local +Z to screen normal (+0.99756, +0.06976, 0)
-    // and local +X across monitor width (0, 0, -1)
     const screenQuat = useMemo(() => {
       const basis = new THREE.Matrix4().makeBasis(
         new THREE.Vector3(0, 0, -1),
@@ -101,12 +99,112 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       return new THREE.Quaternion().setFromRotationMatrix(basis);
     }, []);
 
-    const screenBlackMaterial = useMemo(
-      () => new THREE.MeshBasicMaterial({ color: "#050711" }),
-      []
-    );
+    const { screenMaterial, screenTexture } = useMemo(() => {
+      if (!isMobile || typeof document === "undefined") {
+        return {
+          screenMaterial: new THREE.MeshBasicMaterial({ color: "#050711" }),
+          screenTexture: null,
+        };
+      }
 
-    // Replace MY SCREEN GLTF wallpaper material with 100% opaque solid #050711
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 320;
+      const ctx = canvas.getContext("2d");
+
+      if (ctx) {
+        ctx.fillStyle = "#09090B";
+        ctx.fillRect(0, 0, 512, 320);
+
+        const glow = ctx.createRadialGradient(256, 220, 12, 256, 200, 230);
+        glow.addColorStop(0, "rgba(255, 122, 26, 0.34)");
+        glow.addColorStop(0.45, "rgba(232, 184, 109, 0.12)");
+        glow.addColorStop(1, "rgba(9, 9, 11, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, 512, 320);
+
+        ctx.strokeStyle = "rgba(232, 184, 109, 0.09)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= 512; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, 320);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= 320; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(512, y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#121110";
+        ctx.fillRect(0, 0, 512, 40);
+        ctx.strokeStyle = "rgba(232, 184, 109, 0.28)";
+        ctx.beginPath();
+        ctx.moveTo(0, 40);
+        ctx.lineTo(512, 40);
+        ctx.stroke();
+
+        ctx.fillStyle = "#FF7A1A";
+        ctx.beginPath();
+        ctx.arc(24, 20, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = "bold 14px monospace";
+        ctx.fillStyle = "#F5F0E6";
+        ctx.fillText("RAGHAV-OS // ONLINE", 40, 25);
+
+        ctx.fillStyle = "rgba(255, 122, 26, 0.2)";
+        ctx.fillRect(346, 10, 148, 22);
+        ctx.strokeStyle = "rgba(255, 122, 26, 0.65)";
+        ctx.strokeRect(346, 10, 148, 22);
+        ctx.font = "bold 11px monospace";
+        ctx.fillStyle = "#E8B86D";
+        ctx.fillText("FULL-STACK & AI", 361, 25);
+
+        ctx.fillStyle = "rgba(18, 17, 16, 0.88)";
+        ctx.fillRect(28, 64, 456, 224);
+        ctx.strokeStyle = "rgba(232, 184, 109, 0.24)";
+        ctx.strokeRect(28, 64, 456, 224);
+
+        ctx.shadowColor = "rgba(255, 122, 26, 0.6)";
+        ctx.shadowBlur = 8;
+        ctx.font = "bold 16px monospace";
+        ctx.fillStyle = "#FF7A1A";
+        ctx.fillText("raghav@pc:~$ whoami", 48, 104);
+
+        ctx.shadowBlur = 0;
+        ctx.font = "15px monospace";
+        ctx.fillStyle = "#F5F0E6";
+        ctx.fillText("Raghvendra Singh // IIIT-Bh", 48, 138);
+
+        ctx.fillStyle = "#E8B86D";
+        ctx.fillText("> 3D WebGL • React • FastAPI • AI", 48, 172);
+
+        ctx.fillStyle = "#B8B0A4";
+        ctx.fillText("> 6 Live Apps • Singularity Core", 48, 206);
+
+        ctx.shadowColor = "rgba(255, 122, 26, 0.7)";
+        ctx.shadowBlur = 10;
+        ctx.font = "bold 16px monospace";
+        ctx.fillStyle = "#FF7A1A";
+        ctx.fillText("raghav@pc:~$ _", 48, 252);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.needsUpdate = true;
+
+      return {
+        screenMaterial: new THREE.MeshBasicMaterial({
+          map: texture,
+          toneMapped: false,
+        }),
+        screenTexture: texture,
+      };
+    }, [isMobile]);
+
     useEffect(() => {
       const overridden: Array<{
         mesh: THREE.Mesh;
@@ -129,7 +227,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
             hasWallpaperMat
           ) {
             overridden.push({ mesh, original: mesh.material });
-            mesh.material = screenBlackMaterial;
+            mesh.material = screenMaterial;
           }
         }
       });
@@ -138,9 +236,10 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
         overridden.forEach(({ mesh, original }) => {
           mesh.material = original;
         });
-        screenBlackMaterial.dispose();
+        screenMaterial.dispose();
+        screenTexture?.dispose();
       };
-    }, [computer.scene, screenBlackMaterial]);
+    }, [computer.scene, screenMaterial, screenTexture]);
 
     useFrame((_state, delta) => {
       if (!screenAnchorRef.current) return;
@@ -273,9 +372,9 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       }
     });
 
-    const modelScale = isMobile ? 0.52 : 0.75;
+    const modelScale = isMobile ? 0.48 : 0.75;
     const modelPosition: [number, number, number] = isMobile
-      ? [0, -3.5, -1.3]
+      ? [0, -2.55, -1.1]
       : [0, -4.35, -1.5];
     const modelRotation: [number, number, number] = [-0.01, -0.2, -0.1];
 
@@ -286,7 +385,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           enabled={!screenFocused}
           enablePan={false}
           enableZoom={false}
-          target={isMobile ? [0, -1.0, 0] : [0, -1.25, 0]}
+          target={isMobile ? [0, -0.45, 0] : [0, -1.25, 0]}
           maxPolarAngle={Math.PI / 2}
           minPolarAngle={Math.PI / 2.25}
         />
@@ -339,7 +438,11 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
 ComputersScene.displayName = "ComputersScene";
 
 const ComputersCanvas = () => {
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 767px)").matches
+      : false
+  );
   const [inView, setInView] = useState(true);
   const [heroActive, setHeroActive] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -377,7 +480,7 @@ const ComputersCanvas = () => {
   );
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 500px)");
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
     setIsMobile(mediaQuery.matches);
 
     const handleMediaQueryChange = (event: MediaQueryListEvent) => {
@@ -427,6 +530,7 @@ const ComputersCanvas = () => {
   return (
     <div ref={containerRef} className="relative h-full w-full">
       <Canvas
+        key={isMobile ? "mobile-desk" : "desktop-desk"}
         frameloop={inView && heroActive ? "always" : "demand"}
         shadows={!isMobile}
         dpr={isMobile ? 1 : [1, 1.25]}
@@ -434,7 +538,18 @@ const ComputersCanvas = () => {
           position: isMobile ? [19, 3, 5] : [20, 3, 5],
           fov: isMobile ? 28 : 25,
         }}
-        gl={{ preserveDrawingBuffer: true, powerPreference: "high-performance" }}
+        gl={
+          isMobile
+            ? {
+                preserveDrawingBuffer: false,
+                antialias: false,
+                powerPreference: "high-performance",
+              }
+            : {
+                preserveDrawingBuffer: true,
+                powerPreference: "high-performance",
+              }
+        }
       >
         <Suspense fallback={<CanvasLoader />}>
           <ComputersScene
@@ -479,10 +594,9 @@ const ComputersCanvas = () => {
         </div>
       )}
 
-      {/* Touch-Friendly Mobile Mini-OS Dock Fallback */}
       {isMobile && (
-        <div className="pointer-events-auto absolute inset-x-4 bottom-16 z-20 rounded-xl border border-[#E8B86D]/25 bg-[#121110]/90 p-3 backdrop-blur-md">
-          <div className="mb-2 flex items-center justify-between">
+        <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-xl border border-[#E8B86D]/25 bg-[#121110]/95 p-2.5">
+          <div className="mb-1.5 flex items-center justify-between">
             <span className="font-mono text-[10px] font-bold tracking-wider text-[#E8B86D]">
               RAGHAV-OS // QUICK LAUNCH
             </span>
@@ -497,7 +611,7 @@ const ComputersCanvas = () => {
                   playClickChime();
                   handleLaunchTarget(app.liveUrl);
                 }}
-                className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1.5 text-left transition hover:border-[#FF7A1A] active:scale-95"
+                className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1 text-left transition hover:border-[#FF7A1A] active:scale-95"
               >
                 <div className="truncate font-mono text-[11px] font-semibold text-[#F5F0E6]">
                   {app.command}

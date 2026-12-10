@@ -125,6 +125,7 @@ const ServiceCard: React.FC<IServiceCard> = ({
           }}
         >
           <div
+            data-snapshot-hidden={flipped ? "true" : undefined}
             className="absolute inset-0 isolate flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E8B86D]/20 bg-[#121110]/95 p-6 transition-colors duration-300 group-hover:border-[#FF7A1A]/65"
             style={{
               backfaceVisibility: "hidden",
@@ -181,6 +182,7 @@ const ServiceCard: React.FC<IServiceCard> = ({
           </div>
 
           <div
+            data-snapshot-hidden={!flipped ? "true" : undefined}
             className="absolute inset-0 isolate flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#FF7A1A]/65 bg-[#121110]/95 p-6"
             style={{
               backfaceVisibility: "hidden",
@@ -359,6 +361,48 @@ const About = () => {
           >
             <span>Resume PDF →</span>
           </a>
+        </div>
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="flex items-start justify-between gap-4 border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 bg-[#FF7A1A]" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
+                EDUCATION // 2025 – PRESENT
+              </span>
+            </div>
+            <div className="font-display mt-1.5 text-base font-bold text-[#F5F0E6]">
+              B.Tech. in Computer Science &amp; Engineering
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+              IIIT Bhubaneswar
+            </div>
+          </div>
+          <span className="shrink-0 border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
+            CGPA: 9.42
+          </span>
+        </div>
+
+        <div className="flex items-start justify-between gap-4 border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 bg-[#FF7A1A]" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
+                MILESTONE // 2024
+              </span>
+            </div>
+            <div className="font-display mt-1.5 text-base font-bold text-[#F5F0E6]">
+              Class XII (CISCE)
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+              St. Thomas Senior Secondary School
+            </div>
+          </div>
+          <span className="shrink-0 border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
+            96.25%
+          </span>
         </div>
       </div>
 

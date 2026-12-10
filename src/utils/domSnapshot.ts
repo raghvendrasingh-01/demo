@@ -462,17 +462,24 @@ export async function captureCardSnapshot(
     }
   });
 
-  if (revealHiddenMotion) {
-    const allCloneEls = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
-    allCloneEls.forEach((el) => {
-      if (el.style.opacity === "0") {
-        el.style.opacity = "1";
+  const allCloneEls = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
+  allCloneEls.forEach((cloneEl) => {
+    if (cloneEl.getAttribute("data-snapshot-hidden") === "true") {
+      cloneEl.style.display = "none";
+      return;
+    }
+    if (cloneEl.style.transform && cloneEl.style.transform.includes("rotateY(180deg)")) {
+      cloneEl.style.transform = "none";
+    }
+    if (revealHiddenMotion) {
+      if (cloneEl.style.opacity === "0") {
+        cloneEl.style.opacity = "1";
       }
-      if (el.style.transform && el.style.transform !== "none") {
-        el.style.transform = "none";
+      if (cloneEl.style.transform && cloneEl.style.transform !== "none") {
+        cloneEl.style.transform = "none";
       }
-    });
-  }
+    }
+  });
 
   const svgNS = "http://www.w3.org/2000/svg";
   const xhtmlNS = "http://www.w3.org/1999/xhtml";
