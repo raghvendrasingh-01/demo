@@ -67,6 +67,10 @@ const HomeExperience = () => {
   const pendingHeroActionRef = useRef<"focus" | "terminal" | null>(null);
   const wheelAnimatingRef = useRef(false);
   const onWheelSettledRef = useRef<(() => void) | null>(null);
+  const classicViewRef = useRef(classicView);
+  classicViewRef.current = classicView;
+  const screenFocusedRef = useRef(screenFocused);
+  screenFocusedRef.current = screenFocused;
 
   useEffect(() => {
     const onSpatialJump = (e: Event) => {
@@ -284,7 +288,45 @@ const HomeExperience = () => {
         lastAppliedY = Math.round(currentY);
       }
 
-      targetY = Math.min(maxScroll, Math.max(0, targetY + rawDy * 1.15));
+      const rawTarget = Math.min(
+        maxScroll,
+        Math.max(0, targetY + rawDy * 1.15)
+      );
+      let nextTarget = rawTarget;
+
+      if (
+        !classicViewRef.current &&
+        !screenFocusedRef.current &&
+        window.innerWidth >= 768
+      ) {
+        const isFastGesture =
+          Math.abs(rawDy) >= 85 ||
+          Math.abs(rawTarget - window.scrollY) > 220;
+        if (isFastGesture) {
+          const targets = getStageSnapTargets();
+          const landsOnStage =
+            rawTarget >= maxScroll - 24 ||
+            targets.some(
+              (t) =>
+                rawTarget >= t.minFlatY - 80 && rawTarget <= t.maxFlatY + 80
+            );
+          if (!landsOnStage && targets.length > 0) {
+            if (rawDy > 0) {
+              const ahead =
+                targets.find((t) => t.y > rawTarget) ??
+                targets.find((t) => t.y > window.scrollY);
+              if (ahead) nextTarget = ahead.y;
+            } else if (rawDy < 0) {
+              const behind =
+                [...targets].reverse().find((t) => t.y < rawTarget) ??
+                [...targets].reverse().find((t) => t.y < window.scrollY);
+              if (behind) nextTarget = behind.y;
+            }
+          }
+        }
+      }
+
+      targetY = nextTarget;
 
       if (!active) {
         active = true;
@@ -334,6 +376,7 @@ const HomeExperience = () => {
     let ignoreProgrammaticUntil = 0;
     let fastScroll = false;
     let lastScrollAt = 0;
+    let lastFastPeakAt = 0;
     let slowSinceAfterPause = 0;
     let lastDir: -1 | 0 | 1 = 0;
     let samples: Array<{ t: number; y: number }> = [
@@ -390,12 +433,23 @@ const HomeExperience = () => {
 
       if (peakSpeed > 750) {
         fastScroll = true;
+        lastFastPeakAt = now;
         slowSinceAfterPause = 0;
       } else if (peakSpeed >= 320) {
         slowSinceAfterPause = 0;
       } else if (slowSinceAfterPause > 0 && now - slowSinceAfterPause > 200) {
         fastScroll = false;
       }
+
+      let recentSpeed: number | null = null;
+      for (let i = samples.length - 2; i >= 0; i--) {
+        const dtMs = now - samples[i].t;
+        if (dtMs >= 24) {
+          recentSpeed = (Math.abs(y - samples[i].y) * 1000) / dtMs;
+          if (dtMs >= 45) break;
+        }
+      }
+      return recentSpeed;
     };
 
     const startSnapGlide = (targetY: number) => {
@@ -494,12 +548,13 @@ const HomeExperience = () => {
 
     const scheduleSettle = () => {
       clearSettleTimer();
-      settleTimer = window.setTimeout(runSettle, 160);
+      settleTimer = window.setTimeout(runSettle, 40);
     };
 
     onWheelSettledRef.current = () => {
       if (fastScroll) {
-        scheduleSettle();
+        clearSettleTimer();
+        runSettle();
       }
     };
 
@@ -523,6 +578,7 @@ const HomeExperience = () => {
 
       if (Math.abs(rawDy) >= 85) {
         fastScroll = true;
+        lastFastPeakAt = performance.now();
         slowSinceAfterPause = 0;
       }
     };
@@ -533,7 +589,33 @@ const HomeExperience = () => {
         samples = [{ t: now, y: window.scrollY }];
         return;
       }
-      recordVelocity(window.scrollY, now);
+      const recentSpeed = recordVelocity(window.scrollY, now);
+      if (
+        fastScroll &&
+        !wheelAnimatingRef.current &&
+        recentSpeed !== null &&
+        recentSpeed < 180 &&
+        now - lastFastPeakAt >= 60
+      ) {
+        const maxScroll = Math.max(
+          0,
+          document.documentElement.scrollHeight - window.innerHeight
+        );
+        const currentY = window.scrollY;
+        if (currentY < maxScroll - 24) {
+          const targets = getStageSnapTargets();
+          const alreadyOnStage = targets.some(
+            (t) =>
+              Math.abs(currentY - t.y) <= 140 ||
+              (currentY >= t.minFlatY && currentY <= t.maxFlatY)
+          );
+          if (!alreadyOnStage) {
+            clearSettleTimer();
+            runSettle();
+            return;
+          }
+        }
+      }
       scheduleSettle();
     };
 
