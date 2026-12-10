@@ -290,16 +290,17 @@ const HomeExperience = () => {
       stopWheel();
       stopSnap();
       const startY = window.scrollY;
-      if (Math.abs(destY - startY) <= 4) return;
+      const dist = Math.abs(destY - startY);
+      if (dist <= 4) return;
       snapping = true;
       snapDir = destY > startY ? 1 : -1;
       const startTime = performance.now();
-      const duration = 340;
+      const duration = Math.min(600, Math.max(240, Math.round(dist * 0.45)));
 
       const step = (now: number) => {
         if (!snapping) return;
         const p = Math.min(1, Math.max(0, (now - startTime) / duration));
-        const eased = 1 - Math.pow(1 - p, 3);
+        const eased = 1 - Math.pow(1 - p, 4);
         window.scrollTo({
           top: Math.round(startY + (destY - startY) * eased),
           behavior: "auto",
@@ -557,31 +558,31 @@ const HomeExperience = () => {
       <main className="relative z-10">
         <Hero />
         {spatialEnabled && (
-          <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
+          <div className="pointer-events-none h-[44vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <About />
         </SpatialStage>
         {spatialEnabled && (
-          <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
+          <div className="pointer-events-none h-[44vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Tech />
         </SpatialStage>
         {spatialEnabled && (
-          <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
+          <div className="pointer-events-none h-[44vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Works />
         </SpatialStage>
         {spatialEnabled && (
-          <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
+          <div className="pointer-events-none h-[44vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Arena />
         </SpatialStage>
         {spatialEnabled && (
-          <div className="pointer-events-none h-[60vh] w-full" aria-hidden="true" />
+          <div className="pointer-events-none h-[44vh] w-full" aria-hidden="true" />
         )}
         <SpatialStage>
           <Contact />
@@ -590,7 +591,7 @@ const HomeExperience = () => {
           <section
             id="singularity"
             aria-label="Full Black Hole Horizon"
-            className="pointer-events-none relative h-[78vh] w-full"
+            className="pointer-events-none relative h-[56vh] w-full"
           />
         )}
       </main>

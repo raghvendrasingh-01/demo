@@ -181,9 +181,9 @@ const SpatialStage = ({
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 220,
-    damping: 28,
-    mass: 0.42,
+    stiffness: 280,
+    damping: 24,
+    mass: 0.35,
   });
 
   const y = useMotionValue(0);
