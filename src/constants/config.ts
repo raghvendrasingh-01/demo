@@ -87,7 +87,7 @@ I thrive on learning new technologies, exploring innovative solutions, and colla
       p: "Stage 03 • Live App Arcade",
       h2: "Projects.",
       content:
-        "Every project below is a live, runnable application embedded directly inside this portfolio. Launch any app directly in-browser or inspect its system design and data flow.",
+        "Each project below links directly to its live deployment or GitHub repository and includes an interactive architecture breakdown covering system design and data flow.",
     },
   },
 };

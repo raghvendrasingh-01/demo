@@ -1454,7 +1454,7 @@ const DesktopOS = React.memo(
                   <div>
                     <div className="flex items-center justify-between gap-4">
                       <span
-                        className="rounded-full px-4 py-1 font-mono text-[17px] font-bold uppercase"
+                        className="shrink-0 rounded-full px-4 py-1 font-mono text-[17px] font-bold uppercase"
                         style={{
                           backgroundColor: `${activeApp.accent}25`,
                           color: activeApp.accent,
@@ -1462,8 +1462,8 @@ const DesktopOS = React.memo(
                       >
                         {activeProject.category} • {activeApp.badge}
                       </span>
-                      <span className="font-mono text-[18px] text-[#A8A29E]">
-                        route: {activeApp.route}
+                      <span className="min-w-0 truncate font-mono text-[18px] text-[#A8A29E]">
+                        {activeApp.liveUrl.replace(/^https?:\/\//i, "")}
                       </span>
                     </div>
 

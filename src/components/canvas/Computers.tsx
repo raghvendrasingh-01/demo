@@ -22,7 +22,7 @@ import {
 } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
-useGLTF.preload("./desktop_pc/scene.gltf");
+useGLTF.preload("/models/desktop_pc.glb", "/draco/");
 
 interface ComputersSceneProps {
   isMobile: boolean;
@@ -48,7 +48,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     onToggleFocus,
     reducedMotion,
   }) => {
-    const computer = useGLTF("./desktop_pc/scene.gltf");
+    const computer = useGLTF("/models/desktop_pc.glb", "/draco/");
 
     useEffect(() => {
       let raf1 = 0;

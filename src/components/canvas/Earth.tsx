@@ -18,7 +18,7 @@ import {
 } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
-useGLTF.preload("./planet/scene.gltf");
+useGLTF.preload("/models/planet.glb", "/draco/");
 
 interface SatelliteSpec {
   id: string;
@@ -178,7 +178,7 @@ const EarthScene = ({
   scrollRef,
   onJumpStage,
 }: EarthSceneProps) => {
-  const earth = useGLTF("./planet/scene.gltf");
+  const earth = useGLTF("/models/planet.glb", "/draco/");
   const tiltGroupRef = useRef<THREE.Group>(null);
   const planetSpinRef = useRef<THREE.Group>(null);
   const statusRingRef = useRef<THREE.Group>(null);
