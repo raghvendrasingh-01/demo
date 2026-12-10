@@ -81,25 +81,28 @@ const SatelliteNode = ({
 }: SatelliteNodeProps) => {
   const orbitRef = useRef<THREE.Group>(null);
   const satRef = useRef<THREE.Group>(null);
+  const angleRef = useRef(spec.phase);
   const [hovered, setHovered] = useState(false);
 
-  useFrame((state, delta) => {
+  useFrame((_state, delta) => {
     if (!satRef.current) return;
-    const t = reducedMotion ? 0 : state.clock.getElapsedTime();
-    const angle = spec.phase + t * (hovered ? spec.speed * 0.15 : spec.speed);
+    if (!reducedMotion && !hovered) {
+      angleRef.current += delta * spec.speed;
+    }
 
     satRef.current.position.set(
-      Math.cos(angle) * spec.radius,
+      Math.cos(angleRef.current) * spec.radius,
       0,
-      Math.sin(angle) * spec.radius
+      Math.sin(angleRef.current) * spec.radius
     );
     satRef.current.lookAt(0, 0, 0);
 
-    const targetScale = hovered ? 1.4 : 1;
-    satRef.current.scale.lerp(
-      new THREE.Vector3(targetScale, targetScale, targetScale),
+    const nextScale = THREE.MathUtils.lerp(
+      satRef.current.scale.x,
+      hovered ? 1.4 : 1,
       Math.min(1, delta * 10)
     );
+    satRef.current.scale.setScalar(nextScale);
   });
 
   return (
@@ -134,6 +137,10 @@ const SatelliteNode = ({
           onActivate(spec.actionType);
         }}
       >
+        <mesh>
+          <sphereGeometry args={[0.38, 12, 12]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
         <mesh>
           <octahedronGeometry args={[0.16, 0]} />
           <meshStandardMaterial
