@@ -278,8 +278,21 @@ const SpatialStage = ({
     let alive = true;
     let idleKind: "idle" | "timeout" | null = null;
     let idleId = 0;
+    let staggerTimer = 0;
+    let waitPreloaderListener: (() => void) | null = null;
 
     const cancelIdlePrewarm = () => {
+      if (waitPreloaderListener) {
+        window.removeEventListener(
+          "raghav:preloader-done",
+          waitPreloaderListener
+        );
+        waitPreloaderListener = null;
+      }
+      if (staggerTimer) {
+        window.clearTimeout(staggerTimer);
+        staggerTimer = 0;
+      }
       if (idleKind === "idle" && typeof window.cancelIdleCallback === "function") {
         window.cancelIdleCallback(idleId);
       } else if (idleKind === "timeout") {
@@ -371,20 +384,60 @@ const SpatialStage = ({
       if (snapshotDimKeyRef.current === dimKey && snapshotReadyRef.current) return;
 
       cancelIdlePrewarm();
-      const task = () => {
-        idleKind = null;
-        idleId = 0;
+
+      const enqueueIdle = () => {
         if (!alive) return;
-        void runSnapshot(true);
+        const stageEl = stageRef.current;
+        const stageIndex = stageEl
+          ? Math.max(
+              0,
+              Array.from(
+                document.querySelectorAll("[data-spatial-wrapper]")
+              ).indexOf(stageEl)
+            )
+          : 0;
+        const staggerDelay = stageIndex * 180;
+
+        const scheduleTask = () => {
+          if (!alive) return;
+          const task = () => {
+            idleKind = null;
+            idleId = 0;
+            if (!alive) return;
+            void runSnapshot(true);
+          };
+
+          if (typeof window.requestIdleCallback === "function") {
+            idleKind = "idle";
+            idleId = window.requestIdleCallback(task, { timeout: 800 });
+          } else {
+            idleKind = "timeout";
+            idleId = window.setTimeout(task, 160);
+          }
+        };
+
+        if (staggerDelay > 0) {
+          staggerTimer = window.setTimeout(() => {
+            staggerTimer = 0;
+            scheduleTask();
+          }, staggerDelay);
+        } else {
+          scheduleTask();
+        }
       };
 
-      if (typeof window.requestIdleCallback === "function") {
-        idleKind = "idle";
-        idleId = window.requestIdleCallback(task, { timeout: 800 });
-      } else {
-        idleKind = "timeout";
-        idleId = window.setTimeout(task, 160);
+      const win = window as unknown as { __raghavPreloaderDone?: boolean };
+      if (!win.__raghavPreloaderDone) {
+        const onDone = () => {
+          waitPreloaderListener = null;
+          enqueueIdle();
+        };
+        waitPreloaderListener = onDone;
+        window.addEventListener("raghav:preloader-done", onDone, { once: true });
+        return;
       }
+
+      enqueueIdle();
     };
 
     const syncCanvasElementBox = () => {
@@ -538,12 +591,16 @@ const SpatialStage = ({
             ph
           );
         }
-        canvasEl.style.opacity = "1";
+        const exitFade =
+          dir > 0 && edge > 0.84
+            ? Math.max(0, 1 - (edge - 0.84) / 0.14)
+            : 1;
+        canvasEl.style.opacity = String(exitFade);
         canvasPaintedRef.current = true;
         domOpacityMV.set(0);
         if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";
         dirtyRef.current = false;
-      } else if (canvasEl.style.opacity === "1") {
+      } else if (Number(canvasEl.style.opacity) > 0) {
         canvasPaintedRef.current = true;
         domOpacityMV.set(0);
         if (innerMotionRef.current) innerMotionRef.current.style.visibility = "hidden";

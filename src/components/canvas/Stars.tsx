@@ -438,10 +438,12 @@ const TunnelScene = ({
   scrollRef,
   reducedMotion,
   isMobile,
+  preloaderDone,
 }: {
   scrollRef: MutableRefObject<ScrollMetrics>;
   reducedMotion: boolean;
   isMobile: boolean;
+  preloaderDone: boolean;
 }) => {
   const { camera, gl } = useThree();
   const singularityGroupRef = useRef<THREE.Group>(null);
@@ -615,6 +617,7 @@ const TunnelScene = ({
   ]);
 
   useFrame((state, delta) => {
+    if (!preloaderDone) return;
     const perspectiveCamera = camera as THREE.PerspectiveCamera;
 
     if (reducedMotion) {
@@ -854,6 +857,38 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
   } = useExperienceControls();
   const reducedMotion = classicView || prefersReducedMotion;
   const [heroVisible, setHeroVisible] = useState(true);
+  const [preloaderDone, setPreloaderDone] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    if (typeof win.__raghavPreloaderDone === "boolean") {
+      return win.__raghavPreloaderDone;
+    }
+    if (reducedMotion || window.matchMedia("(max-width: 500px)").matches) {
+      return true;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setPreloaderDone(true);
+      return undefined;
+    }
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    if (win.__raghavPreloaderDone) {
+      setPreloaderDone(true);
+      return undefined;
+    }
+    const onPreloaderDone = () => {
+      setPreloaderDone(true);
+    };
+    window.addEventListener("raghav:preloader-done", onPreloaderDone, {
+      once: true,
+    });
+    return () => {
+      window.removeEventListener("raghav:preloader-done", onPreloaderDone);
+    };
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (!isMobile || typeof IntersectionObserver === "undefined") {
@@ -883,7 +918,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
         }
       >
         <Canvas
-          frameloop={pauseTunnel ? "demand" : "always"}
+          frameloop={!preloaderDone ? "never" : pauseTunnel ? "demand" : "always"}
           dpr={isMobile ? 0.75 : 1}
           camera={{ position: [0, 0, 10], fov: 54, near: 0.1, far: 160 }}
           gl={{
@@ -908,6 +943,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
               scrollRef={scrollRef}
               reducedMotion={reducedMotion}
               isMobile={isMobile}
+              preloaderDone={preloaderDone}
             />
           </Suspense>
           <Preload all />

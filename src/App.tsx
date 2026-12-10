@@ -613,7 +613,7 @@ const HomeExperience = () => {
           <section
             id="singularity"
             aria-label="Full Black Hole Horizon"
-            className="pointer-events-none relative h-[56vh] w-full"
+            className="pointer-events-none relative h-[105vh] w-full"
           />
         )}
       </main>

@@ -425,8 +425,14 @@ const SingularityPreloader = () => {
   }, [prefersReducedMotion, classicView]);
 
   useEffect(() => {
-    if (!visible) return undefined;
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    if (!visible) {
+      win.__raghavPreloaderDone = true;
+      window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
+      return undefined;
+    }
 
+    win.__raghavPreloaderDone = false;
     let active = true;
     let rafId = 0;
     let exitBeatTimer = 0;
@@ -450,10 +456,12 @@ const SingularityPreloader = () => {
       maxShown = 100;
       setProgress(100);
       exitBeatTimer = window.setTimeout(() => {
+        win.__raghavPreloaderDone = true;
+        window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
         setSplitting(true);
         unmountTimer = window.setTimeout(() => {
           setVisible(false);
-        }, 620);
+        }, 920);
       }, 220);
     };
 
@@ -492,7 +500,7 @@ const SingularityPreloader = () => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
       lastTick = now;
 
-      if (elapsed >= 1600) {
+      if (elapsed >= 2400) {
         minElapsed = true;
       }
 
@@ -501,7 +509,7 @@ const SingularityPreloader = () => {
         return;
       }
 
-      const timeRatio = Math.max(0, Math.min(1, elapsed / 1600));
+      const timeRatio = Math.max(0, Math.min(1, elapsed / 2400));
       const assetRatio = desktopReady
         ? 1
         : Math.max(0, Math.min(1, gltfProgressRef.current / 100));
@@ -541,7 +549,7 @@ const SingularityPreloader = () => {
       desktopReady = true;
       minElapsed = true;
       finish();
-    }, 4500);
+    }, 5500);
 
     rafId = window.requestAnimationFrame(tick);
 
@@ -570,15 +578,19 @@ const SingularityPreloader = () => {
       style={{ pointerEvents: splitting ? "none" : "auto" }}
     >
       <motion.div
-        initial={{ y: "0%" }}
-        animate={{ y: splitting ? "-100%" : "0%" }}
+        initial={{ transform: "translate3d(0, 0%, 0)" }}
+        animate={{
+          transform: splitting
+            ? "translate3d(0, -100%, 0)"
+            : "translate3d(0, 0%, 0)",
+        }}
         transition={{
-          duration: 0.48,
+          duration: 0.78,
           delay: splitting ? 0.08 : 0,
-          ease: [0.76, 0, 0.24, 1],
+          ease: [0.22, 1, 0.36, 1],
         }}
         className="absolute inset-x-0 top-0 h-1/2 overflow-hidden border-b border-[#E8B86D]/[0.08] bg-[#09090B]"
-        style={GRID_BG_STYLE}
+        style={{ ...GRID_BG_STYLE, willChange: "transform" }}
       >
         <div className="absolute left-6 top-6 flex items-start gap-2.5">
           <span className="h-3.5 w-3.5 border-l border-t border-[#E8B86D]/50" />
@@ -596,15 +608,19 @@ const SingularityPreloader = () => {
       </motion.div>
 
       <motion.div
-        initial={{ y: "0%" }}
-        animate={{ y: splitting ? "100%" : "0%" }}
+        initial={{ transform: "translate3d(0, 0%, 0)" }}
+        animate={{
+          transform: splitting
+            ? "translate3d(0, 100%, 0)"
+            : "translate3d(0, 0%, 0)",
+        }}
         transition={{
-          duration: 0.48,
+          duration: 0.78,
           delay: splitting ? 0.08 : 0,
-          ease: [0.76, 0, 0.24, 1],
+          ease: [0.22, 1, 0.36, 1],
         }}
         className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden border-t border-[#E8B86D]/[0.08] bg-[#09090B]"
-        style={GRID_BG_STYLE}
+        style={{ ...GRID_BG_STYLE, willChange: "transform" }}
       >
         <div className="absolute bottom-6 left-6 flex items-end gap-2.5">
           <span className="h-3.5 w-3.5 border-b border-l border-[#E8B86D]/50" />
