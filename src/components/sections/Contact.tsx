@@ -9,6 +9,7 @@ import { Header } from "../atoms/Header";
 import { SpotlightCard } from "../atoms/SpotlightCard";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
+import { showToast } from "../../utils/toast";
 
 const INITIAL_STATE = Object.fromEntries(
   Object.keys(config.contact.form).map((input) => [input, ""])
@@ -67,18 +68,24 @@ const Contact = () => {
     const trimmedMessage = form.message.trim();
 
     if (!trimmedName) {
+      const msg = "Please enter your name before dispatching.";
       setStatus("error");
-      setStatusMessage("Please enter your name before dispatching.");
+      setStatusMessage(msg);
+      showToast(msg, "error");
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {
+      const msg = "Please provide a valid email address.";
       setStatus("error");
-      setStatusMessage("Please provide a valid email address.");
+      setStatusMessage(msg);
+      showToast(msg, "error");
       return;
     }
     if (trimmedMessage.length < 10) {
+      const msg = "Please write at least 10 characters in your message.";
       setStatus("error");
-      setStatusMessage("Please write at least 10 characters in your message.");
+      setStatusMessage(msg);
+      showToast(msg, "error");
       return;
     }
 
@@ -92,6 +99,7 @@ const Contact = () => {
       setStatusMessage(
         `Direct form dispatch is not configured. Please email ${config.html.email} directly.`
       );
+      showToast("Direct form dispatch is not configured", "error");
       return;
     }
 
@@ -120,22 +128,25 @@ const Contact = () => {
         setForm(INITIAL_STATE);
         setStatus("success");
         setStatusMessage("Message dispatched — I'll reply shortly.");
+        showToast("Signal transmitted — I'll reply soon", "success");
         resetTimerRef.current = window.setTimeout(() => {
           setStatus("idle");
           setStatusMessage("");
           resetTimerRef.current = null;
         }, 4000);
       } else {
+        const msg =
+          "Transmission failed. Please retry or email directly below.";
         setStatus("error");
-        setStatusMessage(
-          "Transmission failed. Please retry or email directly below."
-        );
+        setStatusMessage(msg);
+        showToast(msg, "error");
       }
     } catch {
+      const msg =
+        "Network error while sending. Please retry or email directly below.";
       setStatus("error");
-      setStatusMessage(
-        "Network error while sending. Please retry or email directly below."
-      );
+      setStatusMessage(msg);
+      showToast(msg, "error");
     }
   };
 
@@ -257,7 +268,11 @@ const Contact = () => {
             href={`mailto:${config.html.email}`}
             data-cursor-label="Email"
             onMouseEnter={() => playHoverTick()}
-            onClick={() => playClickChime()}
+            onClick={() => {
+              playClickChime();
+              navigator.clipboard?.writeText(config.html.email).catch(() => {});
+              showToast("Email copied to clipboard", "success");
+            }}
             className={tileBaseClass}
           >
             <div className="flex min-w-0 items-center gap-3">

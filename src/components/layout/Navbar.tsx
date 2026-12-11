@@ -60,13 +60,7 @@ const Navbar = () => {
 
   return (
     <nav
-      className={`${
-        styles.paddingX
-      } fixed top-0 z-40 flex w-full items-center pt-4 transition-colors duration-300 ${
-        scrolled
-          ? "bg-gradient-to-b from-[#09090B] via-[#09090B]/80 to-transparent pb-6"
-          : "bg-transparent pb-4"
-      }`}
+      className={`${styles.paddingX} fixed top-0 z-40 flex w-full items-center bg-transparent py-4`}
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
         <Link
@@ -85,10 +79,8 @@ const Navbar = () => {
 
         {/* Desktop Nav */}
         <ul
-          className={`hidden list-none flex-row items-center gap-7 transition-all duration-300 md:flex ${
-            scrolled
-              ? "rounded-full border border-[#E8B86D]/15 bg-[#121110]/90 px-4 py-1.5"
-              : ""
+          className={`hidden list-none flex-row items-center gap-7 rounded-full px-4 py-1.5 transition-colors duration-300 md:flex ${
+            scrolled ? "bg-[#121110]/85" : "bg-transparent"
           }`}
         >
           {navLinks.map((nav) => {

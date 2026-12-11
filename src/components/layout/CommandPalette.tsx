@@ -10,6 +10,7 @@ import {
   useExperienceControls,
 } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
+import { showToast } from "../../utils/toast";
 
 type CommandGroup =
   | "Navigate Sections"
@@ -231,6 +232,7 @@ const CommandPalette = () => {
         onExecute: () => {
           clearCopyTimer();
           navigator.clipboard?.writeText(config.html.email).catch(() => {});
+          showToast("Email copied to clipboard", "success");
           setCopiedEmail(true);
           copyTimerRef.current = window.setTimeout(() => {
             setCopiedEmail(false);

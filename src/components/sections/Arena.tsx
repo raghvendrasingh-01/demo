@@ -12,6 +12,8 @@ import type {
 } from "../../types";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
+import { DecryptedText } from "../atoms/DecryptedText";
+import { RollingCounter } from "../atoms/RollingCounter";
 
 interface CfUserInfoResponse {
   status?: string;
@@ -951,7 +953,7 @@ const Arena = () => {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-[#FF7A1A]">
-            STAGE 04 • THE ARENA
+            <DecryptedText text="STAGE 04 • THE ARENA" accentColor="#E8B86D" />
           </p>
           <h2 className="font-display mt-2 text-[32px] font-black leading-[1.04] tracking-[-0.02em] text-[#F5F0E6] xs:text-[38px] sm:text-[48px] lg:text-[56px]">
             Numbers from the late-night arena.
@@ -1056,7 +1058,7 @@ const Arena = () => {
                       {cell.label}
                     </div>
                     <div className="font-display mt-2 text-3xl font-bold tabular-nums text-[#F5F0E6] sm:text-4xl">
-                      {cell.value}
+                      <RollingCounter value={cell.value} />
                     </div>
                   </div>
                 ))}

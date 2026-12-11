@@ -10,6 +10,7 @@ import { SpotlightCard } from "../atoms/SpotlightCard";
 import type { TProject, TProjectCategory } from "../../types";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
+import { showToast } from "../../utils/toast";
 
 const CATEGORIES: (TProjectCategory | "All")[] = [
   "All",
@@ -587,6 +588,7 @@ const ArchitectureModal = ({
     if (!project) return;
     const url = project.liveUrl;
     navigator.clipboard?.writeText(url).catch(() => {});
+    showToast("Project URL copied to clipboard", "success");
     playClickChime();
     setCopiedUrl(true);
     if (copyTimerRef.current !== null) {

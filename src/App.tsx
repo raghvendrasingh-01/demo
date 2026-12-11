@@ -18,6 +18,7 @@ import SpatialStage from "./components/layout/SpatialStage";
 import CommandPalette from "./components/layout/CommandPalette";
 import SingularityPreloader from "./components/layout/SingularityPreloader";
 import PerformanceGuard from "./components/layout/PerformanceGuard";
+import SwipeToast from "./components/layout/SwipeToast";
 import { config } from "./constants/config";
 import {
   ExperienceProvider,
@@ -576,6 +577,7 @@ const HomeExperience = () => {
       <MobileNavBar />
       <SingularityPreloader />
       <PerformanceGuard />
+      <SwipeToast />
 
       <main className="relative z-10">
         <Hero />

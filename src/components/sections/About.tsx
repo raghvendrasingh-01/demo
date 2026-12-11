@@ -6,6 +6,7 @@ import { SectionWrapper } from "../../hoc";
 import { fadeIn } from "../../utils/motion";
 import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
+import { RollingCounter } from "../atoms/RollingCounter";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 interface IServiceCard {
@@ -384,7 +385,7 @@ const About = () => {
             </div>
           </div>
           <span className="shrink-0 border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
-            CGPA: 9.42
+            CGPA: <RollingCounter value={9.42} decimals={2} />
           </span>
         </div>
 
@@ -404,7 +405,7 @@ const About = () => {
             </div>
           </div>
           <span className="shrink-0 border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
-            96.25%
+            <RollingCounter value={96.25} decimals={2} suffix="%" />
           </span>
         </div>
       </div>

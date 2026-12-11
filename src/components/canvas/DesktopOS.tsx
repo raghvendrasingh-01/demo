@@ -16,6 +16,7 @@ import {
   playCommandBeep,
   playHoverTick,
 } from "../../utils/sound";
+import { showToast } from "../../utils/toast";
 import Dock, { type DockItemData } from "../layout/Dock";
 
 type WindowId =
@@ -758,6 +759,7 @@ const DesktopOS = React.memo(
 
       if (cmd === "email" || cmd === "copy email") {
         void navigator.clipboard?.writeText(config.html.email);
+        showToast("Email copied to clipboard", "success");
         appendLines([
           { type: "cmd", text: `> ${trimmed}` },
           {
@@ -868,6 +870,7 @@ const DesktopOS = React.memo(
 
       if (cmd === "sudo" || cmd.startsWith("sudo ")) {
         void navigator.clipboard?.writeText(config.html.email);
+        showToast("Email copied to clipboard", "success");
         appendLines([
           { type: "cmd", text: `> ${trimmed}` },
           {
@@ -1312,6 +1315,7 @@ const DesktopOS = React.memo(
             onClick: () => {
               playClickChime();
               void navigator.clipboard?.writeText(config.html.email);
+              showToast("Email copied to clipboard", "success");
             },
           },
         ],
