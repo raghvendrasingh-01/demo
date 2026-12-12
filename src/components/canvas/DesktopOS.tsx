@@ -210,7 +210,6 @@ const DesktopOS = React.memo(
     const [clock, setClock] = useState(() => formatClock(new Date()));
     const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
     const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
-    const [contactUnread, setContactUnread] = useState(true);
     const [windowPos, setWindowPos] = useState<{ x: number; y: number }>({
       x: 388,
       y: 24,
@@ -1139,22 +1138,17 @@ const DesktopOS = React.memo(
       );
     };
 
-    const dockTileIcon = (id: WindowId | "contact", accent: string) => (
-      <span
-        className="flex h-full w-full items-center justify-center"
-        style={{
-          background: `linear-gradient(145deg, ${accent}48, rgba(20, 18, 16, 0.72))`,
-          color: "#F5F0E6",
-        }}
-      >
-        <ShortcutSvg id={id} size="1em" />
+    const dockTileIcon = (id: WindowId | "contact") => (
+      <span className="flex h-full w-full items-center justify-center text-[#F5F0E6] transition-colors duration-150 group-hover:text-[#FF7A1A]">
+        <ShortcutSvg id={id} size="0.9em" />
       </span>
     );
 
     const dockItems: DockItemData[] = [
       {
-        icon: dockTileIcon("apps", "#E8B86D"),
+        icon: dockTileIcon("apps"),
         label: "Finder / Apps",
+        className: "group",
         active: openWindows.includes("apps"),
         onClick: () => toggleDockItem("apps"),
         menu: [
@@ -1187,8 +1181,9 @@ const DesktopOS = React.memo(
         ],
       },
       {
-        icon: dockTileIcon("terminal", "#FF7A1A"),
+        icon: dockTileIcon("terminal"),
         label: "Terminal.sh",
+        className: "group",
         active: openWindows.includes("terminal"),
         onClick: () => toggleDockItem("terminal"),
         menu: [
@@ -1225,15 +1220,16 @@ const DesktopOS = React.memo(
       { separator: true },
       ...(
         [
-          { id: "speed", label: "SpeedType", accent: "#38bdf8" },
-          { id: "resume", label: "Resume AI", accent: "#00cea8" },
-          { id: "pulse", label: "Pulse", accent: "#FF7A1A" },
+          { id: "speed", label: "SpeedType" },
+          { id: "resume", label: "Resume AI" },
+          { id: "pulse", label: "Pulse" },
         ] as const
       ).map((item) => {
         const app = liveApps.find((a) => a.id === item.id);
         return {
-          icon: dockTileIcon(item.id, item.accent),
+          icon: dockTileIcon(item.id),
           label: item.label,
+          className: "group",
           active: openWindows.includes(item.id),
           onClick: () => toggleDockItem(item.id),
           menu: [
@@ -1266,8 +1262,9 @@ const DesktopOS = React.memo(
       }),
       { separator: true },
       {
-        icon: dockTileIcon("about", "#E8B86D"),
+        icon: dockTileIcon("about"),
         label: "About.md",
+        className: "group",
         active: openWindows.includes("about"),
         onClick: () => toggleDockItem("about"),
         menu: [
@@ -1294,11 +1291,10 @@ const DesktopOS = React.memo(
         ],
       },
       {
-        icon: dockTileIcon("contact", "#38bdf8"),
+        icon: dockTileIcon("contact"),
         label: "Contact.mail",
-        badge: contactUnread ? 1 : false,
+        className: "group",
         onClick: () => {
-          setContactUnread(false);
           toggleDockItem("contact");
         },
         menu: [
@@ -1306,7 +1302,6 @@ const DesktopOS = React.memo(
             label: "Open Contact Beacon",
             shortcut: "4",
             onClick: () => {
-              setContactUnread(false);
               openItem("contact");
             },
           },
@@ -1669,32 +1664,30 @@ const DesktopOS = React.memo(
             items={dockItems}
             position="bottom"
             theme="dark"
-            baseItemSize={54}
-            magnification={76}
-            distance={180}
-            panelHeight={74}
-            gap={10}
-            roundness={0.55}
+            baseItemSize={40}
+            magnification={52}
+            distance={130}
+            panelHeight={54}
+            gap={8}
+            roundness={0.28}
             bounce
             showLabels
             showIndicators
-            showBadges
-            badgeColor="#FF7A1A"
+            showBadges={false}
             accentColor="#FF7A1A"
             className="desktop-os-dock"
             style={{
               zIndex: 30,
-              bottom: 16,
-              ["--dock-panel" as string]: "rgba(18, 17, 16, 0.88)",
-              ["--dock-panel-edge" as string]: "rgba(232, 184, 109, 0.28)",
-              ["--dock-panel-highlight" as string]: "rgba(245, 240, 230, 0.1)",
-              ["--dock-tile" as string]:
-                "linear-gradient(180deg, #1E1B18 0%, #141210 100%)",
-              ["--dock-tile-edge" as string]: "rgba(232, 184, 109, 0.25)",
-              ["--dock-label" as string]: "#121110",
+              bottom: 12,
+              ["--dock-panel" as string]: "rgba(11, 10, 10, 0.94)",
+              ["--dock-panel-edge" as string]: "rgba(232, 184, 109, 0.16)",
+              ["--dock-panel-highlight" as string]: "rgba(245, 240, 230, 0.04)",
+              ["--dock-tile" as string]: "#181614",
+              ["--dock-tile-edge" as string]: "rgba(245, 240, 230, 0.08)",
+              ["--dock-label" as string]: "#09090B",
               ["--dock-label-ink" as string]: "#F5F0E6",
               ["--dock-dot" as string]: "#FF7A1A",
-              ["--dock-separator" as string]: "rgba(232, 184, 109, 0.24)",
+              ["--dock-separator" as string]: "rgba(232, 184, 109, 0.14)",
             }}
           />
         </div>

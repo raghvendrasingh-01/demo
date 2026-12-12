@@ -261,8 +261,9 @@ const LENSING_HALO_FRAGMENT = `
         subtleGlow * mix(0.32, 1.12, uHeroBlend)
       ) * doppler * (1.0 + uSpeed * 0.28);
       float bhOpticalLum = opticalGlow * 0.42 * doppler * (1.0 + uSpeed * 0.24);
-      vec3 bhComposite = bhCol * bhLum + bhAmberGlow * bhOpticalLum;
-      float bhTotalLum = bhLum + bhOpticalLum;
+      float heroHaloGain = mix(1.0, 0.22, uHeroBlend);
+      vec3 bhComposite = (bhCol * bhLum + bhAmberGlow * bhOpticalLum) * heroHaloGain;
+      float bhTotalLum = (bhLum + bhOpticalLum) * heroHaloGain;
 
       if (uPolarity < 0.01) {
         gl_FragColor = vec4(acesFilm(bhComposite * edgeFade), clamp(bhTotalLum * edgeFade, 0.0, 1.0));
@@ -317,6 +318,7 @@ const ACCRETION_FRAGMENT = `
   uniform float uDiskPhase;
   uniform float uPolarity;
   uniform float uSpeed;
+  uniform float uHeroBlend;
 
   varying vec2 vUv;
 
@@ -343,6 +345,7 @@ const ACCRETION_FRAGMENT = `
     float sleekStreaks = pow(orbitalRings, 1.6) * (0.38 + 0.62 * wisps) + pow(threads, 2.2) * 0.32;
     float innerEdge = exp(-pow((r - 0.214) / 0.017, 2.0));
     float radialMask = smoothstep(0.19, 0.245, r) * (1.0 - smoothstep(0.34, 0.84, r));
+    float heroGain = mix(1.0, 0.06, uHeroBlend);
 
     vec3 bhCol = vec3(0.0);
     float bhLum = 0.0;
@@ -355,7 +358,7 @@ const ACCRETION_FRAGMENT = `
       bhCol = mix(bhCol, bhCream, clamp(innerEdge * 0.86 + pow(sleekStreaks, 2.0) * 0.44, 0.0, 1.0)) * doppler;
       bhLum = (0.06 + sleekStreaks * 0.84 + innerEdge * 0.82 + pow(wisps, 2.6) * 0.16 + uSpeed * 0.26) * radialMask * dustRift;
       if (uPolarity < 0.01) {
-        gl_FragColor = vec4(bhCol * bhLum, clamp(bhLum, 0.0, 1.0));
+        gl_FragColor = vec4(bhCol * bhLum * heroGain, clamp(bhLum, 0.0, 1.0) * heroGain);
         return;
       }
     }
@@ -370,8 +373,8 @@ const ACCRETION_FRAGMENT = `
     vec3 col = uPolarity > 0.99 ? whCol : mix(bhCol, whCol, uPolarity);
     float lum = uPolarity > 0.99 ? whLum : mix(bhLum, whLum, uPolarity);
 
-    vec3 rawCol = col * lum;
-    gl_FragColor = vec4(rawCol, clamp(lum, 0.0, 1.0));
+    vec3 rawCol = col * lum * heroGain;
+    gl_FragColor = vec4(rawCol, clamp(lum, 0.0, 1.0) * heroGain);
   }
 `;
 
@@ -541,6 +544,7 @@ const TunnelScene = ({
         uDiskPhase: { value: 0 },
         uPolarity: { value: 0 },
         uSpeed: { value: 0 },
+        uHeroBlend: { value: 1 },
       },
       transparent: true,
       blending: THREE.AdditiveBlending,
@@ -640,6 +644,7 @@ const TunnelScene = ({
       haloMaterial.uniforms.uSpeed.value = 0;
       haloMaterial.uniforms.uHeroBlend.value = 0;
       accretionMaterial.uniforms.uSpeed.value = 0;
+      accretionMaterial.uniforms.uHeroBlend.value = 0;
       vortexMaterial.uniforms.uSpeed.value = 0;
       return;
     }
@@ -762,6 +767,7 @@ const TunnelScene = ({
     accretionMaterial.uniforms.uDiskPhase.value = diskPhaseRef.current;
     accretionMaterial.uniforms.uPolarity.value = polarity;
     accretionMaterial.uniforms.uSpeed.value = speedFactor;
+    accretionMaterial.uniforms.uHeroBlend.value = heroBlend;
 
     vortexMaterial.uniforms.uVortexPhase.value = vortexPhaseRef.current;
     vortexMaterial.uniforms.uPolarity.value = polarity;

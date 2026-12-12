@@ -1153,11 +1153,10 @@ class SharedSphericalCrumpleEngine {
     const ccy = (center[k1 * 2 + 1] * (1 - t) + center[k2 * 2 + 1] * t) * c;
 
     const sd = params.seed;
-    const twistSign = params.isWhite ? -1 : 1;
     const dir = params.dir === 0 ? 1 : params.dir;
     const tiltAxis = hash01(sd, 1) * Math.PI * 2;
     const tilt = dir * (0.35 + 0.45 * hash01(sd, 2)) * c * c;
-    const spin = twistSign * dir * (0.35 + 0.55 * hash01(sd, 4)) * c;
+    const spin = dir * (0.35 + 0.55 * hash01(sd, 4)) * c;
     const ax = Math.cos(tiltAxis);
     const ay = Math.sin(tiltAxis);
     const ct = Math.cos(tilt);
@@ -1328,7 +1327,7 @@ class SharedSphericalCrumpleEngine {
     }
 
     const it = this.getItem(params.key);
-    const geoKey = `${params.width}|${params.height}|${params.seed}|${params.edge.toFixed(4)}|${params.dir}|${params.isWhite ? 1 : 0}`;
+    const geoKey = `${params.width}|${params.height}|${params.seed}|${params.edge.toFixed(4)}|${params.dir}`;
     if (it.builtKey !== geoKey) {
       this.buildMesh(it, params);
       it.builtKey = geoKey;
