@@ -183,7 +183,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
         ctx.fillText("> 3D WebGL • React • FastAPI • AI", 48, 172);
 
         ctx.fillStyle = "#B8B0A4";
-        ctx.fillText("> 6 Live Apps • Singularity Core", 48, 206);
+        ctx.fillText("> 5 Live Apps • Singularity Core", 48, 206);
 
         ctx.shadowColor = "rgba(255, 122, 26, 0.7)";
         ctx.shadowBlur = 10;
@@ -600,7 +600,7 @@ const ComputersCanvas = () => {
             <span className="font-mono text-[10px] font-bold tracking-wider text-[#E8B86D]">
               RAGHAV-OS // QUICK LAUNCH
             </span>
-            <span className="font-mono text-[10px] text-[#A8A29E]">6 Live Apps</span>
+            <span className="font-mono text-[10px] text-[#A8A29E]">5 Live Apps</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             {liveApps.map((app) => (

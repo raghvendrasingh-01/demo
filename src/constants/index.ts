@@ -98,10 +98,17 @@ export const ARENA_CONFIG: TArenaConfig = {
 };
 
 export const PROJECT_LIVE_URLS = {
+  pulse: "https://pulse-one-cyan.vercel.app/",
+  resume: "https://resume-screening-system-omega.vercel.app/",
+  speed: "https://typing-speed-test-gilt-omega.vercel.app/",
+  study: "https://ai-study-planner-chi-orpin.vercel.app/",
+  tax: "https://tax-calculator-theta-three.vercel.app/",
+} as const;
+
+export const PROJECT_REPO_URLS = {
   pulse: "https://github.com/raghvendrasingh-01/pulse",
   resume: "https://github.com/raghvendrasingh-01/resume-screening-system",
   speed: "https://github.com/raghvendrasingh-01/typing-speed-test",
-  grade: "https://github.com/raghvendrasingh-01/grade-flow",
   study: "https://github.com/raghvendrasingh-01/ai-study-planner",
   tax: "https://github.com/raghvendrasingh-01/tax-calculator",
 } as const;
@@ -136,16 +143,6 @@ export const liveApps: TLiveAppLink[] = [
     badge: "3D",
     command: "speed",
     accent: "#38bdf8",
-  },
-  {
-    id: "grade",
-    title: "GradeFlow",
-    subtitle: "CGPA calculator & predictor",
-    route: "/grade-flow",
-    liveUrl: PROJECT_LIVE_URLS.grade,
-    badge: "UI",
-    command: "grade",
-    accent: "#f472b6",
   },
   {
     id: "study",
@@ -325,7 +322,7 @@ const projects: TProject[] = [
     ],
     techStack: ["TypeScript", "React JS", "Tailwind CSS", "Node JS", "docker", "git"],
     liveUrl: PROJECT_LIVE_URLS.pulse,
-    sourceCodeLink: PROJECT_LIVE_URLS.pulse,
+    sourceCodeLink: PROJECT_REPO_URLS.pulse,
     architecture: {
       problem:
         "Traditional to-do apps passively store tasks until deadlines are missed without accounting for free calendar bandwidth.",
@@ -359,7 +356,7 @@ const projects: TProject[] = [
     ],
     techStack: ["React JS", "TypeScript", "CSS 3", "HTML 5", "docker", "git"],
     liveUrl: PROJECT_LIVE_URLS.resume,
-    sourceCodeLink: PROJECT_LIVE_URLS.resume,
+    sourceCodeLink: PROJECT_REPO_URLS.resume,
     architecture: {
       problem:
         "Keyword-only ATS filters miss semantically equivalent experience and give candidates zero actionable guidance on bridging missing skills.",
@@ -393,7 +390,7 @@ const projects: TProject[] = [
     ],
     techStack: ["Three JS", "React JS", "TypeScript", "Tailwind CSS", "HTML 5"],
     liveUrl: PROJECT_LIVE_URLS.speed,
-    sourceCodeLink: PROJECT_LIVE_URLS.speed,
+    sourceCodeLink: PROJECT_REPO_URLS.speed,
     architecture: {
       problem:
         "Static typing drills waste time on already-mastered keys instead of isolating weak keystrokes and finger transitions.",
@@ -407,40 +404,6 @@ const projects: TProject[] = [
         { layer: "3D Scene", detail: "React Three Fiber, @react-three/drei RoundedBox + Html keycaps, OrbitControls" },
         { layer: "Adaptive Engine", detail: "Per-key telemetry, consistency metrics, progressive unlock engine" },
         { layer: "Persistence", detail: "Local storage prefs + Supabase Auth & session history sync" },
-      ],
-    },
-  },
-  {
-    id: "grade-flow",
-    name: "GradeFlow",
-    badge: "3D Motion Analytics",
-    category: "Interactive 3D",
-    previewId: "gradeflow",
-    accentColor: "#f472b6",
-    description:
-      "A comprehensive CGPA calculator and target predictor implementing IIIT Bhubaneswar's continuous grading formula. Features 3D motion-reactive semester cards, what-if target forecasting, and instant persistence.",
-    tags: [
-      { name: "React", color: "blue-text-gradient" },
-      { name: "Framer Motion", color: "pink-text-gradient" },
-      { name: "TypeScript", color: "blue-text-gradient" },
-      { name: "Tailwind", color: "green-text-gradient" },
-    ],
-    techStack: ["React JS", "TypeScript", "Tailwind CSS", "JavaScript", "figma"],
-    liveUrl: PROJECT_LIVE_URLS.grade,
-    sourceCodeLink: PROJECT_LIVE_URLS.grade,
-    architecture: {
-      problem:
-        "Standard GPA tools round to discrete letter steps and cannot model continuous intra-slab grade points or future semester recovery targets.",
-      systemDesign: [
-        "Implements the continuous slab formula GP = LGPg + ((AM - LMg) * 0.99) / (HMg - LMg) with 95-mark capping and lab/theory credit weighting.",
-        "Tracks pass/back status per subject and aggregates semester SGPA into cumulative CGPA dynamically.",
-        "Interactive prediction engine solves required upcoming SGPA to reach a user's target graduation CGPA.",
-        "3D perspective tilt cards powered by Framer Motion useMotionValue & useTransform with localStorage state recovery.",
-      ],
-      stackBreakdown: [
-        { layer: "Math Engine", detail: "Continuous grade-point interpolation, credit-weighted SGPA/CGPA solver" },
-        { layer: "Interactive UI", detail: "Framer Motion 3D motion values, AnimatePresence, glassmorphic HUD" },
-        { layer: "Storage", detail: "Instant client-side JSON persistence (gradeFlow_iiitbh_v1)" },
       ],
     },
   },
@@ -461,7 +424,7 @@ const projects: TProject[] = [
     ],
     techStack: ["React JS", "TypeScript", "Tailwind CSS", "Node JS", "figma"],
     liveUrl: PROJECT_LIVE_URLS.study,
-    sourceCodeLink: PROJECT_LIVE_URLS.study,
+    sourceCodeLink: PROJECT_REPO_URLS.study,
     architecture: {
       problem:
         "Students cram unevenly before exams because manual timetables ignore subject difficulty multipliers and spaced revision intervals.",
@@ -486,27 +449,27 @@ const projects: TProject[] = [
     previewId: "tax",
     accentColor: "#34d399",
     description:
-      "Interactive FY 25-26 Indian Income Tax calculator comparing Old vs New Tax Regimes, standard deductions, Section 87A rebates, and 4% Health & Education Cess inside a retro-inspired LCD calculator chassis.",
+      "FY 25–26 Indian Tax Studio comparing Old vs New Tax Regimes with Section 87A marginal relief, a deduction break-even finder, and an interactive slab waterfall breakdown.",
     tags: [
       { name: "React", color: "blue-text-gradient" },
       { name: "TypeScript", color: "blue-text-gradient" },
-      { name: "Three.js", color: "pink-text-gradient" },
       { name: "Tailwind", color: "green-text-gradient" },
+      { name: "FinTech", color: "pink-text-gradient" },
     ],
-    techStack: ["React JS", "TypeScript", "Three JS", "Tailwind CSS", "JavaScript"],
+    techStack: ["React JS", "TypeScript", "Tailwind CSS", "JavaScript"],
     liveUrl: PROJECT_LIVE_URLS.tax,
-    sourceCodeLink: PROJECT_LIVE_URLS.tax,
+    sourceCodeLink: PROJECT_REPO_URLS.tax,
     architecture: {
       problem:
-        "Evaluating FY 25-26 slab thresholds, updated standard deductions, and Section 87A zero-tax eligibility across regimes is error-prone manually.",
+        "Evaluating FY 25-26 slab thresholds, Section 87A marginal relief cliffs, and deduction break-even points across regimes is error-prone manually.",
       systemDesign: [
-        "Dual-regime slab engine computes Old Regime (Rs. 50,000 standard deduction, 5L rebate) and FY 25-26 New Regime (Rs. 75,000 standard deduction, 12L taxable rebate).",
-        "Applies marginal slab calculations plus 4% Health & Education Cess and formats an itemized tax breakdown.",
-        "Mounted atop a live Three.js StarsCanvas backdrop with tactile physical-calculator visual affordances.",
+        "Dual-regime slab engine computes Old Regime (Rs. 50,000 standard deduction, 5L rebate) and FY 25-26 New Regime (Rs. 75,000 standard deduction, 12L rebate with Section 87A marginal relief).",
+        "Break-even finder solves the exact deduction amount needed for the Old Regime to match New Regime liability alongside 4% Health & Education Cess.",
+        "Interactive slab waterfall visualizes marginal tax accumulation across every income bracket.",
       ],
       stackBreakdown: [
-        { layer: "Tax Engine", detail: "Pure TypeScript slab calculators for Old & New FY 25-26 regimes + Section 87A" },
-        { layer: "UI & 3D Backdrop", detail: "Tactile LCD calculator interface layered over StarsCanvas WebGL field" },
+        { layer: "Tax Engine", detail: "Pure TypeScript FY 25-26 slab engine, Section 87A marginal relief & break-even solver" },
+        { layer: "Studio UI", detail: "Interactive slab waterfall, regime delta breakdown, and responsive FinTech HUD" },
       ],
     },
   },

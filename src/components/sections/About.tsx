@@ -322,7 +322,7 @@ const About = () => {
             SHIPPED WORK
           </div>
           <div className="font-display mt-1 text-base font-bold text-[#F5F0E6]">
-            06 Live Apps
+            05 Live Apps
           </div>
           <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
             Interactive Full-Stack

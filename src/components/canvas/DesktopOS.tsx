@@ -23,7 +23,6 @@ type WindowId =
   | "pulse"
   | "resume"
   | "speed"
-  | "grade"
   | "study"
   | "tax"
   | "about"
@@ -51,7 +50,6 @@ const APP_PROJECT_MAP: Record<string, string> = {
   pulse: "pulse",
   resume: "resume-screener",
   speed: "speed",
-  grade: "grade-flow",
   study: "study-planner",
   tax: "tax-calculator",
 };
@@ -86,7 +84,6 @@ const LEFT_COL_1: DesktopItemMeta[] = [
   { id: "pulse", label: "Pulse", accent: "#FF7A1A" },
   { id: "resume", label: "Resume AI", accent: "#00cea8" },
   { id: "speed", label: "SpeedType", accent: "#38bdf8" },
-  { id: "grade", label: "GradeFlow", accent: "#f472b6" },
   { id: "study", label: "StudyPlan", accent: "#E8B86D" },
 ];
 
@@ -144,13 +141,6 @@ const ShortcutSvg = ({
         <svg {...common}>
           <rect x="2" y="6" width="20" height="12" rx="2" />
           <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
-        </svg>
-      );
-    case "grade":
-      return (
-        <svg {...common}>
-          <path d="M3 17l6-6 4 4 8-8" />
-          <path d="M14 7h7v7" />
         </svg>
       );
     case "study":
@@ -669,7 +659,7 @@ const DesktopOS = React.memo(
           },
           {
             type: "accent",
-            text: "Apps: pulse, resume, speed, grade, study, tax (Tab = autocomplete, ↑/↓ = history, Ctrl+L = clear)",
+            text: "Apps: pulse, resume, speed, study, tax (Tab = autocomplete, ↑/↓ = history, Ctrl+L = clear)",
           },
         ]);
         return;
@@ -709,7 +699,7 @@ const DesktopOS = React.memo(
             type: "out",
             text: "STACK: React • TS • Three.js • FastAPI • Python",
           },
-          { type: "out", text: "SHIPPED: 6 Live Interactive Apps" },
+          { type: "out", text: "SHIPPED: 5 Live Interactive Apps" },
           {
             type: "out",
             text: "THEME: Solar Editorial // Obsidian + Amber",
@@ -992,12 +982,7 @@ const DesktopOS = React.memo(
           { type: "accent", text: `Launching ${matchedApp.title}...` },
         ]);
         playClickChime();
-        const target = matchedApp.liveUrl || matchedApp.route;
-        if (/^https?:\/\//i.test(target)) {
-          window.open(target, "_blank", "noopener,noreferrer");
-        } else {
-          setTimeout(() => launchAppTarget(target), 180);
-        }
+        launchAppTarget(matchedApp.liveUrl);
         return;
       }
 
@@ -1203,7 +1188,7 @@ const DesktopOS = React.memo(
               shortcut: app.badge,
               onClick: () => {
                 playClickChime();
-                launchAppTarget(app.liveUrl || app.route);
+                launchAppTarget(app.liveUrl);
               },
             })),
           },
@@ -1283,7 +1268,7 @@ const DesktopOS = React.memo(
                     label: "Launch Fullscreen",
                     onClick: () => {
                       playClickChime();
-                      launchAppTarget(app.liveUrl || app.route);
+                      launchAppTarget(app.liveUrl);
                     },
                   },
                 ]
@@ -1569,7 +1554,7 @@ const DesktopOS = React.memo(
                       type="button"
                       onClick={() => {
                         playClickChime();
-                        launchAppTarget(activeApp.liveUrl || activeApp.route);
+                        launchAppTarget(activeApp.liveUrl);
                       }}
                       className="rounded-md border border-[#E8B86D]/40 bg-[#1A1816] px-3 py-1 font-mono text-[17px] font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A] hover:text-[#09090B]"
                     >
@@ -1638,7 +1623,7 @@ const DesktopOS = React.memo(
                       type="button"
                       onClick={() => {
                         playClickChime();
-                        launchAppTarget(activeApp.liveUrl || activeApp.route);
+                        launchAppTarget(activeApp.liveUrl);
                       }}
                       className="rounded-xl bg-[#FF7A1A] px-7 py-2 text-[22px] font-bold text-[#09090B] transition hover:bg-[#ff8f3d]"
                     >
@@ -1650,7 +1635,7 @@ const DesktopOS = React.memo(
                 <div className="flex flex-1 flex-col justify-between bg-[#121110] p-6">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[19px] font-bold uppercase tracking-wider text-[#E8B86D]">
-                      Installed Live Apps (6)
+                      Installed Live Apps (5)
                     </span>
                     <span className="font-mono text-[18px] text-[#A8A29E]">
                       Click to preview or launch
@@ -1707,7 +1692,7 @@ const DesktopOS = React.memo(
 
                   <div className="grid grid-cols-3 gap-4">
                     {[
-                      { k: "Live Apps", v: "6 Embedded", c: "#FF7A1A" },
+                      { k: "Live Apps", v: "5 Live", c: "#FF7A1A" },
                       { k: "Tech Stack", v: "13 Nodes", c: "#E8B86D" },
                       { k: "Focus", v: "Agentic AI", c: "#F5F0E6" },
                     ].map((stat) => (

@@ -104,7 +104,7 @@ const Hero = () => {
                   onClick={() => jumpToStage("projects")}
                   className="cursor-target rounded-full bg-[#FF7A1A] text-[#09090B] font-semibold px-4 py-1.5 text-xs shadow-[0_0_24px_rgba(255,122,26,0.35)] transition hover:bg-[#ff8f3d]"
                 >
-                  Explore 6 Live Apps →
+                  Explore 5 Live Apps →
                 </button>
 
                 <button

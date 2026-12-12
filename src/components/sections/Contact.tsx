@@ -368,7 +368,7 @@ const Contact = () => {
                   Live Arcade
                 </p>
                 <p className="truncate font-mono text-[11px] text-[#B8B0A4]">
-                  6 Interactive Apps
+                  5 Interactive Apps
                 </p>
               </div>
             </div>

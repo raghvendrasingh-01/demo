@@ -22,7 +22,7 @@ export type TProject = {
     color: string;
   }[];
   techStack: string[];
-  previewId: "pulse" | "resume" | "typing" | "gradeflow" | "study" | "tax";
+  previewId: "pulse" | "resume" | "typing" | "study" | "tax";
   accentColor: string;
   badge: string;
   image?: string;

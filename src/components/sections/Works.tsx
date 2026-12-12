@@ -144,57 +144,6 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
         </div>
       );
 
-    case "gradeflow":
-      return (
-        <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#1B140E] via-[#121110] to-[#09090B] p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-[#E8B86D]">
-              CGPA CURVE
-            </span>
-            <span className="shrink-0 whitespace-nowrap font-mono text-xs font-black text-[#F5F0E6]">
-              9.42 CGPA
-            </span>
-          </div>
-          <svg viewBox="0 0 220 68" className="h-16 w-full">
-            <defs>
-              <linearGradient id="gfGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#FF7A1A" />
-                <stop offset="100%" stopColor="#E8B86D" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M8 54 Q 48 44, 78 36 T 145 24 T 212 10"
-              fill="none"
-              stroke="url(#gfGrad)"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            {[
-              [8, 54],
-              [78, 36],
-              [145, 24],
-              [212, 10],
-            ].map(([cx, cy], idx) => (
-              <circle
-                key={idx}
-                cx={cx}
-                cy={cy}
-                r="4"
-                fill="#F5F0E6"
-                stroke="#FF7A1A"
-                strokeWidth="2"
-              />
-            ))}
-          </svg>
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-            <span className="shrink-0 whitespace-nowrap rounded border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-0.5 text-[#F5F0E6]">
-              Grade O • 10.0
-            </span>
-            <span className="truncate whitespace-nowrap text-[#E8B86D]">Slab Engine</span>
-          </div>
-        </div>
-      );
-
     case "study":
       return (
         <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#21170C] via-[#121110] to-[#09090B] p-4">
@@ -281,7 +230,7 @@ const ProjectActions = ({
   onInspect: (project: TProject) => void;
 }) => {
   const repoHref =
-    project.architecture.repoLink || project.liveUrl || GITHUB_BASE_URL;
+    project.sourceCodeLink || project.architecture.repoLink || GITHUB_BASE_URL;
 
   return (
     <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-[#E8B86D]/20 pt-4">
