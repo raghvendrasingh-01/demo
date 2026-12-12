@@ -448,7 +448,7 @@ const TunnelScene = ({
   isMobile: boolean;
   preloaderDone: boolean;
 }) => {
-  const { camera, gl } = useThree();
+  const { camera, gl, scene, invalidate } = useThree();
   const singularityGroupRef = useRef<THREE.Group>(null);
   const haloMeshRef = useRef<THREE.Mesh>(null);
   const currentZ = useRef(10);
@@ -619,6 +619,19 @@ const TunnelScene = ({
     vortexGeometry,
     vortexMaterial,
   ]);
+
+  useEffect(() => {
+    if (singularityGroupRef.current && !reducedMotion) {
+      singularityGroupRef.current.scale.setScalar(2.34);
+      singularityGroupRef.current.position.set(0, -1.38, -2.3);
+      camera.lookAt(0, 0, -2.3);
+    }
+    if (haloMeshRef.current) {
+      haloMeshRef.current.quaternion.copy(camera.quaternion);
+    }
+    gl.compile(scene, camera);
+    invalidate();
+  }, [camera, gl, scene, invalidate, reducedMotion]);
 
   useFrame((state, delta) => {
     if (!preloaderDone) return;
@@ -924,7 +937,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
         }
       >
         <Canvas
-          frameloop={!preloaderDone ? "never" : pauseTunnel ? "demand" : "always"}
+          frameloop={!preloaderDone || pauseTunnel ? "demand" : "always"}
           dpr={isMobile ? 0.75 : 1}
           camera={{ position: [0, 0, 10], fov: 54, near: 0.1, far: 160 }}
           gl={{
