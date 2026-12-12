@@ -1383,11 +1383,13 @@ const DesktopOS = React.memo(
         <div
           onMouseEnter={showTopBar}
           onMouseLeave={scheduleHideTopBar}
-          className="absolute inset-x-0 top-0 z-30 h-6"
+          className={`absolute inset-x-0 top-0 z-30 h-3 ${
+            topBarVisible ? "pointer-events-none" : "pointer-events-auto"
+          }`}
         />
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute left-1/2 top-1.5 z-20 h-1 w-12 -translate-x-1/2 rounded-full bg-[#F5F0E6]/25 transition-opacity duration-300 ${
+          className={`pointer-events-none absolute left-1/2 top-1.5 z-20 h-1 w-12 -translate-x-1/2 rounded-full bg-[#E8B86D]/35 transition-opacity duration-300 ${
             topBarVisible ? "opacity-0" : "opacity-100"
           }`}
         />

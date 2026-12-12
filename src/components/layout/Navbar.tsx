@@ -79,8 +79,10 @@ const Navbar = () => {
 
         {/* Desktop Nav */}
         <ul
-          className={`hidden list-none flex-row items-center gap-7 rounded-full px-4 py-1.5 transition-colors duration-300 md:flex ${
-            scrolled ? "bg-[#121110]/85" : "bg-transparent"
+          className={`hidden list-none flex-row items-center gap-7 rounded-full px-4 py-1.5 transition-all duration-300 md:flex ${
+            scrolled
+              ? "bg-[#121110]/85 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md"
+              : "bg-transparent"
           }`}
         >
           {navLinks.map((nav) => {
@@ -96,14 +98,17 @@ const Navbar = () => {
                   href={`#${nav.id}`}
                   aria-keyshortcuts={nav.id === "arena" ? "r" : nav.id.charAt(0)}
                   title={`${nav.title} (${(nav.id === "arena" ? "R" : nav.id.charAt(0)).toUpperCase()})`}
-                  className="cursor-target inline-block"
+                  className="cursor-target relative inline-flex flex-col items-center py-1"
                   onMouseEnter={() => playHoverTick()}
                   onClick={(e) => {
                     e.preventDefault();
                     jumpToStage(nav.id);
                   }}
                 >
-                  {nav.title}
+                  <span>{nav.title}</span>
+                  {isActive && (
+                    <span className="absolute -bottom-0.5 left-0 right-0 h-[2px] rounded-full bg-[#FF7A1A]" />
+                  )}
                 </a>
               </li>
             );

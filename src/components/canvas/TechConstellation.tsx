@@ -669,43 +669,78 @@ const TechConstellationCanvas = React.memo(
     onSelectTech,
   }: TechConstellationCanvasProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const [inView, setInView] = useState(true);
+    const [inView, setInView] = useState(false);
+    const [shouldMount, setShouldMount] = useState(false);
 
     useEffect(() => {
       const el = containerRef.current;
-      if (!el || typeof IntersectionObserver === "undefined") return;
+      if (!el || typeof IntersectionObserver === "undefined") {
+        setInView(true);
+        setShouldMount(true);
+        return;
+      }
       const observer = new IntersectionObserver(
-        ([entry]) => setInView(entry.isIntersecting),
-        { threshold: 0.01, rootMargin: "220px 0px" }
+        ([entry]) => {
+          setInView(entry.isIntersecting);
+          if (entry.isIntersecting) {
+            setShouldMount(true);
+          }
+        },
+        { threshold: 0.01, rootMargin: "500px 0px" }
       );
       observer.observe(el);
       return () => observer.disconnect();
     }, []);
 
+    useEffect(() => {
+      const win = window as unknown as { __raghavPreloaderDone?: boolean };
+      if (win.__raghavPreloaderDone) {
+        setShouldMount(true);
+        return;
+      }
+      let timer = 0;
+      const onPreloaderDone = () => {
+        timer = window.setTimeout(() => {
+          setShouldMount(true);
+        }, 400);
+      };
+      window.addEventListener("raghav:preloader-done", onPreloaderDone, {
+        once: true,
+      });
+      return () => {
+        window.removeEventListener("raghav:preloader-done", onPreloaderDone);
+        if (timer) window.clearTimeout(timer);
+      };
+    }, []);
+
     return (
       <div ref={containerRef} className="relative h-full w-full">
-        <Canvas
-          frameloop={inView ? "always" : "demand"}
-          dpr={[1, 1.25]}
-          camera={{ position: [0, 2.2, 11.8], fov: 42 }}
-          gl={{
-            antialias: true,
-            preserveDrawingBuffer: true,
-            powerPreference: "high-performance",
-          }}
-        >
-          <Suspense fallback={<CanvasLoader />}>
-            <ConstellationScene
-              hoveredTechNameRef={hoveredTechNameRef}
-              selectedTechName={selectedTechName}
-              activeCategory={activeCategory}
-              reducedMotion={reducedMotion}
-              onHover={onHoverTech}
-              onSelect={onSelectTech}
-            />
-            <Preload all />
-          </Suspense>
-        </Canvas>
+        {shouldMount ? (
+          <Canvas
+            frameloop={inView ? "always" : "demand"}
+            dpr={[1, 1.25]}
+            camera={{ position: [0, 2.2, 11.8], fov: 42 }}
+            gl={{
+              antialias: true,
+              preserveDrawingBuffer: true,
+              powerPreference: "high-performance",
+            }}
+          >
+            <Suspense fallback={<CanvasLoader />}>
+              <ConstellationScene
+                hoveredTechNameRef={hoveredTechNameRef}
+                selectedTechName={selectedTechName}
+                activeCategory={activeCategory}
+                reducedMotion={reducedMotion}
+                onHover={onHoverTech}
+                onSelect={onSelectTech}
+              />
+              <Preload all />
+            </Suspense>
+          </Canvas>
+        ) : (
+          <div className="h-full w-full bg-[#121110]" />
+        )}
 
         <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#E8B86D]/20 bg-[#121110]/90 px-3 py-1 font-mono text-[11px] text-[#A8A29E]">
           Drag to orbit • Click any node to inspect

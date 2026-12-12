@@ -21,9 +21,6 @@ const getStageIndex = (progress: number) => {
 
 const AMBER_STROKE = "#FF7A1A";
 const GUIDE_STROKE = "rgba(232, 184, 109, 0.2)";
-const AMBER_GLOW_STYLE = {
-  filter: "drop-shadow(0 0 10px rgba(255, 122, 26, 0.55))",
-};
 
 const GRID_BG_STYLE = {
   backgroundImage:
@@ -63,7 +60,6 @@ const CircleGlyph = () => (
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        style={AMBER_GLOW_STYLE}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
@@ -80,7 +76,6 @@ const CircleGlyph = () => (
         cy="50"
         r="3.1"
         fill="#F5F0E6"
-        style={{ filter: "drop-shadow(0 0 8px rgba(245, 240, 230, 0.95))" }}
       />
     </motion.g>
   </motion.svg>
@@ -121,7 +116,6 @@ const TriangleGlyph = () => {
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
-          style={AMBER_GLOW_STYLE}
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
           transition={{ duration: 0.28, ease: "easeOut" }}
@@ -135,7 +129,6 @@ const TriangleGlyph = () => {
             fill="#FF7A1A"
             style={{
               transformOrigin: `${vx}px ${vy}px`,
-              filter: "drop-shadow(0 0 6px rgba(255, 122, 26, 0.9))",
             }}
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: [0, 1.45, 1], opacity: [0, 1, 0.9] }}
@@ -176,7 +169,6 @@ const StarGlyph = () => (
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        style={AMBER_GLOW_STYLE}
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
@@ -264,7 +256,6 @@ const UmbrellaGlyph = () => {
             strokeLinecap="round"
             strokeLinejoin="round"
             fill="none"
-            style={AMBER_GLOW_STYLE}
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: 0.28, ease: "easeOut" }}
@@ -277,7 +268,6 @@ const UmbrellaGlyph = () => {
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
-          style={AMBER_GLOW_STYLE}
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
           transition={{ duration: 0.26, delay: 0.05, ease: "easeOut" }}
@@ -291,10 +281,6 @@ const UmbrellaGlyph = () => {
             fill={idx === 0 ? "#F5F0E6" : "#FF7A1A"}
             style={{
               transformOrigin: `${nx}px ${ny}px`,
-              filter:
-                idx === 0
-                  ? "drop-shadow(0 0 6px rgba(245, 240, 230, 0.9))"
-                  : "drop-shadow(0 0 6px rgba(255, 122, 26, 0.9))",
             }}
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: [0, 1.4, 1], opacity: [0, 1, 0.9] }}
@@ -341,11 +327,6 @@ const MiniGlyphIcon = ({
       animate={{ scale: active ? [1, 1.28, 1] : 1 }}
       transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
       className="flex h-6 w-6 items-center justify-center"
-      style={
-        active || completed
-          ? { filter: "drop-shadow(0 0 6px rgba(255, 122, 26, 0.65))" }
-          : undefined
-      }
     >
       <svg viewBox="0 0 100 100" className="h-4 w-4 overflow-visible">
         {index === 0 && (
@@ -417,6 +398,7 @@ const SingularityPreloader = () => {
   const [progress, setProgress] = useState(0);
   const [showSkip, setShowSkip] = useState(false);
   const finishRef = useRef<(() => void) | null>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (prefersReducedMotion || classicView || isMobileViewport()) {
@@ -446,6 +428,7 @@ const SingularityPreloader = () => {
     let lastTick = 0;
     let smoothValue = 0;
     let maxShown = 0;
+    let lastProgressSetTime = 0;
 
     const finish = () => {
       if (!active) return;
@@ -454,12 +437,15 @@ const SingularityPreloader = () => {
       setShowSkip(false);
       if (rafId) window.cancelAnimationFrame(rafId);
       maxShown = 100;
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = "scaleX(1)";
+      }
       setProgress(100);
       exitBeatTimer = window.setTimeout(() => {
-        win.__raghavPreloaderDone = true;
-        window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
         setSplitting(true);
         unmountTimer = window.setTimeout(() => {
+          win.__raghavPreloaderDone = true;
+          window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
           setVisible(false);
         }, 920);
       }, 220);
@@ -519,9 +505,13 @@ const SingularityPreloader = () => {
           : Math.min(0.97, Math.min(timeRatio, assetRatio * 0.72 + timeRatio * 0.28));
 
       smoothValue += (blendedRatio * 100 - smoothValue) * Math.min(1, dt * 26);
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${Math.max(0, Math.min(1, smoothValue / 100))})`;
+      }
       const rounded = Math.max(0, Math.min(99, Math.round(smoothValue)));
-      if (rounded > maxShown) {
+      if (rounded > maxShown && now - lastProgressSetTime >= 50) {
         maxShown = rounded;
+        lastProgressSetTime = now;
         setProgress(rounded);
       }
 
@@ -589,8 +579,8 @@ const SingularityPreloader = () => {
           delay: splitting ? 0.08 : 0,
           ease: [0.22, 1, 0.36, 1],
         }}
-        className="absolute inset-x-0 top-0 h-1/2 overflow-hidden border-b border-[#E8B86D]/[0.08] bg-[#09090B]"
-        style={{ ...GRID_BG_STYLE, willChange: "transform" }}
+        className="absolute inset-x-0 top-0 h-1/2 overflow-hidden border-b border-[#E8B86D]/[0.08] bg-[#09090B] will-change-transform"
+        style={GRID_BG_STYLE}
       >
         <div className="absolute left-6 top-6 flex items-start gap-2.5">
           <span className="h-3.5 w-3.5 border-l border-t border-[#E8B86D]/50" />
@@ -619,8 +609,8 @@ const SingularityPreloader = () => {
           delay: splitting ? 0.08 : 0,
           ease: [0.22, 1, 0.36, 1],
         }}
-        className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden border-t border-[#E8B86D]/[0.08] bg-[#09090B]"
-        style={{ ...GRID_BG_STYLE, willChange: "transform" }}
+        className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden border-t border-[#E8B86D]/[0.08] bg-[#09090B] will-change-transform"
+        style={GRID_BG_STYLE}
       >
         <div className="absolute bottom-6 left-6 flex items-end gap-2.5">
           <span className="h-3.5 w-3.5 border-b border-l border-[#E8B86D]/50" />
@@ -653,6 +643,10 @@ const SingularityPreloader = () => {
         className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-center px-6"
       >
         <div className="relative flex h-[140px] w-[140px] items-center justify-center rounded-full border border-[#E8B86D]/20 bg-[#121110]/70">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-full bg-[#FF7A1A]/15 blur-xl"
+          />
           <motion.svg
             viewBox="0 0 140 140"
             className="pointer-events-none absolute inset-0 h-full w-full"
@@ -695,8 +689,8 @@ const SingularityPreloader = () => {
 
         <div className="mt-4 h-[1px] w-64 overflow-hidden bg-[#E8B86D]/20">
           <div
-            className="h-full bg-[#FF7A1A] transition-[width] duration-75"
-            style={{ width: `${progress}%` }}
+            ref={progressBarRef}
+            className="h-full w-full origin-left scale-x-0 bg-[#FF7A1A] will-change-transform"
           />
         </div>
       </motion.div>

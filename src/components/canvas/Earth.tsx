@@ -440,46 +440,81 @@ const EarthScene = ({
 
 const EarthCanvas = () => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
+  const [shouldMount, setShouldMount] = useState(false);
   const { scrollRef, jumpToStage, classicView, prefersReducedMotion } =
     useExperienceControls();
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      setShouldMount(true);
+      return;
+    }
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.01, rootMargin: "220px 0px" }
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setShouldMount(true);
+        }
+      },
+      { threshold: 0.01, rootMargin: "500px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    if (win.__raghavPreloaderDone) {
+      setShouldMount(true);
+      return;
+    }
+    let timer = 0;
+    const onPreloaderDone = () => {
+      timer = window.setTimeout(() => {
+        setShouldMount(true);
+      }, 1100);
+    };
+    window.addEventListener("raghav:preloader-done", onPreloaderDone, {
+      once: true,
+    });
+    return () => {
+      window.removeEventListener("raghav:preloader-done", onPreloaderDone);
+      if (timer) window.clearTimeout(timer);
+    };
   }, []);
 
   const reducedMotion = classicView || prefersReducedMotion;
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden rounded-2xl">
-      <Canvas
-        shadows
-        frameloop={inView ? "always" : "demand"}
-        dpr={[1, 1.25]}
-        gl={{ preserveDrawingBuffer: true, powerPreference: "high-performance" }}
-        camera={{
-          fov: 45,
-          near: 0.1,
-          far: 200,
-          position: [-4.2, 2.1, 9.1],
-        }}
-      >
-        <Suspense fallback={<CanvasLoader />}>
-          <EarthScene
-            reducedMotion={reducedMotion}
-            scrollRef={scrollRef}
-            onJumpStage={jumpToStage}
-          />
-          <Preload all />
-        </Suspense>
-      </Canvas>
+      {shouldMount ? (
+        <Canvas
+          shadows
+          frameloop={inView ? "always" : "demand"}
+          dpr={[1, 1.25]}
+          gl={{ preserveDrawingBuffer: true, powerPreference: "high-performance" }}
+          camera={{
+            fov: 45,
+            near: 0.1,
+            far: 200,
+            position: [-4.2, 2.1, 9.1],
+          }}
+        >
+          <Suspense fallback={<CanvasLoader />}>
+            <EarthScene
+              reducedMotion={reducedMotion}
+              scrollRef={scrollRef}
+              onJumpStage={jumpToStage}
+            />
+            <Preload all />
+          </Suspense>
+        </Canvas>
+      ) : (
+        <div className="h-full w-full bg-[#121110]" />
+      )}
 
       {/* Orbital Status Badge Overlay */}
       <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6]">
