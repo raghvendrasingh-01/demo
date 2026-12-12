@@ -504,51 +504,6 @@
   background: var(--dock-menu-separator);
 }
 
-.desktop-os-dock {
-  box-shadow:
-    inset 0 0 0 1px var(--dock-panel-edge),
-    inset 0 1px 0 var(--dock-panel-highlight),
-    0 8px 24px rgba(0, 0, 0, 0.65);
-}
-
-.desktop-os-dock .dock-face {
-  box-shadow:
-    inset 0 0 0 1px var(--dock-tile-edge),
-    inset 0 1px 0 rgba(245, 240, 230, 0.04);
-  transition:
-    box-shadow 0.15s ease,
-    color 0.15s ease;
-}
-
-.desktop-os-dock .dock-item:hover .dock-face,
-.desktop-os-dock .dock-item:focus-visible .dock-face,
-.desktop-os-dock .dock-item:active .dock-face,
-.desktop-os-dock .dock-item[data-open] .dock-face,
-.desktop-os-dock .dock-item:has(.dock-dot) .dock-face {
-  color: #FF7A1A;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 122, 26, 0.35),
-    inset 0 1px 0 rgba(245, 240, 230, 0.06);
-  filter: none;
-}
-
-.desktop-os-dock .dock-item:hover .dock-face > span,
-.desktop-os-dock .dock-item:focus-visible .dock-face > span,
-.desktop-os-dock .dock-item:active .dock-face > span,
-.desktop-os-dock .dock-item[data-open] .dock-face > span,
-.desktop-os-dock .dock-item:has(.dock-dot) .dock-face > span {
-  color: #FF7A1A;
-}
-
-.desktop-os-dock .dock-label {
-  border: 1px solid rgba(232, 184, 109, 0.2);
-  border-radius: 6px;
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.65);
-  font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dock,
   .dock[data-hidden],

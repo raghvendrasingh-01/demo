@@ -69,6 +69,13 @@ function formatClock(d: Date): string {
   return `${hh}:${mm}`;
 }
 
+const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"] as const;
+
+function formatShortDate(d: Date): string {
+  return `${WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]}`;
+}
+
 interface DesktopItemMeta {
   id: WindowId | "contact";
   label: string;
@@ -208,8 +215,11 @@ const DesktopOS = React.memo(
     const rootRef = useRef<HTMLDivElement>(null);
     const wallpaperRef = useRef<HTMLDivElement>(null);
     const [clock, setClock] = useState(() => formatClock(new Date()));
+    const [shortDate, setShortDate] = useState(() => formatShortDate(new Date()));
+    const [topBarVisible, setTopBarVisible] = useState(false);
     const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
     const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
+    const [contactUnread, setContactUnread] = useState(true);
     const [windowPos, setWindowPos] = useState<{ x: number; y: number }>({
       x: 388,
       y: 24,
@@ -246,6 +256,25 @@ const DesktopOS = React.memo(
     const draftInputRef = useRef("");
     const lastTerminalRequestRef = useRef(0);
     const contactFocusTimerRef = useRef<number | null>(null);
+    const topBarHideTimerRef = useRef<number | null>(null);
+
+    const showTopBar = useCallback(() => {
+      if (topBarHideTimerRef.current !== null) {
+        window.clearTimeout(topBarHideTimerRef.current);
+        topBarHideTimerRef.current = null;
+      }
+      setTopBarVisible(true);
+    }, []);
+
+    const scheduleHideTopBar = useCallback(() => {
+      if (topBarHideTimerRef.current !== null) {
+        window.clearTimeout(topBarHideTimerRef.current);
+      }
+      topBarHideTimerRef.current = window.setTimeout(() => {
+        topBarHideTimerRef.current = null;
+        setTopBarVisible(false);
+      }, 350);
+    }, []);
 
     const focusTerminalInput = useCallback(() => {
       const inputEl = inputRef.current;
@@ -291,12 +320,17 @@ const DesktopOS = React.memo(
         if (contactFocusTimerRef.current !== null) {
           window.clearTimeout(contactFocusTimerRef.current);
         }
+        if (topBarHideTimerRef.current !== null) {
+          window.clearTimeout(topBarHideTimerRef.current);
+        }
       };
     }, []);
 
     useEffect(() => {
       const id = window.setInterval(() => {
-        setClock(formatClock(new Date()));
+        const now = new Date();
+        setClock(formatClock(now));
+        setShortDate(formatShortDate(now));
       }, 15000);
       return () => window.clearInterval(id);
     }, []);
@@ -1138,17 +1172,22 @@ const DesktopOS = React.memo(
       );
     };
 
-    const dockTileIcon = (id: WindowId | "contact") => (
-      <span className="flex h-full w-full items-center justify-center text-[#F5F0E6] transition-colors duration-150 group-hover:text-[#FF7A1A]">
-        <ShortcutSvg id={id} size="0.9em" />
+    const dockTileIcon = (id: WindowId | "contact", accent: string) => (
+      <span
+        className="flex h-full w-full items-center justify-center"
+        style={{
+          background: `linear-gradient(145deg, ${accent}48, rgba(20, 18, 16, 0.72))`,
+          color: "#F5F0E6",
+        }}
+      >
+        <ShortcutSvg id={id} size="1em" />
       </span>
     );
 
     const dockItems: DockItemData[] = [
       {
-        icon: dockTileIcon("apps"),
+        icon: dockTileIcon("apps", "#E8B86D"),
         label: "Finder / Apps",
-        className: "group",
         active: openWindows.includes("apps"),
         onClick: () => toggleDockItem("apps"),
         menu: [
@@ -1181,9 +1220,8 @@ const DesktopOS = React.memo(
         ],
       },
       {
-        icon: dockTileIcon("terminal"),
+        icon: dockTileIcon("terminal", "#FF7A1A"),
         label: "Terminal.sh",
-        className: "group",
         active: openWindows.includes("terminal"),
         onClick: () => toggleDockItem("terminal"),
         menu: [
@@ -1220,16 +1258,15 @@ const DesktopOS = React.memo(
       { separator: true },
       ...(
         [
-          { id: "speed", label: "SpeedType" },
-          { id: "resume", label: "Resume AI" },
-          { id: "pulse", label: "Pulse" },
+          { id: "speed", label: "SpeedType", accent: "#38bdf8" },
+          { id: "resume", label: "Resume AI", accent: "#00cea8" },
+          { id: "pulse", label: "Pulse", accent: "#FF7A1A" },
         ] as const
       ).map((item) => {
         const app = liveApps.find((a) => a.id === item.id);
         return {
-          icon: dockTileIcon(item.id),
+          icon: dockTileIcon(item.id, item.accent),
           label: item.label,
-          className: "group",
           active: openWindows.includes(item.id),
           onClick: () => toggleDockItem(item.id),
           menu: [
@@ -1262,9 +1299,8 @@ const DesktopOS = React.memo(
       }),
       { separator: true },
       {
-        icon: dockTileIcon("about"),
+        icon: dockTileIcon("about", "#E8B86D"),
         label: "About.md",
-        className: "group",
         active: openWindows.includes("about"),
         onClick: () => toggleDockItem("about"),
         menu: [
@@ -1291,10 +1327,11 @@ const DesktopOS = React.memo(
         ],
       },
       {
-        icon: dockTileIcon("contact"),
+        icon: dockTileIcon("contact", "#38bdf8"),
         label: "Contact.mail",
-        className: "group",
+        badge: contactUnread ? 1 : false,
         onClick: () => {
+          setContactUnread(false);
           toggleDockItem("contact");
         },
         menu: [
@@ -1302,6 +1339,7 @@ const DesktopOS = React.memo(
             label: "Open Contact Beacon",
             shortcut: "4",
             onClick: () => {
+              setContactUnread(false);
               openItem("contact");
             },
           },
@@ -1336,28 +1374,103 @@ const DesktopOS = React.memo(
           style={{
             backgroundImage: `linear-gradient(rgba(9, 9, 11, 0.28), rgba(9, 9, 11, 0.36)), url(${desktopWallpaper})`,
             backgroundSize: "cover",
-            backgroundPosition: "center",
+            backgroundPosition: "center 24%",
             backgroundRepeat: "no-repeat",
           }}
           className="pointer-events-none absolute inset-0"
         />
 
-        {/* Top OS Menu Bar (100% opaque, crisp 2x scale) */}
-        <div className="relative z-10 flex h-12 shrink-0 items-center justify-between border-b-2 border-[#E8B86D]/20 bg-[#121110] px-6">
-          <div className="flex items-center gap-4">
-            <span className="h-3.5 w-3.5 rounded-full bg-[#FF7A1A]" />
-            <span className="font-mono text-[20px] font-bold tracking-wider text-[#F5F0E6]">
+        <div
+          onMouseEnter={showTopBar}
+          onMouseLeave={scheduleHideTopBar}
+          className="absolute inset-x-0 top-0 z-30 h-6"
+        />
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-1/2 top-1.5 z-20 h-1 w-12 -translate-x-1/2 rounded-full bg-[#F5F0E6]/25 transition-opacity duration-300 ${
+            topBarVisible ? "opacity-0" : "opacity-100"
+          }`}
+        />
+        <div
+          onMouseEnter={showTopBar}
+          onMouseLeave={scheduleHideTopBar}
+          className={`absolute inset-x-0 top-0 z-30 grid h-12 grid-cols-3 items-center border-b border-[#E8B86D]/15 bg-[#0B0A0A]/85 px-5 backdrop-blur-md transition-all duration-300 ease-out ${
+            topBarVisible
+              ? "pointer-events-auto translate-y-0 opacity-100"
+              : "pointer-events-none -translate-y-full opacity-0"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FF7A1A] shadow-[0_0_8px_rgba(255,122,26,0.85)]" />
+            <span className="font-mono text-[17px] font-bold tracking-[0.14em] text-[#F5F0E6]">
               RAGHAV-OS
             </span>
-            <span className="font-mono text-[18px] text-[#A8A29E]">
-              // {activeWindowMeta ? activeWindowMeta.label : "Desktop"}
+            <span className="h-4 w-[1px] bg-[#E8B86D]/20" />
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-0.5 font-mono text-[14px] text-[#B8B0A4]">
+              {activeWindowMeta ? activeWindowMeta.label : "Desktop"}
             </span>
           </div>
 
-          <div className="flex items-center gap-5">
-            <span className="font-mono text-[20px] text-[#E8B86D]">
-              {clock}
-            </span>
+          <div className="flex items-center justify-center">
+            <div className="flex items-center gap-2.5 rounded-full border border-[#E8B86D]/15 bg-[#141210]/80 px-4 py-1 font-mono text-[15px]">
+              <span className="text-[#B8B0A4]">{shortDate}</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
+              <span className="font-semibold tracking-wider text-[#F5F0E6]">
+                {clock}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-4">
+            <div className="flex items-center gap-3 text-[#B8B0A4]">
+              <svg
+                width={17}
+                height={17}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                <circle cx="12" cy="20" r="1" fill="currentColor" />
+              </svg>
+              <svg
+                width={17}
+                height={17}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>
+              <span className="flex items-center gap-1.5">
+                <svg
+                  width={17}
+                  height={17}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="2" y="7" width="16" height="10" rx="2" />
+                  <path d="M22 11v2" />
+                  <rect x="4.5" y="9.5" width="11" height="5" rx="1" fill="currentColor" stroke="none" />
+                </svg>
+                <span className="font-mono text-[14px] text-[#B8B0A4]">100%</span>
+              </span>
+            </div>
             <button
               type="button"
               onClick={(e) => {
@@ -1365,21 +1478,54 @@ const DesktopOS = React.memo(
                 playClickChime();
                 onToggleFocus();
               }}
-              className="rounded-md border border-[#E8B86D]/25 bg-[#1A1816] px-4 py-1 font-mono text-[17px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/20"
+              className="flex items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#181614]/90 px-4 py-1 font-mono text-[14px] font-semibold tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/15 hover:text-[#FF7A1A]"
             >
-              {screenFocused ? "EXIT ZOOM" : "ZOOM IN"}
+              {screenFocused ? (
+                <svg
+                  width={14}
+                  height={14}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 14h6v6" />
+                  <path d="M20 10h-6V4" />
+                  <path d="M14 10l7-7" />
+                  <path d="M3 21l7-7" />
+                </svg>
+              ) : (
+                <svg
+                  width={14}
+                  height={14}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 3h6v6" />
+                  <path d="M9 21H3v-6" />
+                  <path d="M21 3l-7 7" />
+                  <path d="M3 21l7-7" />
+                </svg>
+              )}
+              <span>{screenFocused ? "EXIT ZOOM" : "ZOOM IN"}</span>
             </button>
           </div>
         </div>
 
-        {/* Desktop Workspace */}
-        <div className="relative z-10 flex-1 overflow-hidden">
-          {/* Authentic Left-Aligned Shortcut Columns */}
-          <div className="absolute left-5 top-5 flex items-start gap-2">
-            <div className="flex flex-col gap-2">
+        <div className="relative z-10 h-full flex-1 overflow-hidden">
+          <div className="absolute left-5 top-0 flex items-start gap-2 pt-[74px]">
+            <div className="flex flex-col gap-1.5">
               {LEFT_COL_1.map(renderDesktopShortcut)}
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               {LEFT_COL_2.map(renderDesktopShortcut)}
             </div>
           </div>
@@ -1664,30 +1810,32 @@ const DesktopOS = React.memo(
             items={dockItems}
             position="bottom"
             theme="dark"
-            baseItemSize={40}
-            magnification={52}
-            distance={130}
-            panelHeight={54}
-            gap={8}
-            roundness={0.28}
+            baseItemSize={54}
+            magnification={76}
+            distance={180}
+            panelHeight={74}
+            gap={10}
+            roundness={0.55}
             bounce
             showLabels
             showIndicators
-            showBadges={false}
+            showBadges
+            badgeColor="#FF7A1A"
             accentColor="#FF7A1A"
             className="desktop-os-dock"
             style={{
               zIndex: 30,
-              bottom: 12,
-              ["--dock-panel" as string]: "rgba(11, 10, 10, 0.94)",
-              ["--dock-panel-edge" as string]: "rgba(232, 184, 109, 0.16)",
-              ["--dock-panel-highlight" as string]: "rgba(245, 240, 230, 0.04)",
-              ["--dock-tile" as string]: "#181614",
-              ["--dock-tile-edge" as string]: "rgba(245, 240, 230, 0.08)",
-              ["--dock-label" as string]: "#09090B",
+              bottom: 16,
+              ["--dock-panel" as string]: "rgba(18, 17, 16, 0.88)",
+              ["--dock-panel-edge" as string]: "rgba(232, 184, 109, 0.28)",
+              ["--dock-panel-highlight" as string]: "rgba(245, 240, 230, 0.1)",
+              ["--dock-tile" as string]:
+                "linear-gradient(180deg, #1E1B18 0%, #141210 100%)",
+              ["--dock-tile-edge" as string]: "rgba(232, 184, 109, 0.25)",
+              ["--dock-label" as string]: "#121110",
               ["--dock-label-ink" as string]: "#F5F0E6",
               ["--dock-dot" as string]: "#FF7A1A",
-              ["--dock-separator" as string]: "rgba(232, 184, 109, 0.14)",
+              ["--dock-separator" as string]: "rgba(232, 184, 109, 0.24)",
             }}
           />
         </div>
